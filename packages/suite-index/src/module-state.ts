@@ -1,5 +1,6 @@
+import { calleeName, literalText } from "@atium/eslint-plugin/syntax";
 import { analyze, DefinitionType, ScopeType } from "@typescript-eslint/scope-manager";
-import type { Scope } from "@typescript-eslint/scope-manager";
+import type { Definition } from "@typescript-eslint/scope-manager";
 import { AST_NODE_TYPES } from "@typescript-eslint/types";
 import type { TSESTree } from "@typescript-eslint/types";
 import { FILE_READ_CALLS, FILE_WRITE_CALLS } from "./defaults.js";
@@ -24,7 +25,7 @@ export interface FileAccess {
   readonly isWrite: boolean;
 }
 
-function isReassignable(definition: Scope["variables"][number]["defs"][number]): boolean {
+function isReassignable(definition: Definition): boolean {
   return (
     definition.type === DefinitionType.Variable &&
     (definition.parent.kind === "let" || definition.parent.kind === "var")
@@ -64,32 +65,6 @@ export function moduleReferencesOf(program: TSESTree.Program): readonly ModuleRe
   );
 }
 
-/** The name of a function called directly or as a method: `writeFile` in `fs.promises.writeFile()`. */
-function calledName(callee: TSESTree.Expression): string | undefined {
-  if (callee.type === AST_NODE_TYPES.Identifier) {
-    return callee.name;
-  }
-  if (
-    callee.type === AST_NODE_TYPES.MemberExpression &&
-    !callee.computed &&
-    callee.property.type === AST_NODE_TYPES.Identifier
-  ) {
-    return callee.property.name;
-  }
-  return undefined;
-}
-
-/** The text of a string literal or of a template literal without `${}`. */
-function literalText(node: TSESTree.Node | undefined): string | undefined {
-  if (node?.type === AST_NODE_TYPES.Literal && typeof node.value === "string") {
-    return node.value;
-  }
-  if (node?.type === AST_NODE_TYPES.TemplateLiteral && node.expressions.length === 0) {
-    return node.quasis[0]?.value.cooked ?? undefined;
-  }
-  return undefined;
-}
-
 /**
  * The file a call reads or writes, when it is one of the calls of
  * `defaults.ts` and its first argument is a literal path (03-linter.md §11.4).
@@ -98,12 +73,16 @@ function literalText(node: TSESTree.Node | undefined): string | undefined {
  * @returns The access, or `undefined` for any other call.
  */
 export function fileAccessOf(call: TSESTree.CallExpression): FileAccess | undefined {
-  const name = calledName(call.callee);
+  const name = calleeName(call);
   const isWrite = FILE_WRITE_CALLS.some((write) => write === name);
   if (!isWrite && !FILE_READ_CALLS.some((read) => read === name)) {
     return undefined;
   }
-  const path = literalText(call.arguments[0]);
+  const [first] = call.arguments;
+  const path =
+    first === undefined || first.type === AST_NODE_TYPES.SpreadElement
+      ? undefined
+      : literalText(first);
   // An empty path names no file.
   return path === undefined || path === "" ? undefined : { path, isWrite };
 }

@@ -128,6 +128,16 @@ describe("extractFileIndex module and file state edge cases", () => {
     expect(index.tests[0]?.fileWrites).toEqual(["out.json"]);
   });
 
+  it.each([
+    ['fs["writeFile"]("out.json", "");'],
+    ['fs!.writeFile("out.json", "");'],
+    ['writeFile("out.json" as const, "");'],
+  ])("sees through computed literal keys and TypeScript wrappers in %s", (call) => {
+    const index = indexOf(inTest(call));
+
+    expect(index.tests[0]?.fileWrites).toEqual(["out.json"]);
+  });
+
   it("keeps Windows and Unicode paths as written", () => {
     const index = indexOf(inTest('readFileSync("C:\\\\data\\\\ñandú-日本.json");'));
 

@@ -1,3 +1,4 @@
+import { isFunctionNode, isStringLiteral } from "@atium/eslint-plugin/syntax";
 import { AST_NODE_TYPES } from "@typescript-eslint/types";
 import type { TSESTree } from "@typescript-eslint/types";
 import type { IndexedExport, IndexedFixture, IndexedImport } from "./file-index.js";
@@ -33,18 +34,7 @@ function keyName(key: TSESTree.Node, computed: boolean): string | undefined {
     return key.name;
   }
   // An empty name names nothing a reference could find.
-  return key.type === AST_NODE_TYPES.Literal && typeof key.value === "string" && key.value !== ""
-    ? key.value
-    : undefined;
-}
-
-function isFunctionValue(
-  node: TSESTree.Node | null,
-): node is TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression {
-  return (
-    node?.type === AST_NODE_TYPES.ArrowFunctionExpression ||
-    node?.type === AST_NODE_TYPES.FunctionExpression
-  );
+  return isStringLiteral(key) && key.value !== "" ? key.value : undefined;
 }
 
 /**
@@ -171,20 +161,16 @@ export function exportsOf(program: TSESTree.Program): IndexedExport[] {
 /** The function members of a class: methods and properties whose value is a function. */
 function membersOf(declaration: TSESTree.ClassDeclaration, className: string): HelperDeclaration[] {
   return declaration.body.body.flatMap((member): HelperDeclaration[] => {
-    const isMethod =
-      member.type === AST_NODE_TYPES.MethodDefinition &&
-      member.kind === "method" &&
-      member.value.type === AST_NODE_TYPES.FunctionExpression;
-    const isFunctionProperty =
-      member.type === AST_NODE_TYPES.PropertyDefinition && isFunctionValue(member.value);
-    if (!isMethod && !isFunctionProperty) {
+    const isMember =
+      (member.type === AST_NODE_TYPES.MethodDefinition && member.kind === "method") ||
+      member.type === AST_NODE_TYPES.PropertyDefinition;
+    // An overload or abstract method has no body: its value is no function expression.
+    if (!isMember || member.value === null || !isFunctionNode(member.value)) {
       return [];
     }
+    const fn = member.value;
     const name = keyName(member.key, member.computed);
-    // Both kinds above hold a function value; the check narrows it again for the compiler.
-    return name === undefined || !isFunctionValue(member.value)
-      ? []
-      : [{ name, className, node: member, fn: member.value }];
+    return name === undefined ? [] : [{ name, className, node: member, fn }];
   });
 }
 
@@ -195,7 +181,9 @@ function declaredHelpers(statement: TSESTree.Node): HelperDeclaration[] {
   }
   if (statement.type === AST_NODE_TYPES.VariableDeclaration) {
     return statement.declarations.flatMap((declarator) =>
-      declarator.id.type === AST_NODE_TYPES.Identifier && isFunctionValue(declarator.init)
+      declarator.id.type === AST_NODE_TYPES.Identifier &&
+      declarator.init !== null &&
+      isFunctionNode(declarator.init)
         ? [{ name: declarator.id.name, className: null, node: declarator, fn: declarator.init }]
         : [],
     );

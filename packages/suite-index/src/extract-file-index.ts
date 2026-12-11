@@ -237,9 +237,11 @@ function testOf(node: TSESTree.Node, tests: Tests): Mutable<IndexedTest> | undef
   return context === undefined ? undefined : tests.get(context.test.node);
 }
 
-/** Adds to each test the module variables it reads and writes, and sorts its state. */
-function addModuleState(program: TSESTree.Program, tests: Tests): void {
-  for (const reference of moduleReferencesOf(program)) {
+/** Adds to each test the module variables it reads and writes, and sorts its module and file state. */
+function completeState(program: TSESTree.Program, tests: Tests): void {
+  // Without tests no reference can count: skip the scope analysis.
+  const references = tests.size === 0 ? [] : moduleReferencesOf(program);
+  for (const reference of references) {
     const test = testOf(reference.node, tests);
     if (test !== undefined) {
       if (reference.isRead) {
@@ -273,7 +275,7 @@ function indexCall(call: TSESTree.CallExpression, collected: Collected, reader: 
   if (block?.kind === "test") {
     collected.tests.set(call, newTest(block));
   } else if (block?.kind === "describe") {
-    collected.describes.push({ titlePath: titlePathOf(block).titles, range: rangeOf(call) });
+    collected.describes.push({ titlePath: [...titlePathOf(block).titles], range: rangeOf(call) });
   }
   collected.fixtures.push(...fixturesOf(call));
   const locator = locatorOf(call);
@@ -322,7 +324,7 @@ export function extractFileIndex(
   for (const call of callsOf(program)) {
     indexCall(call, collected, reader);
   }
-  addModuleState(program, collected.tests);
+  completeState(program, collected.tests);
   return {
     schemaVersion: FILE_INDEX_SCHEMA_VERSION,
     framework: detectFramework(program, options.framework) ?? null,
