@@ -42,6 +42,24 @@ export function propertyName(member: TSESTree.MemberExpression): string | undefi
   return isStringLiteral(member.property) ? member.property.value : undefined;
 }
 
+/**
+ * The text of a string literal or of a template literal without `${}`, past
+ * the wrappers of {@link unwrap}: `"a"`, `` `a` `` and `"a" as const` give `a`.
+ *
+ * @param node - Any node.
+ * @returns The text, or `undefined` when the node is not such a literal.
+ */
+export function literalText(node: TSESTree.Node): string | undefined {
+  const target = unwrap(node);
+  if (isStringLiteral(target)) {
+    return target.value;
+  }
+  if (target.type === AST_NODE_TYPES.TemplateLiteral && target.expressions.length === 0) {
+    return target.quasis[0]?.value.cooked ?? undefined;
+  }
+  return undefined;
+}
+
 /** A wrapper that does not change which value its expression refers to. */
 export type TransparentWrapper =
   | TSESTree.TSNonNullExpression
