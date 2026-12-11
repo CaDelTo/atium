@@ -8,6 +8,36 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2026-12-11 — #69 v1-29-suite-index-file (PR 2 de 2)
+
+- **Hecho:**
+  - **Contexto:** la ejecutó un `task-runner` de `/task` en el worktree `agent-a21444ec566e2f6df`, sin tareas en paralelo.
+  - **Rama y PR:**
+    - Rama `feat/69-suite-index-declarations`, desde `origin/main` (`b9e2e7d`).
+    - PR #153 en borrador, con `Closes #69` y sin mergear.
+    - Plan: comentarios "## Plan aprobado" y "## Plan aprobado (PR 2, addendum)" de #69.
+    - Excepción de tamaño del PR 2 aprobada por la persona en #69 (issuecomment-7610588147): unas 780 líneas sin tests ni lockfile.
+  - **Commits:**
+    - `0da2b9d` `docs`: §11.4 de 03-linter.md con describes, helpers, fixtures, imports, exports y estado de módulo y de archivos.
+    - `815e3f9` `test`: revisión de AC-1, AC-2 y AC-3 del PR 1 (A2(a)); solo añade los valores esperados de los campos nuevos.
+    - `e1a4253` `test(suite-index): specify declarations and module state`: esquema, `defaults.ts`, stubs y tests AC en rojo (23 de 48).
+    - `636e994` `feat`: `declarations.ts`, `module-state.ts` (scope-manager), `position.ts`; `@typescript-eslint/scope-manager` como dependencia directa y fila de 17-tech-stack.md.
+    - `27b29b1` `test`: casos borde de test-writer.
+    - `b7a92c8` `refactor(eslint-plugin)`: `literalText` compartido en `syntax/ast.ts`; `syntax` exporta `calleeName`, `isFunctionNode`, `isStringLiteral` y `literalText`.
+    - `9959c85` `refactor(suite-index)`: reutiliza esos helpers; sin tests no ejecuta `analyze`.
+    - `ad4662a` `docs`: §11.4 aclara que un `const` no cuenta; notas en v1-34 y v1-35 de que ampliarán `suite-index`.
+  - **Verificación:** `pnpm verify` exit 0 sobre `ad4662a`. `/review` sin bloqueantes; `delivery-auditor` APROBADO en la segunda ronda (la primera rechazó por las notas de v1-34/v1-35 y por el tamaño).
+- **En curso:** PR #153 en borrador hasta que la CI pase (`gh pr checks 153`); luego `gh pr ready 153`.
+- **Decisiones:**
+  - De la persona: excepción de tamaño del PR 2 (en #69); `expect.extend({ … })` cuenta como fixture, como dice §11.4, con una nota en #75 (v1-35).
+  - En la tarea, escritas en §11.4: la redacción de que asignar una propiedad es una lectura y un `const` no cuenta.
+  - Sin escribir en el diseño (detalles de implementación, en tests): las rutas de archivo se guardan como están escritas; una ruta `""` y una clave `""` se ignoran; el rango de un helper es el de la `FunctionDeclaration` o del declarador, sin `export`; `export default` anónimo da `local: null`; `export import A = B.C` cuenta como export `A`.
+- **Problemas:**
+  - `perf-benchmarker`: sin presupuesto para `extractFileIndex`; en un spec sintético de 2000 tests pasa de 88 a 112 ms (+27 %), unos 15 ms de `analyze`. Lo revisará v1-31 o v1-38 si el lint de 1000 archivos se acerca al presupuesto.
+  - Durante la sesión, el shim `pnpm` de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid"; la persona actualizó corepack y ya funciona.
+  - `extract-file-index.declarations.test.ts` (test de especificación) tiene 470 líneas: aviso `max-lines`, no error.
+- **Siguiente paso:** esperar la CI de #153, marcarlo listo y que la persona lo revise y mergee; después, la siguiente tarea de V1 (v1-30 usa este índice).
+
 ### 2026-11-13 — #64 v1-24-report-model
 
 - **Hecho:**
@@ -404,61 +434,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - **Para v1-37:** `plugin.rules` se tipa como `Rule.RuleModule` de ESLint (`plugin.ts:11`), así que no expone con tipos los campos del catálogo. v1-37 necesitará un accesor tipado o validar con Zod en el borde.
   - **Preexistente:** `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
 - **Siguiente paso:** con la CI de #140 en verde, ejecutar `gh pr ready 140`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #52 (v1-12, regla E2E001 de esperas fijas); hay que comprobar sus dependencias y decidir antes si se arregla `test-guard`.
-
-### 2026-11-10 — #50 v1-10-selector-parsing
-
-- **Hecho:**
-  - **#46 (misma sesión):** PR #138 mergeado por la persona; la #46 está cerrada.
-  - **Rama y PR de #50:**
-    - Rama `feat/50-selector-parsing`, creada desde `origin/main` (`5b3fb27`).
-    - PR #139 en borrador, con `Closes #50` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `6e6cbdb` `test(eslint-plugin): specify selector parsing`: 119 tests AC en rojo contra stubs. Incluye `parsel-js` 1.2.3 y los patrones y niveles en `packages/eslint-plugin/src/defaults.ts`.
-    - `f3bc0ab` `feat(eslint-plugin): analyze and classify selectors`:
-      - `src/syntax/selectors.ts` con `analyzeSelector`, `classifyLocator`, `selectorText` y `normalizeSelector`;
-      - `css-selector.ts`, que usa solo `tokenize` de parsel;
-      - `xpath-selector.ts`, un escáner lineal.
-    - `05f2a7e` `docs(docs)`: viñeta "Selectores" en `docs/design/03-linter.md` §11.3.1 y casos que faltaban en `06-selector-advisor.md` §14.1.
-    - `aaf89b6` `test(eslint-plugin): cover selector edge cases` (`selectors.edge.test.ts`, de `test-writer`).
-    - `6fd2c3a` `refactor`: `CssAnalysis extends CssSegment`, por un clon que detectó jscpd.
-    - `5943701` `fix(eslint-plugin): cap selector length and address review findings`: tope `SELECTOR_MAX_LENGTH` y correcciones de `/review`. Añade `src/syntax/whitespace.ts` y exporta `isGetByMethod` en `locators.ts`.
-    - `3f0d95d` `fix(eslint-plugin): keep xpath= normalization idempotent`.
-  - **Puertas:**
-    - `plan-reviewer`: REQUIERE PERSONA, resuelto con D1-D5.
-    - Rojo verificado con 119 tests.
-    - `/verify`: PASS sobre `3f0d95d`, con 446 tests en eslint-plugin. `pkg:check`: exit 0.
-    - `/review`: sin bloqueantes; tercera pasada de `code-reviewer` APROBADO.
-    - `delivery-auditor`: APROBADO.
-    - Push con `push-branch.mjs` y resumen de entrega comentado en #50.
-- **En curso:** PR #139 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 139` cuando los 7 checks estén en verde.
-- **Decisiones** (de la persona, 2026-11-10):
-  - **D1-D5, en el comentario "Plan aprobado" de #50 y en el diseño:**
-    - Ids numéricos: 3 o más dígitos seguidos.
-    - Clases generadas: `css-` seguido de un hash con al menos un dígito, `sc-*`, y `jsx-` seguido de dígitos.
-    - La normalización reserializa sin reordenar.
-    - Huecos de la tabla de §14.1:
-      - `getByRole` sin `name`, `getByAltText` y `getByTitle` son nivel 4.
-      - Cinco atributos de test id.
-      - Gana el peor nivel.
-    - Con `i18n`, el texto visible baja al nivel 2.
-    - Un solo PR.
-  - **Durante `/review`, en el diseño, en `defaults.ts`, en el commit `5943701`, en el PR y en el comentario de entrega de #50:**
-    - Tope de 2048 caracteres tras colapsar espacios.
-    - La clasificación no cuenta los combinadores; el umbral lo fija v1-13.
-    - Se corrige todo lo corregible.
-    - El test de endurecimiento de 20 000 predicados anidados pasa a 500.
-  - **Mías, en el diseño y en el PR:**
-    - Se usa `tokenize` y no `parse`, que es cuadrático y se queda sin memoria con 1 MiB.
-    - No se analizan los argumentos de pseudoclases como `:has(...)`.
-    - `selectorText` no se unifica con `titleOf`, porque cambiaría cómo se detectan los títulos estáticos.
-- **Problemas:**
-  - El PR tiene unas 1600 líneas añadidas (unas 890 sin tests ni lockfile), el doble de lo estimado en el plan. La persona eligió un solo PR (D5); `delivery-auditor` recomienda confirmarlo.
-  - `pkg:check` no corre en `pnpm verify` ni en la CI. El agente `verifier` tampoco tiene permiso para ejecutarlo; lo ejecuté a mano.
-  - Pendientes heredados para v1-13 (E2E002):
-    - fijar el umbral de combinadores, porque `03-linter.md` dice "≥ 3 combinadores" y también "Profundidad 3";
-    - decidir si `:nth-last-child`, `:eq()` de jQuery y los atributos `[id=ember123]` cuentan como frágiles.
-  - Pendiente para v1-29: normalizar los `getBy*` combinando método y texto, porque `normalizeSelector` solo cubre el texto.
-  - `@atium/eslint-plugin` es `private` aunque ADR-0023 lo llama "paquete publicado". Es una inconsistencia anterior, sin issue.
-  - El checkout principal está ahora en `feat/50-selector-parsing`. La rama local `docs/46-core-api-docs`, ya mergeada, se puede borrar.
-- **Siguiente paso:** con la CI de #139 en verde, ejecutar `gh pr ready 139`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #51 (v1-11, regla E2E010 `.only`); hay que comprobar sus dependencias.
