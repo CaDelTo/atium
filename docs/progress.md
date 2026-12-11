@@ -8,6 +8,36 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2026-12-11 — Orquestador: #62 (PR #152), #69 (PR #153) y estado de #149, #150 y #151
+
+- **Hecho:**
+  - **PRs mergeados desde la entrada anterior** (las entradas de #64, #57 y #69 PR 1 decían "en borrador"; ya no aplica):
+    - #149 (#69 PR 1, `feat/69-suite-index-file`), mergeado el 2026-11-14.
+    - #151 (#57, E2E005), mergeado el 2026-11-14. #57 está cerrada.
+    - #150 (#64, modelo del reporte), mergeado el 2026-11-14. #64 está cerrada.
+  - **#152 (#62, fingerprint de lint):** `gh pr ready 152` con los 7 checks en verde, incluido `audit`. Sigue abierto, a la espera de revisión. Su entrada de handoff está en su rama (`feat/62-lint-fingerprint`), no en `main`.
+  - **#69 PR 2:** retomado desde el worktree `.claude/worktrees/agent-a21444ec566e2f6df`, que tenía sin commit el diseño, el esquema, los stubs y los tests de especificación (rojo: 23 de 48). Lo terminó un `task-runner`, que entregó el PR #153 (detalle en la entrada de #69 PR 2, justo debajo).
+  - **Comentarios en issues:**
+    - #69: excepción de tamaño del PR 2 (issuecomment-7610588147).
+    - #75 (v1-35, E2E011): `expect.extend({...})` hoy se indexa como fixture. Antes de implementar E2E011 hay que excluirlo en `suite-index` y corregir la frase de §11.4.
+- **En curso:** PR #153 listo para revisión. Tras el último push (el handoff del runner), los `verify` estaban pendientes y `audit` fallaba (ver Problemas).
+- **Decisiones** (todas de la persona):
+  - Cambios en `extract-file-index.test.ts` de #69 aprobados: solo añaden a lo esperado los campos nuevos del esquema. Está escrito en la descripción del PR #153 y en el anexo del plan de #69 (A2(a)).
+  - Excepción de tamaño del PR 2 de #69: escrita en #69.
+  - `expect.extend` se queda como dice §11.4 en #153: escrito en #75.
+- **Problemas:**
+  - **`audit` falla en #153** por `cross-spawn` <7.1.1, que llega vía `eslint` (GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f).
+    - El runner lo tomó como preexistente porque el lockfile de `origin/main` da los mismos avisos, y marcó el PR como listo.
+    - Pero el criterio literal de `.claude/commands/deliver.md` es "falla también en el último PR mergeado", y #151 pasó `audit` porque corrió antes de que salieran los avisos. Así que la regla no cubre este caso: o se ajusta `deliver.md`, o #153 vuelve a borrador hasta que haya un `overrides` de seguridad (06-security.md) en un cambio aparte.
+    - Es probable que #152 también falle `audit` si se vuelve a ejecutar su CI.
+  - **`docs/progress.md` en conflicto:** #152 y #153 añaden cada uno su entrada al inicio, así que el que se mergee segundo tendrá un conflicto trivial ahí.
+  - **corepack/pnpm:** el shim de pnpm de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid". La persona actualizó corepack y pnpm 12.6.0 funciona. No se desactivó la verificación de firmas.
+  - **Sin explicación:** #69 se cerró 3 s después del merge de #149, aunque ese PR no llevaba `Closes`. La persona lo reabrió.
+- **Siguiente paso:**
+  1. La persona decide qué hacer con `audit`: un `overrides` de `cross-spawn` en un PR aparte, y si ajusta `deliver.md`.
+  2. Después revisa y mergea #152 y #153.
+  3. Luego, `/task` sin argumentos para la siguiente tarea de V1 (v1-30 usa el índice de #69).
+
 ### 2026-12-11 — #69 v1-29-suite-index-file (PR 2 de 2)
 
 - **Hecho:**
@@ -378,59 +408,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Para v1-37: `plugin.rules` no expone con tipos el catálogo de `meta.docs`. Viene de #51.
   - Preexistente: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
 - **Siguiente paso:** con la CI de #142 en verde, ejecutar `gh pr ready 142`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #53 (v1-13, E2E002 selector CSS frágil). Antes hay que decidir el umbral de combinadores, porque 03-linter.md dice tanto "≥ 3 combinadores" como "Profundidad 3", y usará `analyzeSelector` de v1-10.
-
-### 2026-11-11 — #51 v1-11-rule-e2e010-only
-
-- **Hecho:**
-  - **#50 (misma sesión):** PR #139 mergeado por la persona; la #50 está cerrada.
-  - **Rama y PR de #51:**
-    - Rama `feat/51-rule-e2e010-only`, creada desde `origin/main`.
-    - PR #140 en borrador, con `Closes #51` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `8200444` `test(eslint-plugin): specify no-focused-test`:
-      - tests AC con `RuleTester`, en rojo los 11 inválidos;
-      - `AtiumCatalogDocs` y el genérico `Docs` de `createRule` en `packages/eslint-plugin/src/create-rule.ts`;
-      - el stub, sin registrar.
-    - `6ca240e` `feat(eslint-plugin): add no-focused-test (E2E010)`: la regla en `src/rules/no-focused-test.ts`, su registro en `src/rules/index.ts` (tipado con `AtiumCatalogRuleModule`) y la página `docs/rules/e2e010.md`.
-    - `869f20b` `docs(docs)`: 03-linter.md:
-      - §11.3, qué no detecta E2E010;
-      - §11.3.1, solo `only`;
-      - §11.8, el catálogo en `meta.docs`.
-    - `ebd004a` `test`: `src/rules/catalog.test.ts`, que valida la entrada del catálogo de cada regla registrada.
-    - `c8a63e0`: correcciones de `/review`:
-      - §11.8 dice que la tabla fija los valores, y `catalog.test.ts` compara `meta.docs` con la fila;
-      - el README del plugin;
-      - `@typeParam`;
-      - `FOCUS_MODIFIER` como `BlockModifier`.
-    - `ec98256` `test`: `no-focused-test.edge.test.ts` reproduce que la sugerencia rompía `(test).only` y borraba comentarios (4 casos en rojo). También desactiva `sonarjs/no-empty-test-file` para `packages/eslint-plugin/src/rules/**/*.test.ts` en `eslint.config.js`.
-    - `4ce8f26` `fix`: la sugerencia borra desde el token anterior a `only` (`.`, `?.` o `[`).
-    - `07a0673` `docs`: revierte la realineación de la tabla del README, que había hecho Prettier.
-  - **Puertas:**
-    - `plan-reviewer`: CAMBIOS en dos rondas, incorporados.
-    - Rojo verificado.
-    - `/verify`: PASS, con 481 tests en eslint-plugin.
-    - `/review`: sin bloqueantes; segunda pasada de `code-reviewer` APROBADO.
-    - `delivery-auditor`: RECHAZADO dos veces, solo por el tamaño (462 líneas frente a 400). La segunda vez, porque la aprobación de la persona aún no estaba en un sitio comprobable.
-    - La persona aprobó la excepción con un comentario en #51.
-    - Push con `push-branch.mjs` y resumen de entrega comentado en #51.
-- **En curso:** PR #140 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 140` cuando estén en verde.
-- **Decisiones:**
-  - **El catálogo de §11.8 vive en el `meta.docs` de cada regla:**
-    - `AtiumCatalogDocs` añade `severity`, `category`, `confidence`, `source` y `recommended`.
-    - Las reglas se crean con `createRule<Options, Messages, AtiumCatalogDocs>`.
-    - La tabla del diseño sigue fijando los valores (ADR-0023 §3), y `catalog.test.ts` la compara con el código.
-    - Está en 03-linter.md §11.8 y en el PR. Es el patrón para v1-12 a v1-19.
-  - **E2E010 reporta solo `only`.** Un `.only` con el callback por referencia no se detecta. Está en 03-linter.md §11.3 y §11.3.1 y en la página de la regla.
-  - **Se mantienen los imports directos de `syntax/ast.js` desde las reglas**, porque `unwrap` no está en el barrel. Está en el PR, no en el diseño.
-  - **Excepción de tamaño del PR:** la aprobó la persona en un comentario de #51.
-- **Problemas:**
-  - **`test-guard` (`.claude/hooks/test-guard.mjs`) da falsos positivos:**
-    - cuenta `.only(`, `.skip(` y `.fixme(` dentro de strings, así que bloquea escribir tests de `RuleTester`;
-    - cuenta `.test(` de una regex como caso de test.
-    - La persona tuvo que copiar a mano los dos archivos de test de la regla, y volverá a pasar con v1-12 a v1-19.
-    - Conviene que el hook ignore los literales de string, o los `src/rules/*.test.ts`. Es una tarea de tooling aparte, sin issue.
-  - **`docs/engineering/08-git-workflow.md:110` no dice cómo se aprueba una excepción de tamaño.** `delivery-auditor` no acepta la aprobación si llega solo a través del agente. Las reglas tendrán PRs grandes por los casos de `RuleTester`. Sin issue.
-  - **Para v1-37:** `plugin.rules` se tipa como `Rule.RuleModule` de ESLint (`plugin.ts:11`), así que no expone con tipos los campos del catálogo. v1-37 necesitará un accesor tipado o validar con Zod en el borde.
-  - **Preexistente:** `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
-- **Siguiente paso:** con la CI de #140 en verde, ejecutar `gh pr ready 140`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #52 (v1-12, regla E2E001 de esperas fijas); hay que comprobar sus dependencias y decidir antes si se arregla `test-guard`.
