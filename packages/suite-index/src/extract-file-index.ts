@@ -68,6 +68,10 @@ function newTest(block: TestBlock): Mutable<IndexedTest> {
     actions: [],
     assertions: [],
     calls: [],
+    moduleReads: [],
+    moduleWrites: [],
+    fileReads: [],
+    fileWrites: [],
   };
 }
 
@@ -170,5 +174,10 @@ export function extractFileIndex(
     framework: detectFramework(program, options.framework) ?? null,
     tests: [...tests.values()],
     locators,
+    describes: [],
+    helpers: [],
+    fixtures: [],
+    imports: [],
+    exports: [],
   };
 }
