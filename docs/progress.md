@@ -27,7 +27,7 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
     - `9959c85` `refactor(suite-index)`: reutiliza esos helpers; sin tests no ejecuta `analyze`.
     - `ad4662a` `docs`: §11.4 aclara que un `const` no cuenta; notas en v1-34 y v1-35 de que ampliarán `suite-index`.
   - **Verificación:** `pnpm verify` exit 0 sobre `ad4662a`. `/review` sin bloqueantes; `delivery-auditor` APROBADO en la segunda ronda (la primera rechazó por las notas de v1-34/v1-35 y por el tamaño).
-- **En curso:** PR #153 en borrador hasta que la CI pase (`gh pr checks 153`); luego `gh pr ready 153`.
+- **En curso:** PR #153 listo para revisión: los 6 jobs `verify` pasan. El job `audit` falla por `cross-spawn` <7.1.1 (vía `eslint`; GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f). Es preexistente: el lockfile de `origin/main` da los mismos 5 avisos con `pnpm audit --audit-level high`. Hace falta un `overrides` de seguridad (06-security.md) en un cambio aparte.
 - **Decisiones:**
   - De la persona: excepción de tamaño del PR 2 (en #69); `expect.extend({ … })` cuenta como fixture, como dice §11.4, con una nota en #75 (v1-35).
   - En la tarea, escritas en §11.4: la redacción de que asignar una propiedad es una lectura y un `const` no cuenta.
@@ -36,7 +36,7 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - `perf-benchmarker`: sin presupuesto para `extractFileIndex`; en un spec sintético de 2000 tests pasa de 88 a 112 ms (+27 %), unos 15 ms de `analyze`. Lo revisará v1-31 o v1-38 si el lint de 1000 archivos se acerca al presupuesto.
   - Durante la sesión, el shim `pnpm` de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid"; la persona actualizó corepack y ya funciona.
   - `extract-file-index.declarations.test.ts` (test de especificación) tiene 470 líneas: aviso `max-lines`, no error.
-- **Siguiente paso:** esperar la CI de #153, marcarlo listo y que la persona lo revise y mergee; después, la siguiente tarea de V1 (v1-30 usa este índice).
+- **Siguiente paso:** que la persona revise y mergee #153 y decida el `overrides` de `cross-spawn`; después, la siguiente tarea de V1 (v1-30 usa este índice).
 
 ### 2026-11-13 — #64 v1-24-report-model
 
