@@ -19,6 +19,7 @@
   - archivos escritos por un test y leídos por otro, con rutas literales.
 - Severidad, categoría y confianza según el catálogo de 03-linter.md §11.8 (ADR-0023). Fingerprint con `lintFingerprint` (v1-22).
 - Mensajes en inglés (ADR-0019) y página de documentación de la regla (ADR-0020).
+- Ampliar el índice por archivo de `packages/suite-index` (#69 lo dejó fuera del índice v1), con una nueva versión del esquema: el modo `serial` de los describes, las lecturas y escrituras en los hooks si se decide que cuentan, y la lista de llamadas de archivo de `defaults.ts` (hoy `writeFile*`, `appendFile*` y `readFile*`) según lo decidido abajo.
 
 ## Decisiones abiertas en esta tarea
 

@@ -4,6 +4,120 @@ Entradas antiguas de [progress.md](progress.md), de la más reciente a la más a
 
 ## Entradas
 
+### 2026-11-11 — #51 v1-11-rule-e2e010-only
+
+- **Hecho:**
+  - **#50 (misma sesión):** PR #139 mergeado por la persona; la #50 está cerrada.
+  - **Rama y PR de #51:**
+    - Rama `feat/51-rule-e2e010-only`, creada desde `origin/main`.
+    - PR #140 en borrador, con `Closes #51` y sin mergear.
+    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
+  - **Commits:**
+    - `8200444` `test(eslint-plugin): specify no-focused-test`:
+      - tests AC con `RuleTester`, en rojo los 11 inválidos;
+      - `AtiumCatalogDocs` y el genérico `Docs` de `createRule` en `packages/eslint-plugin/src/create-rule.ts`;
+      - el stub, sin registrar.
+    - `6ca240e` `feat(eslint-plugin): add no-focused-test (E2E010)`: la regla en `src/rules/no-focused-test.ts`, su registro en `src/rules/index.ts` (tipado con `AtiumCatalogRuleModule`) y la página `docs/rules/e2e010.md`.
+    - `869f20b` `docs(docs)`: 03-linter.md:
+      - §11.3, qué no detecta E2E010;
+      - §11.3.1, solo `only`;
+      - §11.8, el catálogo en `meta.docs`.
+    - `ebd004a` `test`: `src/rules/catalog.test.ts`, que valida la entrada del catálogo de cada regla registrada.
+    - `c8a63e0`: correcciones de `/review`:
+      - §11.8 dice que la tabla fija los valores, y `catalog.test.ts` compara `meta.docs` con la fila;
+      - el README del plugin;
+      - `@typeParam`;
+      - `FOCUS_MODIFIER` como `BlockModifier`.
+    - `ec98256` `test`: `no-focused-test.edge.test.ts` reproduce que la sugerencia rompía `(test).only` y borraba comentarios (4 casos en rojo). También desactiva `sonarjs/no-empty-test-file` para `packages/eslint-plugin/src/rules/**/*.test.ts` en `eslint.config.js`.
+    - `4ce8f26` `fix`: la sugerencia borra desde el token anterior a `only` (`.`, `?.` o `[`).
+    - `07a0673` `docs`: revierte la realineación de la tabla del README, que había hecho Prettier.
+  - **Puertas:**
+    - `plan-reviewer`: CAMBIOS en dos rondas, incorporados.
+    - Rojo verificado.
+    - `/verify`: PASS, con 481 tests en eslint-plugin.
+    - `/review`: sin bloqueantes; segunda pasada de `code-reviewer` APROBADO.
+    - `delivery-auditor`: RECHAZADO dos veces, solo por el tamaño (462 líneas frente a 400). La segunda vez, porque la aprobación de la persona aún no estaba en un sitio comprobable.
+    - La persona aprobó la excepción con un comentario en #51.
+    - Push con `push-branch.mjs` y resumen de entrega comentado en #51.
+- **En curso:** PR #140 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 140` cuando estén en verde.
+- **Decisiones:**
+  - **El catálogo de §11.8 vive en el `meta.docs` de cada regla:**
+    - `AtiumCatalogDocs` añade `severity`, `category`, `confidence`, `source` y `recommended`.
+    - Las reglas se crean con `createRule<Options, Messages, AtiumCatalogDocs>`.
+    - La tabla del diseño sigue fijando los valores (ADR-0023 §3), y `catalog.test.ts` la compara con el código.
+    - Está en 03-linter.md §11.8 y en el PR. Es el patrón para v1-12 a v1-19.
+  - **E2E010 reporta solo `only`.** Un `.only` con el callback por referencia no se detecta. Está en 03-linter.md §11.3 y §11.3.1 y en la página de la regla.
+  - **Se mantienen los imports directos de `syntax/ast.js` desde las reglas**, porque `unwrap` no está en el barrel. Está en el PR, no en el diseño.
+  - **Excepción de tamaño del PR:** la aprobó la persona en un comentario de #51.
+- **Problemas:**
+  - **`test-guard` (`.claude/hooks/test-guard.mjs`) da falsos positivos:**
+    - cuenta `.only(`, `.skip(` y `.fixme(` dentro de strings, así que bloquea escribir tests de `RuleTester`;
+    - cuenta `.test(` de una regex como caso de test.
+    - La persona tuvo que copiar a mano los dos archivos de test de la regla, y volverá a pasar con v1-12 a v1-19.
+    - Conviene que el hook ignore los literales de string, o los `src/rules/*.test.ts`. Es una tarea de tooling aparte, sin issue.
+  - **`docs/engineering/08-git-workflow.md:110` no dice cómo se aprueba una excepción de tamaño.** `delivery-auditor` no acepta la aprobación si llega solo a través del agente. Las reglas tendrán PRs grandes por los casos de `RuleTester`. Sin issue.
+  - **Para v1-37:** `plugin.rules` se tipa como `Rule.RuleModule` de ESLint (`plugin.ts:11`), así que no expone con tipos los campos del catálogo. v1-37 necesitará un accesor tipado o validar con Zod en el borde.
+  - **Preexistente:** `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
+- **Siguiente paso:** con la CI de #140 en verde, ejecutar `gh pr ready 140`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #52 (v1-12, regla E2E001 de esperas fijas); hay que comprobar sus dependencias y decidir antes si se arregla `test-guard`.
+
+### 2026-11-10 — #50 v1-10-selector-parsing
+
+- **Hecho:**
+  - **#46 (misma sesión):** PR #138 mergeado por la persona; la #46 está cerrada.
+  - **Rama y PR de #50:**
+    - Rama `feat/50-selector-parsing`, creada desde `origin/main` (`5b3fb27`).
+    - PR #139 en borrador, con `Closes #50` y sin mergear.
+    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
+  - **Commits:**
+    - `6e6cbdb` `test(eslint-plugin): specify selector parsing`: 119 tests AC en rojo contra stubs. Incluye `parsel-js` 1.2.3 y los patrones y niveles en `packages/eslint-plugin/src/defaults.ts`.
+    - `f3bc0ab` `feat(eslint-plugin): analyze and classify selectors`:
+      - `src/syntax/selectors.ts` con `analyzeSelector`, `classifyLocator`, `selectorText` y `normalizeSelector`;
+      - `css-selector.ts`, que usa solo `tokenize` de parsel;
+      - `xpath-selector.ts`, un escáner lineal.
+    - `05f2a7e` `docs(docs)`: viñeta "Selectores" en `docs/design/03-linter.md` §11.3.1 y casos que faltaban en `06-selector-advisor.md` §14.1.
+    - `aaf89b6` `test(eslint-plugin): cover selector edge cases` (`selectors.edge.test.ts`, de `test-writer`).
+    - `6fd2c3a` `refactor`: `CssAnalysis extends CssSegment`, por un clon que detectó jscpd.
+    - `5943701` `fix(eslint-plugin): cap selector length and address review findings`: tope `SELECTOR_MAX_LENGTH` y correcciones de `/review`. Añade `src/syntax/whitespace.ts` y exporta `isGetByMethod` en `locators.ts`.
+    - `3f0d95d` `fix(eslint-plugin): keep xpath= normalization idempotent`.
+  - **Puertas:**
+    - `plan-reviewer`: REQUIERE PERSONA, resuelto con D1-D5.
+    - Rojo verificado con 119 tests.
+    - `/verify`: PASS sobre `3f0d95d`, con 446 tests en eslint-plugin. `pkg:check`: exit 0.
+    - `/review`: sin bloqueantes; tercera pasada de `code-reviewer` APROBADO.
+    - `delivery-auditor`: APROBADO.
+    - Push con `push-branch.mjs` y resumen de entrega comentado en #50.
+- **En curso:** PR #139 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 139` cuando los 7 checks estén en verde.
+- **Decisiones** (de la persona, 2026-11-10):
+  - **D1-D5, en el comentario "Plan aprobado" de #50 y en el diseño:**
+    - Ids numéricos: 3 o más dígitos seguidos.
+    - Clases generadas: `css-` seguido de un hash con al menos un dígito, `sc-*`, y `jsx-` seguido de dígitos.
+    - La normalización reserializa sin reordenar.
+    - Huecos de la tabla de §14.1:
+      - `getByRole` sin `name`, `getByAltText` y `getByTitle` son nivel 4.
+      - Cinco atributos de test id.
+      - Gana el peor nivel.
+    - Con `i18n`, el texto visible baja al nivel 2.
+    - Un solo PR.
+  - **Durante `/review`, en el diseño, en `defaults.ts`, en el commit `5943701`, en el PR y en el comentario de entrega de #50:**
+    - Tope de 2048 caracteres tras colapsar espacios.
+    - La clasificación no cuenta los combinadores; el umbral lo fija v1-13.
+    - Se corrige todo lo corregible.
+    - El test de endurecimiento de 20 000 predicados anidados pasa a 500.
+  - **Mías, en el diseño y en el PR:**
+    - Se usa `tokenize` y no `parse`, que es cuadrático y se queda sin memoria con 1 MiB.
+    - No se analizan los argumentos de pseudoclases como `:has(...)`.
+    - `selectorText` no se unifica con `titleOf`, porque cambiaría cómo se detectan los títulos estáticos.
+- **Problemas:**
+  - El PR tiene unas 1600 líneas añadidas (unas 890 sin tests ni lockfile), el doble de lo estimado en el plan. La persona eligió un solo PR (D5); `delivery-auditor` recomienda confirmarlo.
+  - `pkg:check` no corre en `pnpm verify` ni en la CI. El agente `verifier` tampoco tiene permiso para ejecutarlo; lo ejecuté a mano.
+  - Pendientes heredados para v1-13 (E2E002):
+    - fijar el umbral de combinadores, porque `03-linter.md` dice "≥ 3 combinadores" y también "Profundidad 3";
+    - decidir si `:nth-last-child`, `:eq()` de jQuery y los atributos `[id=ember123]` cuentan como frágiles.
+  - Pendiente para v1-29: normalizar los `getBy*` combinando método y texto, porque `normalizeSelector` solo cubre el texto.
+  - `@atium/eslint-plugin` es `private` aunque ADR-0023 lo llama "paquete publicado". Es una inconsistencia anterior, sin issue.
+  - El checkout principal está ahora en `feat/50-selector-parsing`. La rama local `docs/46-core-api-docs`, ya mergeada, se puede borrar.
+- **Siguiente paso:** con la CI de #139 en verde, ejecutar `gh pr ready 139`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #51 (v1-11, regla E2E010 `.only`); hay que comprobar sus dependencias.
+
 ### 2026-11-10 — #46 v1-06-core-api-docs
 
 - **Hecho:**
