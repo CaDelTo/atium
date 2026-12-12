@@ -43,8 +43,9 @@ export function packageDirsOf(files) {
 }
 
 function normalizeLabel(label) {
-  const at = label.indexOf("packages/");
-  return at === -1 ? label : label.slice(at);
+  const posix = label.replaceAll("\\", "/");
+  const at = posix.indexOf("packages/");
+  return at === -1 ? label : posix.slice(at);
 }
 
 /**

@@ -60,7 +60,8 @@ export function duplicates(report, scoped) {
  */
 export function jscpdPath(name) {
   if (!name) return "";
-  return name.startsWith("packages/") ? name : `packages/${name}`;
+  const posix = name.replaceAll("\\", "/");
+  return posix.startsWith("packages/") ? posix : `packages/${posix}`;
 }
 
 /**
@@ -99,7 +100,7 @@ export function unused(report, scoped) {
 export function smells(results, root, scoped) {
   const out = [];
   for (const result of results ?? []) {
-    const file = relative(root, result.filePath);
+    const file = relative(root, result.filePath).replaceAll("\\", "/");
     if (!scoped(file)) continue;
     for (const m of result.messages ?? []) {
       if (m.ruleId && SMELL_RULE.test(m.ruleId))
