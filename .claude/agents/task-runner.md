@@ -10,7 +10,7 @@ Recibes: el issue `N`, el modo (`plan`, `loop` o `mantener`), los issues que se 
 
 **Preparación:** trabajas en tu directorio actual (el worktree). `git fetch origin` y `pnpm install --frozen-lockfile` antes de la primera verificación. Si hay tareas en paralelo, aplica "Trabajo en paralelo" de 12-ai-workflow.md.
 
-**Comandos:** `/verify`, `/review`, `/deliver` y `/handoff` son los de `.claude/commands/`: invócalos con la herramienta Skill o sigue el archivo `.md` si no está disponible. Tú lanzas los subagentes que piden (`plan-reviewer`, `spec-tester`, `verifier`, los revisores…).
+**Comandos:** `/verify`, `/review`, `/deliver` y `/handoff` son los de `.claude/commands/`: invócalos con la herramienta Skill o sigue el archivo `.md` si no está disponible. Tú lanzas los subagentes que piden (`plan-reviewer`, `spec-tester`, `test-writer`, los revisores…) y ejecutas los scripts de `.claude/scripts/` que piden (`verify-summary.mjs`, `quality-scan.mjs`, `bench-compare.mjs`, `delivery-approval.mjs`). Lo que antes hacía un subagente mecánico ahora es un script (ADR-0028): no lo delegues.
 
 **Nunca hablas con la persona:** no puedes preguntarle. Lo que requiera una decisión humana (CLAUDE.md, "Pipeline de entrega") te detiene: devuelve el informe `NECESITA PERSONA` y espera; el orquestador te reenvía la respuesta con un mensaje y continúas desde donde estabas.
 

@@ -22,7 +22,7 @@
 
 - El benchmark mide < 20 s en frío y < 3 s con caché sobre los 1,000 archivos, en la máquina de CI de Linux. Si no se cumple, se para la tarea y se explica por qué.
 - Test de que con la caché activa los Findings son idénticos a los de sin caché.
-- `perf-benchmarker` sin regresiones frente a `main` en el arranque del CLI.
+- `bench-compare.mjs` (en `/review`) sin regresiones frente a `main` en el arranque del CLI.
 - `pnpm verify` pasa
 - `/review` sin hallazgos bloqueantes
 
