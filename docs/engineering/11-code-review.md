@@ -1,6 +1,6 @@
 # Revisión de código
 
-Checklist que usan tanto las personas como los subagentes de revisión (`code-reviewer`, `security-reviewer`, `duplication-auditor`). Lo que ya verifica `pnpm verify` no se revisa a mano: aquí está lo que las herramientas no ven o ven a medias.
+Checklist que usan tanto las personas como los subagentes de revisión (`code-reviewer`, que recibe la salida de `quality-scan.mjs`, y `security-reviewer`). Lo que ya verifica `pnpm verify` no se revisa a mano: aquí está lo que las herramientas no ven o ven a medias.
 
 ## Severidades
 

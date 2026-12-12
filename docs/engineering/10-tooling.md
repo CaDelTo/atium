@@ -55,7 +55,7 @@ En cada paquete publicable: `"pkg:check": "publint && attw --pack . --profile no
 
 `@atium/cli` solo tiene `bin`, sin API programática ni entrypoints que `attw` pueda comprobar, así que su `pkg:check` es solo `publint`. Sus tests ejecutan el binario construido, así que en `turbo.json` su tarea `test` (y `bench`) depende también de su propio `build`: `"@atium/cli#test": { "dependsOn": ["^build", "build"] }`.
 
-En cada paquete con carpeta `bench/`: `"bench": "vitest bench --run"`. Los benchmarks no forman parte de `pnpm verify` (son lentos); los ejecuta `perf-benchmarker` y el CI de rendimiento. En Vitest 5, `bench` es parte del contexto del test (`test("…", async ({ bench }) => { await bench("…", fn).run(); })`) y no hay `--outputJson` ni `--compare`: los resultados se exportan con `--reporter=json --outputFile=<archivo>`.
+En cada paquete con carpeta `bench/`: `"bench": "vitest bench --run"`. Los benchmarks no forman parte de `pnpm verify` (son lentos); los ejecuta `.claude/scripts/bench-compare.mjs` desde `/review` y el CI de rendimiento. En Vitest 5, `bench` es parte del contexto del test (`test("…", async ({ bench }) => { await bench("…", fn).run(); })`) y no hay `--outputJson` ni `--compare`: los resultados se exportan con `--reporter=json --outputFile=<archivo>`.
 
 ## ESLint (código del proyecto)
 
@@ -284,7 +284,7 @@ Archivo `.jscpd.json` (la carpeta `reports/` va en `.gitignore`):
 ```
 
 - `threshold: 3` hace fallar `pnpm verify` si más del 3% del código de `packages/` está duplicado.
-- Los bloques duplicados individuales se revisan en `/review` con `duplication-auditor`, que distingue conocimiento duplicado (se unifica) de similitud accidental (puede quedarse).
+- Los bloques duplicados individuales los lista `.claude/scripts/quality-scan.mjs` en `/review`, y `code-reviewer` distingue conocimiento duplicado (se unifica) de similitud accidental (puede quedarse).
 - Los tests se excluyen del umbral: un poco de repetición en tests mejora la legibilidad. La duplicación de datos de prueba se resuelve con builders.
 
 ## knip

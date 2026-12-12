@@ -6,7 +6,7 @@ argument-hint: "<fase, por ejemplo V1>"
 Divide la fase `$ARGUMENTS` en tareas.
 
 1. Lee docs/design/22-roadmap.md (sección 30) para el contenido y el criterio de aceptación de la fase.
-2. Usa el subagente `explorer` para reunir:
+2. Reúne tú mismo (ADR-0028), empezando por los índices docs/design/README.md y docs/adr/README.md; el agente `Explore` integrado solo para barrer el código existente:
    - Las secciones de docs/design/ y los ADR que cubren la fase.
    - La última entrada de docs/progress.md.
    - El código que ya existe y que la fase va a usar o extender.
