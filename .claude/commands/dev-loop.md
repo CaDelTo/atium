@@ -65,7 +65,7 @@ Al terminar un runner, sácalo de los activos y vuelve al paso 2 para llenar el 
 
 Pasos del runner:
 
-1. **Contexto:** el issue, el archivo de la tarea y `explorer`.
+1. **Contexto:** el issue, el archivo de la tarea y lo que indica el paso 3 de "Pasos de la tarea" de `.claude/commands/task.md`.
 2. **Plan:** redáctalo según el paso 1 del pipeline y pásalo a `plan-reviewer` con `model: "opus"`: aquí su `APROBADO` es la aprobación.
    - `APROBADO`: comenta el plan en el issue bajo `## Plan aprobado` (aprobado por `plan-reviewer`, con su tabla) y añade `plan:approved`.
    - `CAMBIOS`: corrige el plan, como máximo 2 rondas.

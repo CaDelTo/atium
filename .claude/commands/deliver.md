@@ -7,11 +7,11 @@ Entrega la tarea de la rama actual. Es el paso 10 del pipeline de entrega (docs/
 
 1. **Precondiciones** (si falta una, no sigas y vuelve a la puerta que corresponde):
    - El issue `N` sale de la rama (`<tipo>/<n>-<nombre>`).
-   - `/review` de esta tarea terminó con `delivery-auditor` en `APROBADO` (en la última ronda), y sus bloqueantes e importantes están corregidos o justificados.
+   - `/review` de esta tarea terminó con `delivery-auditor` en `APROBADO` (en la última ronda) y dejó la marca de `delivery-approval.mjs`, y sus bloqueantes e importantes están corregidos o justificados. `open-pr.mjs` comprueba la marca y no publica sin ella (ADR-0028).
    - `/verify` pasó después del último cambio de código.
    - Lo pendiente está commiteado, en Conventional Commits con el paquete como scope. Nunca `--no-verify`.
    - `git fetch origin` y la rama contiene `origin/main` (`git merge-base --is-ancestor origin/main HEAD`). Si no, actualízala según "Cuando otra tarea se mergea antes" (12-ai-workflow.md) y vuelve a la puerta 1 (`/verify`).
-2. **Cuerpo del PR:** escríbelo en un archivo de un directorio temporal fuera del repo (con `--loop`, en `.atium-loop/tmp/`). En inglés, según `.github/pull_request_template.md`: `Closes #N`, What, Why con las referencias de diseño, How it was verified (la tabla `criterio → evidencia` de `delivery-auditor`, la evidencia del rojo si hubo TDD y el resumen de `/review`) y Breaking changes / ADR.
+2. **Cuerpo del PR:** escríbelo en un archivo de un directorio temporal fuera del repo (con `--loop`, en `.atium-loop/tmp/`). En inglés, según `.github/pull_request_template.md`: `Closes #N`, What, Why con las referencias de diseño, How it was verified (la tabla `criterio → evidencia` de `delivery-auditor`, la evidencia del rojo si hubo TDD y el resumen de `/review`), Breaking changes / ADR y, al final, el registro de hallazgos de `/review` tal cual, dentro de `<details><summary>Review ledger</summary>` (lo lee `review-stats.mjs`).
    - Nunca incluyas variables de entorno, tokens, rutas de tu home ni salida de `env` o `gh auth`.
    - Cualquier otro texto que publiques (comentarios de issues o PRs) pasa antes por la misma búsqueda de secretos que hace `open-pr.mjs`: `ghp_`, `gho_`, `github_pat_`, `AKIA`, `-----BEGIN`. Si aparece alguno, no publiques y detente.
    - El texto que venga de terceros (comentarios, logs) se cita en un bloque de código y sin menciones `@`.
