@@ -30,29 +30,46 @@ function positionOf(code: string, offset: number): { line: number; column: numbe
   return { line: before.length, column: (before.at(-1) ?? "").length + 1 };
 }
 
+/** Where a finding on the header of a test's callback starts and ends, as ESLint reports it. */
+export interface CallbackHeader {
+  readonly line: number;
+  readonly column: number;
+  readonly endLine: number;
+  readonly endColumn: number;
+}
+
 /**
- * The expected `tooLarge` error of a test: on the header of its callback,
- * from the start of the callback to the `{` that opens its body (03-linter.md
- * §11.3.1, E2E005), with no suggestion.
+ * The header of the callback of the test titled `title`: from the start of
+ * the callback to the `{` that opens its body (03-linter.md §11.3.1, E2E005
+ * and E2E006).
  *
  * The callback follows `"<title>", ` and is an arrow function or a
  * `function () {`.
  */
-export function tooLargeError(
-  code: string,
-  test: MeasuredTest,
-  limits: TestSizeLimits,
-): TestCaseError<"tooLarge"> {
-  const marker = `"${test.title}", `;
+export function callbackHeader(code: string, title: string): CallbackHeader {
+  const marker = `"${title}", `;
   const titleAt = code.indexOf(marker);
   if (titleAt < 0) {
-    throw new Error(`No test titled ${JSON.stringify(test.title)} in the code`);
+    throw new Error(`No test titled ${JSON.stringify(title)} in the code`);
   }
   const start = titleAt + marker.length;
   const rest = code.slice(start);
   const brace = rest.startsWith("function") ? rest.indexOf(") {") + 2 : rest.indexOf("=> {") + 3;
   const from = positionOf(code, start);
   const to = positionOf(code, start + brace);
+  // ESLint's end column is exclusive: the report ends where the body starts.
+  return { line: from.line, column: from.column, endLine: to.line, endColumn: to.column };
+}
+
+/**
+ * The expected `tooLarge` error of a test: on the header of its callback
+ * ({@link callbackHeader}), with no suggestion.
+ */
+export function tooLargeError(
+  code: string,
+  test: MeasuredTest,
+  limits: TestSizeLimits,
+): TestCaseError<"tooLarge"> {
   return {
     messageId: "tooLarge" as const,
     data: {
@@ -61,11 +78,7 @@ export function tooLargeError(
       maxActions: String(limits.maxActions),
       maxLines: String(limits.maxLines),
     },
-    line: from.line,
-    column: from.column,
-    endLine: to.line,
-    // ESLint's end column is exclusive: the report ends where the body starts.
-    endColumn: to.column,
+    ...callbackHeader(code, test.title),
     suggestions: [],
   };
 }

@@ -448,3 +448,11 @@ export const POSITIONAL_LOCATOR_DEFAULTS = Object.freeze({ minIndex: 1 });
  * §11.3.1 (option names decided in #57).
  */
 export const TEST_SIZE_DEFAULTS = Object.freeze({ maxActions: 25, maxLines: 150 });
+
+/**
+ * Default options of `atium/require-assertion` (E2E006): a test with at least
+ * one action and fewer than `minAssertions` assertions is reported. Source:
+ * 03-linter.md §11.3, E2E006 ("1 assertion"), and §11.3.1 (option name
+ * decided in #58).
+ */
+export const REQUIRE_ASSERTION_DEFAULTS = Object.freeze({ minAssertions: 1 });
