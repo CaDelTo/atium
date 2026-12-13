@@ -6,22 +6,25 @@ Cómo se usan los agentes de IA en este repositorio. La configuración está en 
 
 ## Principio
 
-El agente principal planifica, decide e implementa. Las tareas mecánicas o de lectura se delegan a subagentes con modelos más pequeños, que devuelven resúmenes cortos. Así:
+El agente principal planifica, decide e implementa. Un subagente solo existe si cumple uno de estos criterios ([ADR-0028](../adr/0028-subagentes-mecanicos-a-scripts.md)):
 
-- El contexto principal no se llena con salidas largas (logs de tests, resultados de búsqueda).
-- Las tareas simples cuestan menos y son más rápidas.
-- La revisión la hace un agente distinto del que escribió el código.
+- **Contexto que se degrada de forma medible:** por eso cada tarea corre en su `task-runner` ([ADR-0026](../adr/0026-pipeline-contexto-por-tarea.md)).
+- **Trabajo independiente con contexto descartable:** verificación de caja negra (`delivery-auditor`, `plan-reviewer`, `code-reviewer`) o aislamiento deliberado (`spec-tester` no ve la implementación).
+- **Conflicto de herramientas o instrucciones** que un solo agente no resuelve bien.
+
+El trabajo mecánico (ejecutar una herramienta y filtrar su salida, calcular, comparar) va en scripts de `.claude/scripts/`, no en subagentes: un subagente es un ciclo de modelo anidado que añade latencia y devuelve un resumen con pérdida. Las precondiciones obligatorias también van en scripts (`open-pr.mjs` no publica sin la aprobación de `delivery-auditor`). Un subagente nuevo, o uno que se quita, se decide con los datos de "Evaluación de los agentes".
 
 ## Política de modelos
 
 | Nivel | Modelo | Para qué | Ejemplos |
 |---|---|---|---|
-| Ligero | `haiku` | Tareas mecánicas, búsqueda, ejecutar herramientas y resumir su salida | `explorer`, `verifier`, `duplication-auditor`, `docs-checker`, `perf-benchmarker`, `issue-writer` |
+| Ligero | `haiku` | Comprobaciones con poco criterio que no caben en un script | `docs-checker`, `issue-writer` |
 | Intermedio | `sonnet` | Juicio sobre código con criterios claros | `code-reviewer`, `security-reviewer`, `test-writer`, `plan-reviewer` en `/task` |
 | Principal | `inherit` (el modelo de la sesión) | Precisión crítica, decisiones, diseño | `design-auditor`, `spec-tester`, `delivery-auditor`, `plan-reviewer` en `/dev-loop` o con fórmulas, estados, esquemas o `defaults.ts` (`model: "opus"`), planificación, implementación de fórmulas, ADRs |
 
 Reglas:
-- Si la tarea consiste en ejecutar algo y resumir, o en buscar y listar, va a un agente ligero.
+- Si la tarea consiste en ejecutar algo y resumir, o en calcular, va a un script de `.claude/scripts/`, no a un subagente.
+- Buscar en el código lo hace el propio agente con Grep y Glob; el agente `Explore` integrado, solo para barridos amplios. Nunca se delega resumir el diseño: el plan necesita sus valores exactos.
 - Si requiere aplicar un checklist con criterio, va a un agente intermedio.
 - Si un error tendría consecuencias en la corrección del producto (fórmulas, estados, esquemas, decisiones de arquitectura), la hace el modelo principal.
 - Las decisiones nunca se delegan: los subagentes reportan y el agente principal (o una persona) decide.
@@ -30,13 +33,9 @@ Reglas:
 
 | Agente | Modelo | Edita | Uso |
 |---|---|---|---|
-| `explorer` | haiku | No | Encontrar código, docs y referencias del diseño |
-| `verifier` | haiku | No | Ejecutar `pnpm verify` y resumir fallos |
-| `duplication-auditor` | haiku | No | Duplicación (jscpd), código sin usar (knip), smells (sonarjs) |
 | `docs-checker` | haiku | No | TSDoc, docs de reglas, changesets, diseño actualizado, en `/audit` (en cada tarea lo comprueba `delivery-auditor`) |
-| `perf-benchmarker` | haiku | No | Benchmarks contra `main` y contra los presupuestos del diseño |
 | `issue-writer` | haiku | No (solo issues en GitHub) | Milestone, etiquetas e issues de una fase con el formato de [08-git-workflow.md](08-git-workflow.md#issues) |
-| `code-reviewer` | sonnet | No | Revisión contra [11-code-review.md](11-code-review.md) |
+| `code-reviewer` | sonnet | No | Revisión contra [11-code-review.md](11-code-review.md); clasifica los duplicados que reporta `quality-scan.mjs` |
 | `security-reviewer` | sonnet | No | Revisión contra [06-security.md](06-security.md) |
 | `test-writer` | sonnet | Solo tests | Endurecimiento después del verde: casos borde, contratos, property-based |
 | `design-auditor` | inherit | No | Conformidad exacta con `docs/design/` |
@@ -47,6 +46,19 @@ Reglas:
 
 Los subagentes no ven la conversación principal: cada invocación debe incluir el alcance (archivos o ref) y la pregunta concreta. `task-runner` lanza a su vez los subagentes del pipeline: es el único con dos niveles.
 
+## Scripts
+
+Trabajo mecánico y precondiciones, en `.claude/scripts/`, con tests en `pnpm test:claude` ([ADR-0028](../adr/0028-subagentes-mecanicos-a-scripts.md)). Los edita una persona.
+
+| Script | Uso | Reemplaza a |
+|---|---|---|
+| `verify-summary.mjs [--filter <paquete>]` | `/verify`: todos los pasos de `pnpm verify`, aunque falle uno, resumidos por herramienta | `verifier` |
+| `quality-scan.mjs [--base <ref>]` | `/review` y `/audit`: duplicación (jscpd), código sin usar (knip) y smells (sonarjs, complejidad, tamaño) del alcance | `duplication-auditor` |
+| `bench-compare.mjs [--base <ref>] [<paquete> …]` | `/review`: benchmarks de la base (exportada con `git archive`) y de la rama, con el cambio en % | `perf-benchmarker` |
+| `delivery-approval.mjs <issue>` | `/review`: marca el HEAD que aprobó `delivery-auditor`; `open-pr.mjs` la exige | — |
+| `review-stats.mjs [--limit <n>]` | `/audit`: agrega los registros de hallazgos de los PRs mergeados por agente | — |
+| `push-branch.mjs`, `open-pr.mjs` | `/deliver`: único camino de push y de PR ([ADR-0025](../adr/0025-pipeline-entrega-loop-autonomo.md), [ADR-0026](../adr/0026-pipeline-contexto-por-tarea.md)) | — |
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -54,8 +66,8 @@ Los subagentes no ven la conversación principal: cada invocación debe incluir 
 | `/task [n …\|archivo]` | Orquestador: lanza un `task-runner` por tarea (hasta 3 a la vez; sin argumentos, modo continuo: elige Pendientes independientes y sigue lanzando hasta que le digas que pare, con un máximo de 4 PRs sin mergear). Cada runner prepara el plan con `plan-reviewer`; el orquestador te lo presenta, te reenvía la aprobación y el runner sigue el [pipeline de entrega](#pipeline-de-entrega) |
 | `/deliver` | Puerta final: comprueba que `/review` terminó con `delivery-auditor` en `APROBADO`; push de la rama y PR en borrador con `Closes #N` mediante `.claude/scripts/open-pr.mjs`; PR listo con la CI en verde |
 | `/dev-loop [fase] [opciones]` | Loop autónomo: mantiene sus PRs y entrega issues Pendientes con el pipeline de entrega, hasta 3 a la vez en runners, aprobando planes con `plan-reviewer`. Se lanza con `/loop /dev-loop` (ver [Loop de desarrollo](#loop-de-desarrollo)) |
-| `/verify [paquete]` | Ejecuta la verificación con `verifier` |
-| `/review [ref]` | Revisión en paralelo con los agentes de revisión, incluido `delivery-auditor` en una rama de tarea, contra `ref` (por defecto `origin/main`); consolida un solo reporte |
+| `/verify [paquete]` | Ejecuta la verificación con `verify-summary.mjs` |
+| `/review [ref]` | `quality-scan.mjs` (y `bench-compare.mjs` si aplica), luego revisión en paralelo con los agentes de revisión, incluido `delivery-auditor` en una rama de tarea, contra `ref` (por defecto `origin/main`); consolida un solo reporte con el registro de hallazgos y marca la aprobación |
 | `/audit` | Auditoría de todo el repo y propuesta de tareas |
 | `/adr <título>` | ADR nuevo desde la plantilla |
 | `/plan-phase <fase>` | Divide una fase del roadmap en tareas; propone la lista y espera aprobación; después crea los archivos y, con `issue-writer`, el milestone y los issues |
@@ -71,12 +83,12 @@ siguiente tarea → issue abierto más antiguo del milestone actual
                   con las dependencias cerradas o Hechas y sin rama, PR, worktree ni loop:blocked
    ▼
 /task 25 26 27   (orquestador: un task-runner por tarea, hasta 3, cada uno en su worktree)
-   │  runner: gh issue view → explorer → plan → plan-reviewer → PLAN
+   │  runner: gh issue view → diseño y ADR (índices) → plan → plan-reviewer → PLAN
    │  orquestador: presenta el plan → aprobación (una persona) → SendMessage al runner
    ▼
 pipeline de entrega (ver abajo)
    │  rama → [TDD: stubs → spec-tester → rojo → commit] → implementación → test-writer
-   │  /verify → /review (con delivery-auditor) → /deliver (open-pr.mjs → push → PR en borrador)
+   │  /verify → /review (con delivery-auditor y su marca) → /deliver (open-pr.mjs → push → PR en borrador)
    ▼
 /handoff → entrada en docs/progress.md → informe ENTREGADA al orquestador
    ▼
@@ -101,8 +113,8 @@ Cada tarea pasa por estos pasos ([ADR-0025](../adr/0025-pipeline-entrega-loop-au
 6. **Implementación** mínima hasta verde y refactor con los tests en verde. Los tests `AC-n` no se tocan: si el implementador cree que uno está mal, lo devuelve a `spec-tester` con la justificación (máx. 1 ronda). Si `spec-tester` lo corrige, el cambio va en un commit `test(<scope>): revise AC-n` con el motivo en el cuerpo; si siguen en desacuerdo, la tarea se detiene. Sin TDD, los tests se escriben junto al código.
 7. **Endurecimiento:** `test-writer`. Un bug que encuentre se arregla empezando por su test.
 8. **Puerta 1, `/verify`:** máx. 3 rondas de corrección.
-9. **Puerta 2, `/review`:** con todo commiteado. Los revisores, `delivery-auditor` incluido, corren en paralelo. Bloqueantes, importantes y motivos de un `RECHAZADO` corregidos o justificados por escrito; las correcciones pasan `/verify` y una segunda pasada de `code-reviewer`, y de `delivery-auditor` si había rechazado (máx. 2 rondas).
-10. **Puerta 3, `/deliver`:** con `delivery-auditor` en `APROBADO`, `.claude/scripts/open-pr.mjs` busca secretos, hace push y abre el PR en borrador. Con la CI en verde, el PR pasa a listo para revisión. No se comenta el resumen en el issue: el PR lo enlaza con `Closes #N`. Después, `/handoff` añade al PR la entrada de `docs/progress.md` en un commit que solo toca ese archivo (y el archivo histórico); no se vuelve a auditar.
+9. **Puerta 2, `/review`:** con todo commiteado. Primero `quality-scan.mjs` (y `bench-compare.mjs` si aplica); después los revisores, `delivery-auditor` incluido, en paralelo. Con su `APROBADO`, `delivery-approval.mjs` deja la marca que exige `open-pr.mjs`. El reporte termina con el registro de hallazgos (ver "Evaluación de los agentes"). Bloqueantes, importantes y motivos de un `RECHAZADO` corregidos o justificados por escrito; las correcciones pasan `/verify` y una segunda pasada de `code-reviewer`, y de `delivery-auditor` si había rechazado (máx. 2 rondas).
+10. **Puerta 3, `/deliver`:** con `delivery-auditor` en `APROBADO`, `.claude/scripts/open-pr.mjs` comprueba la marca de aprobación, busca secretos, hace push y abre el PR en borrador, con el registro de hallazgos en el cuerpo. Con la CI en verde, el PR pasa a listo para revisión. No se comenta el resumen en el issue: el PR lo enlaza con `Closes #N`. Después, `/handoff` añade al PR la entrada de `docs/progress.md` en un commit que solo toca ese archivo (y el archivo histórico); no se vuelve a auditar.
 
 La tarea se detiene, sin entregar nada a medias, cuando se agota un límite o hace falta una decisión humana: un valor que el diseño no define, un ADR, un cambio de API pública o de esquema, una dependencia fuera de `17-tech-stack.md`, una decisión abierta de `CLAUDE.md`, un bloqueo de `test-guard`, un test existente que parece incorrecto o un desacuerdo sobre un test `AC-n`. En `/task` el agente pregunta; en `/dev-loop` el issue recibe `loop:blocked` con la pregunta concreta y el trabajo queda en su rama local, sin push.
 
@@ -241,9 +253,26 @@ El agente usa `gh` para leer y escribir issues y PRs del repo. El formato de los
 - `/dev-loop` no usa `gh api` y lo tiene denegado en `.claude/loop-settings.json`.
 - Los cuerpos largos se pasan con `--body-file` desde un directorio temporal fuera del repo.
 
+## Evaluación de los agentes
+
+Un subagente se mantiene, se integra en otro o se quita con datos, no por intuición ([ADR-0028](../adr/0028-subagentes-mecanicos-a-scripts.md)).
+
+**Registro de hallazgos.** `/review` termina con una tabla `Agent | Severity | Verdict | Finding`: una fila por hallazgo de un agente, con `upheld` (se sostuvo al verificarlo en el código), `dismissed` (no se sostuvo) o `unverified` (sugerencia sin verificar), y una fila `none` por cada revisor que corrió sin hallazgos. `/deliver` la copia en el PR dentro de `<details><summary>Review ledger</summary>`. `node .claude/scripts/review-stats.mjs` la agrega por agente: ejecuciones, sostenidos, descartados y precisión.
+
+**Criterio.** Con al menos 20 ejecuciones de un revisor:
+- Si casi nunca tiene hallazgos sostenidos que no haya reportado ya otro revisor, es candidato a integrarse en `code-reviewer` como sección condicional (`security-reviewer`, `design-auditor`) o a quitarse.
+- Si su precisión es baja (muchos `dismissed`), su prompt necesita trabajo antes que su existencia.
+
+**Cómo cambiar un agente** (el método del artículo de ADR-0028):
+1. Un set de referencia: unos 10 PRs mergeados con hallazgos conocidos (en el registro o en la revisión humana), en `docs/evals/` cuando exista. Se reproduce `/review` sobre la rama de cada PR.
+2. Cambia una sola cosa: integra un agente, o cambia su prompt o su modelo.
+3. Ejecuta cada caso al menos dos veces con y sin el cambio: una regresión puede aparecer en una sola ejecución.
+4. Compara caso por caso, no solo el total: qué hallazgos se perdieron y cuáles aparecieron.
+5. Quédate con el cambio solo si no empeora; deja el resultado en un ADR.
+
 ## Auditorías periódicas
 
-`/audit` al cerrar cada fase del roadmap, y cada vez que `jscpd` o `knip` muestren una tendencia creciente. Los hallazgos se convierten en tareas en `docs/tasks/`, no en arreglos directos.
+`/audit` al cerrar cada fase del roadmap, y cada vez que `jscpd` o `knip` muestren una tendencia creciente. Incluye `review-stats.mjs`. Los hallazgos se convierten en tareas en `docs/tasks/`, no en arreglos directos.
 
 ## Memoria entre sesiones
 

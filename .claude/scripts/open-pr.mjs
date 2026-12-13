@@ -5,11 +5,15 @@
 // push-branch.mjs, still the only way the agent pushes (ADR-0025).
 //
 // Usage: node .claude/scripts/open-pr.mjs <type>/<issue>-<name> <body-file> <title> [--loop]
+//
+// It refuses to publish a branch that delivery-auditor has not approved
+// (delivery-approval.mjs, ADR-0028).
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { approvalProblem } from "./delivery-approval.mjs";
 import { TASK_BRANCH } from "./push-branch.mjs";
 
 /** Token shapes that must never reach a PR (docs: /deliver, step 2). */
@@ -78,6 +82,11 @@ function main(argv) {
     ghArgs = prArgs({ branch, title, bodyFile, loop });
   } catch (error) {
     console.error(error.message);
+    return 2;
+  }
+  const notApproved = approvalProblem(branch);
+  if (notApproved) {
+    console.error(`${notApproved} Nothing was published.`);
     return 2;
   }
   const pushScript = fileURLToPath(new URL("./push-branch.mjs", import.meta.url));

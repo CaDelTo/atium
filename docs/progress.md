@@ -68,6 +68,25 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - `extract-file-index.declarations.test.ts` (test de especificación) tiene 470 líneas: aviso `max-lines`, no error.
 - **Siguiente paso:** que la persona revise y mergee #153 y decida el `overrides` de `cross-spawn`; después, la siguiente tarea de V1 (v1-30 usa este índice).
 
+### 2026-11-13 — #62 v1-22-lint-fingerprint
+
+- **Hecho:**
+  - Rama `feat/62-lint-fingerprint`, creada desde `origin/main` (`7a29001`) y actualizada con merge de `origin/main` tras #149, #151 y #150. PR #152 con `Closes #62`. Plan aprobado por la persona y comentado en #62 (etiqueta `plan:approved`). La persona aprobó en #62 que el PR pase de 400 líneas (issuecomment-6869870789): son unas 612, de ellas 513 de tests.
+  - `8cb4df3` `test(core): specify lint fingerprint`: stubs, tests `AC-n` en `packages/core/src/findings/lint-fingerprint.test.ts` y §11.5 de `docs/design/03-linter.md`. Rojo verificado: los 25 tests fallaban por el stub.
+  - `c9eb214` `feat(core)`: `lintFingerprint`, `lintFingerprints` (ocurrencias por posición) y `normalizeNodeCode` en `packages/core/src/findings/lint-fingerprint.ts`, exportadas (salvo `normalizeNodeCode`) desde `@atium/core` y `@atium/core/pure`.
+  - `16c1a52`: tests de casos límite de `test-writer` en `lint-fingerprint.edge.test.ts`.
+  - `7a5b2be` `fix(core)`: `lintFingerprints` delega en `lintFingerprint`; §11.5 compactado y con las referencias corregidas a §11.3.1.
+  - Puertas:
+    - `plan-reviewer` (opus): REQUIERE PERSONA por las dos decisiones abiertas; la persona decidió.
+    - `/verify`: PASS sobre `7a5b2be`.
+    - `/review`: sin bloqueantes. `design-auditor` conforme. `delivery-auditor` RECHAZADO en la ronda 1 solo por el tamaño; APROBADO en la ronda 2 con la excepción.
+- **En curso:** nada. PR #152 pendiente de CI y de revisión humana.
+- **Decisiones:** escritas en `docs/design/03-linter.md` §11.5 ("Decidido en #62") y en el comentario "## Plan aprobado" de #62:
+  - D1: `normalizeNodeCode` quita todo el espacio en blanco y cambia `'` por `"`; deja comentarios, backticks y Unicode.
+  - D2: fuera de un test, el `titlePath` son los títulos de los describes que contienen el nodo; `[]` a nivel de módulo.
+- **Problemas:** el `FileIndex` de #69 (§11.4) da `titlePath: null` para un locator fuera de un test. Con D2, los títulos de los describes los tiene que calcular v1-37 o añadirlos la segunda entrega de #69. No está escrito en esas tareas.
+- **Siguiente paso:** revisar y mergear #152; al hacer v1-37 o la entrega 2 de #69, resolver de dónde salen los describes de D2.
+
 ### 2026-11-13 — #64 v1-24-report-model
 
 - **Hecho:**
@@ -362,49 +381,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Para v1-37: `plugin.rules` no expone con tipos el catálogo de `meta.docs`.
   - Preexistente: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
 - **Siguiente paso:** con la CI de #143 en verde, ejecutar `gh pr ready 143`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #54 (v1-14, E2E003 XPath posicional), que usará `analyzeSelector` (`kind: "xpath"`) y probablemente el mismo `pageObjectDirs`.
-
-### 2026-11-11 — #52 v1-12-rule-e2e001-hard-wait
-
-- **Hecho:**
-  - **Antes, en la misma sesión:**
-    - PR #140 (#51, E2E010) mergeado.
-    - PR #141 mergeado: arreglo de `test-guard` dentro de #119, hecho en la sesión aparte "Fix test-guard false positives on string literals". Ya no cuenta los marcadores dentro de strings: el archivo de tests de #52 se escribió sin copia manual.
-  - **Rama y PR de #52:**
-    - Rama `feat/52-rule-e2e001-hard-wait`, creada desde `origin/main`.
-    - PR #142 en borrador, con `Closes #52` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `82feaec` `test(eslint-plugin): specify no-hard-wait`: tests AC, en rojo los 8 inválidos, y el stub sin registrar.
-    - `a76ed98` `fix(eslint-plugin): stop enclosingBlocks at the Program node`: `packages/eslint-plugin/src/syntax/context.ts` recorría los padres hasta `undefined`, pero ESLint pone `null` en `Program.parent`, así que `testContextOf` reventaba la primera vez que lo usaba una regla. Lo reproducían los AC de la promesa.
-    - `93e217e` `feat(eslint-plugin): add no-hard-wait (E2E001)`: `src/rules/no-hard-wait.ts`, su registro y `docs/rules/e2e001.md`.
-    - `4526939` `docs(docs)`: 03-linter.md §11.3 y §11.3.1, y el README del plugin.
-    - `08db45b` `test`: `no-hard-wait.edge.test.ts` y `src/syntax/context.eslint.test.ts`, de test-writer.
-    - `4a59030` `test`: reproduce que la sugerencia rompía receptores con paréntesis o casts (2 casos en rojo).
-    - `ca27b38` `fix`: la sugerencia usa el receptor sin envoltorios y no sugiere nada si no es un nombre, `this` o una cadena de miembros. Además:
-      - `isTransparentWrapper` en `syntax/ast.ts`, que usan `unwrap` y la regla;
-      - `accessStart` en `src/rules/member-access.ts`, que usan `no-hard-wait` y `no-focused-test`;
-      - mensaje de la sugerencia, página y ejemplo de §11.2.
-  - **Puertas:**
-    - `plan-reviewer`: REQUIERE PERSONA, resuelto.
-    - Rojo verificado.
-    - `/verify`: PASS, con 521 tests en eslint-plugin.
-    - `/review`: sin bloqueantes; segunda pasada de `code-reviewer` APROBADO.
-    - `delivery-auditor`: APROBADO a la primera.
-    - Push con `push-branch.mjs` y resumen de entrega comentado en #52.
-- **En curso:** PR #142 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 142` cuando estén en verde.
-- **Decisiones** (de la persona, 2026-11-11, en el comentario "Plan aprobado" de #52 y en 03-linter.md §11.3.1):
-  - **D1, la sugerencia:** con un hueco `"TODO"`.
-    - `X.waitForTimeout(n)` → `expect(X.getByRole("TODO")).toBeVisible()`;
-    - `cy.wait(n)` → `cy.get("TODO").should("be.visible")`;
-    - un `.wait(n)` encadenado → `.should("be.visible")`;
-    - la promesa no tiene sugerencia.
-  - **D2, el ámbito:** `waitForTimeout` y `cy.wait(n)` se reportan en cualquier sitio; la promesa con `setTimeout`, solo con `await` y dentro de un test.
-  - **Tamaño:** 557 líneas cambiadas. La persona aprobó la excepción en un comentario de #52, antes de `/deliver`. Así `delivery-auditor` la aceptó sin rechazos, a diferencia de #51.
-  - **Mías, en el diseño, el PR y la página:**
-    - la promesa devuelta (`return new Promise(...)`) no se detecta, aunque espera;
-    - los helpers de test de `RuleTester` no se mueven a `test/rule-tester.ts`, porque obligaría a tocar tests AC.
-- **Problemas:**
-  - `08-git-workflow.md:110` sigue sin decir cómo se aprueba una excepción de tamaño. Las reglas pasan de 400 líneas por los casos de `RuleTester`, y la vía que funciona es un comentario de la persona en el issue antes de `/deliver`. Sin issue.
-  - Para v1-37: `plugin.rules` no expone con tipos el catálogo de `meta.docs`. Viene de #51.
-  - Preexistente: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
-- **Siguiente paso:** con la CI de #142 en verde, ejecutar `gh pr ready 142`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #53 (v1-13, E2E002 selector CSS frágil). Antes hay que decidir el umbral de combinadores, porque 03-linter.md dice tanto "≥ 3 combinadores" como "Profundidad 3", y usará `analyzeSelector` de v1-10.

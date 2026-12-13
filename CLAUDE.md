@@ -126,11 +126,12 @@ módulo, los ADR relacionados y el estándar de ingeniería que aplique.
 
 # Subagentes y modelos (detalle en docs/engineering/12-ai-workflow.md)
 
-- Delega a subagentes ligeros (`haiku`) lo mecánico: buscar (`explorer`),
-  ejecutar verificaciones (`verifier`), detectar duplicación y código muerto
-  (`duplication-auditor`), revisar documentación (`docs-checker`), medir
-  rendimiento (`perf-benchmarker`), crear los issues de una fase
-  (`issue-writer`).
+- Lo mecánico va en scripts, no en subagentes (ADR-0028): verificar
+  (`verify-summary.mjs`), duplicación, código muerto y smells
+  (`quality-scan.mjs`), benchmarks (`bench-compare.mjs`). Lee tú el diseño y
+  los ADR, guiado por los índices; nunca delegues resumirlos.
+- Subagentes ligeros (`haiku`): revisar documentación en `/audit`
+  (`docs-checker`) y crear los issues de una fase (`issue-writer`).
 - Revisión con criterio (`sonnet`): `code-reviewer`, `security-reviewer`,
   `test-writer` (endurecimiento de tests).
 - Lo crítico lo hace el modelo de la sesión: fórmulas, estados, esquemas,
@@ -142,8 +143,11 @@ módulo, los ADR relacionados y el estándar de ingeniería que aplique.
   y una pregunta concreta.
 - Antes de actuar sobre un hallazgo bloqueante de un subagente, verifícalo en el
   código.
-- Antes de escribir un helper nuevo, busca con `explorer` si ya existe algo
-  equivalente.
+- Antes de escribir un helper nuevo, busca con Grep si ya existe algo
+  equivalente (el agente `Explore` integrado, solo para barridos amplios).
+- Un subagente nuevo, o quitar uno, se decide con los datos de
+  `review-stats.mjs` (docs/engineering/12-ai-workflow.md, "Evaluación de los
+  agentes").
 
 # Decisiones abiertas (no las tomes por tu cuenta)
 
