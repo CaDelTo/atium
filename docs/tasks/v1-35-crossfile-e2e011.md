@@ -16,6 +16,7 @@
 - Detectar fixtures, helpers y miembros de Page Objects exportados sin referencias en la suite, con las referencias del índice (v1-30).
 - Severidad, categoría y confianza según el catálogo de 03-linter.md §11.8 (ADR-0023). Fingerprint con `lintFingerprint` (v1-22).
 - Mensajes en inglés (ADR-0019) y página de documentación de la regla (ADR-0020).
+- Ampliar el índice por archivo de `packages/suite-index` con los fixtures que usa cada test o hook (#69 lo dejó fuera del índice v1), con una nueva versión del esquema.
 
 ## Decisiones abiertas en esta tarea
 

@@ -9,7 +9,7 @@ import {
   TEST_ID_ATTRIBUTES,
   VISIBLE_TEXT_LOCATORS,
 } from "../defaults.js";
-import { isOneOf, isStringLiteral, unwrap } from "./ast.js";
+import { isOneOf, literalText } from "./ast.js";
 import { cssSegments, cssTokens, serializeCss } from "./css-selector.js";
 import type { CssSegment } from "./css-selector.js";
 import { isCypressXPathCommand, isGetByMethod } from "./locators.js";
@@ -69,25 +69,14 @@ export interface ClassifyOptions {
  *   when the argument is missing, a spread or not a literal.
  */
 export function selectorText(query: LocatorQuery): string | undefined {
-  const text = literalText(query);
+  const { selector } = query;
+  const text =
+    selector === undefined || selector.type === AST_NODE_TYPES.SpreadElement
+      ? undefined
+      : literalText(selector);
   return text !== undefined && isCypressXPathCommand(query)
     ? `${SELECTOR_PREFIXES.xpath[0]}${text}`
     : text;
-}
-
-function literalText(query: LocatorQuery): string | undefined {
-  const { selector } = query;
-  if (selector === undefined || selector.type === AST_NODE_TYPES.SpreadElement) {
-    return undefined;
-  }
-  const node = unwrap(selector);
-  if (isStringLiteral(node)) {
-    return node.value;
-  }
-  if (node.type === AST_NODE_TYPES.TemplateLiteral && node.expressions.length === 0) {
-    return node.quasis[0]?.value.cooked ?? undefined;
-  }
-  return undefined;
 }
 
 /** A selector read once: the engine that reads it and what it holds. */

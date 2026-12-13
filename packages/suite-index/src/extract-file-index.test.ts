@@ -11,6 +11,17 @@ function indexOf(source: string, overrides: Partial<ExtractFileIndexOptions> = {
   return extractFileIndex(parseSource(source), source, { ...options, ...overrides });
 }
 
+/** The fields of a {@link FileIndex} that are not about tests or locators. */
+type Declarations = Pick<FileIndex, "describes" | "helpers" | "fixtures" | "imports" | "exports">;
+
+const noDeclarations: Declarations = {
+  describes: [],
+  helpers: [],
+  fixtures: [],
+  imports: [],
+  exports: [],
+};
+
 // A non-static title, rebuilt from the AST as 03-linter.md §11.3.1 describes.
 const refundTitle = "refunds $" + "{order.id}";
 
@@ -56,6 +67,10 @@ const checkoutIndex: FileIndex = {
       ],
       assertions: [{ kind: "expect", name: "expect", location: { line: 14, column: 13 } }],
       calls: ["login", "loginPage.open"],
+      moduleReads: [],
+      moduleWrites: [],
+      fileReads: [],
+      fileWrites: [],
     },
     {
       titlePath: refundTitlePath,
@@ -65,6 +80,10 @@ const checkoutIndex: FileIndex = {
       actions: [{ name: "click", level: 3 }],
       assertions: [],
       calls: [],
+      moduleReads: [],
+      moduleWrites: [],
+      fileReads: [],
+      fileWrites: [],
     },
   ],
   locators: [
@@ -105,6 +124,34 @@ const checkoutIndex: FileIndex = {
       testTitlePath: refundTitlePath,
     },
   ],
+  describes: [
+    {
+      titlePath: ["checkout"],
+      range: { start: { line: 4, column: 1 }, end: { line: 21, column: 3 } },
+    },
+    {
+      titlePath: ["checkout", "as a member"],
+      range: { start: { line: 5, column: 3 }, end: { line: 17, column: 5 } },
+    },
+  ],
+  helpers: [],
+  fixtures: [],
+  imports: [
+    {
+      source: "@playwright/test",
+      typeOnly: false,
+      bindings: [
+        { imported: "test", local: "test", typeOnly: false },
+        { imported: "expect", local: "expect", typeOnly: false },
+      ],
+    },
+    {
+      source: "./helpers",
+      typeOnly: false,
+      bindings: [{ imported: "login", local: "login", typeOnly: false }],
+    },
+  ],
+  exports: [],
 };
 
 describe("extractFileIndex", () => {
@@ -169,6 +216,37 @@ describe("extractFileIndex", () => {
           testTitlePath: null,
         },
       ],
+      describes: [],
+      helpers: [
+        {
+          name: "open",
+          className: "LoginPage",
+          exported: true,
+          range: { start: { line: 12, column: 3 }, end: { line: 14, column: 4 } },
+          assertions: 0,
+          calls: [],
+        },
+        {
+          name: "signIn",
+          className: "LoginPage",
+          exported: true,
+          range: { start: { line: 16, column: 3 }, end: { line: 19, column: 4 } },
+          assertions: 0,
+          calls: [],
+        },
+      ],
+      fixtures: [],
+      imports: [
+        {
+          source: "@playwright/test",
+          typeOnly: true,
+          bindings: [
+            { imported: "Locator", local: "Locator", typeOnly: true },
+            { imported: "Page", local: "Page", typeOnly: true },
+          ],
+        },
+      ],
+      exports: [{ exported: "LoginPage", local: "LoginPage", source: null, typeOnly: false }],
     } satisfies FileIndex);
   });
 
@@ -206,6 +284,10 @@ describe("extractFileIndex", () => {
             { kind: "custom", name: "verifyResults", location: { line: 11, column: 9 } },
           ],
           calls: [],
+          moduleReads: [],
+          moduleWrites: [],
+          fileReads: [],
+          fileWrites: [],
         },
       ],
       locators: [
@@ -228,6 +310,20 @@ describe("extractFileIndex", () => {
           testTitlePath: ["searches"],
         },
       ],
+      describes: [],
+      helpers: [],
+      fixtures: [],
+      imports: [
+        {
+          source: "@playwright/test",
+          typeOnly: false,
+          bindings: [
+            { imported: "test", local: "test", typeOnly: false },
+            { imported: "expect", local: "expect", typeOnly: false },
+          ],
+        },
+      ],
+      exports: [],
     } satisfies FileIndex);
   });
 
@@ -277,8 +373,8 @@ describe("extractFileIndex", () => {
     expect(first).toEqual(checkoutIndex);
   });
 
-  it.each([
-    ["an empty file", ""],
+  it.each<[string, string, Declarations]>([
+    ["an empty file", "", noDeclarations],
     [
       "a file with only a helper",
       [
@@ -286,8 +382,22 @@ describe("extractFileIndex", () => {
         "  return prices.reduce((a, b) => a + b, 0);",
         "}",
       ].join("\n"),
+      {
+        ...noDeclarations,
+        helpers: [
+          {
+            name: "total",
+            className: null,
+            exported: true,
+            range: { start: { line: 1, column: 8 }, end: { line: 3, column: 2 } },
+            assertions: 0,
+            calls: ["prices.reduce"],
+          },
+        ],
+        exports: [{ exported: "total", local: "total", source: null, typeOnly: false }],
+      },
     ],
-  ])("AC-3: gives a valid and empty index for %s", (_name, source) => {
+  ])("AC-3: gives a valid and empty index for %s", (_name, source, declarations) => {
     // Act
     const index = indexOf(source);
 
@@ -298,6 +408,7 @@ describe("extractFileIndex", () => {
       framework: null,
       tests: [],
       locators: [],
+      ...declarations,
     } satisfies FileIndex);
   });
 });

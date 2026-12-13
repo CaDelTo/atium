@@ -4,6 +4,108 @@ Entradas antiguas de [progress.md](progress.md), de la más reciente a la más a
 
 ## Entradas
 
+### 2026-11-11 — #52 v1-12-rule-e2e001-hard-wait
+
+- **Hecho:**
+  - **Antes, en la misma sesión:**
+    - PR #140 (#51, E2E010) mergeado.
+    - PR #141 mergeado: arreglo de `test-guard` dentro de #119, hecho en la sesión aparte "Fix test-guard false positives on string literals". Ya no cuenta los marcadores dentro de strings: el archivo de tests de #52 se escribió sin copia manual.
+  - **Rama y PR de #52:**
+    - Rama `feat/52-rule-e2e001-hard-wait`, creada desde `origin/main`.
+    - PR #142 en borrador, con `Closes #52` y sin mergear.
+    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
+  - **Commits:**
+    - `82feaec` `test(eslint-plugin): specify no-hard-wait`: tests AC, en rojo los 8 inválidos, y el stub sin registrar.
+    - `a76ed98` `fix(eslint-plugin): stop enclosingBlocks at the Program node`: `packages/eslint-plugin/src/syntax/context.ts` recorría los padres hasta `undefined`, pero ESLint pone `null` en `Program.parent`, así que `testContextOf` reventaba la primera vez que lo usaba una regla. Lo reproducían los AC de la promesa.
+    - `93e217e` `feat(eslint-plugin): add no-hard-wait (E2E001)`: `src/rules/no-hard-wait.ts`, su registro y `docs/rules/e2e001.md`.
+    - `4526939` `docs(docs)`: 03-linter.md §11.3 y §11.3.1, y el README del plugin.
+    - `08db45b` `test`: `no-hard-wait.edge.test.ts` y `src/syntax/context.eslint.test.ts`, de test-writer.
+    - `4a59030` `test`: reproduce que la sugerencia rompía receptores con paréntesis o casts (2 casos en rojo).
+    - `ca27b38` `fix`: la sugerencia usa el receptor sin envoltorios y no sugiere nada si no es un nombre, `this` o una cadena de miembros. Además:
+      - `isTransparentWrapper` en `syntax/ast.ts`, que usan `unwrap` y la regla;
+      - `accessStart` en `src/rules/member-access.ts`, que usan `no-hard-wait` y `no-focused-test`;
+      - mensaje de la sugerencia, página y ejemplo de §11.2.
+  - **Puertas:**
+    - `plan-reviewer`: REQUIERE PERSONA, resuelto.
+    - Rojo verificado.
+    - `/verify`: PASS, con 521 tests en eslint-plugin.
+    - `/review`: sin bloqueantes; segunda pasada de `code-reviewer` APROBADO.
+    - `delivery-auditor`: APROBADO a la primera.
+    - Push con `push-branch.mjs` y resumen de entrega comentado en #52.
+- **En curso:** PR #142 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 142` cuando estén en verde.
+- **Decisiones** (de la persona, 2026-11-11, en el comentario "Plan aprobado" de #52 y en 03-linter.md §11.3.1):
+  - **D1, la sugerencia:** con un hueco `"TODO"`.
+    - `X.waitForTimeout(n)` → `expect(X.getByRole("TODO")).toBeVisible()`;
+    - `cy.wait(n)` → `cy.get("TODO").should("be.visible")`;
+    - un `.wait(n)` encadenado → `.should("be.visible")`;
+    - la promesa no tiene sugerencia.
+  - **D2, el ámbito:** `waitForTimeout` y `cy.wait(n)` se reportan en cualquier sitio; la promesa con `setTimeout`, solo con `await` y dentro de un test.
+  - **Tamaño:** 557 líneas cambiadas. La persona aprobó la excepción en un comentario de #52, antes de `/deliver`. Así `delivery-auditor` la aceptó sin rechazos, a diferencia de #51.
+  - **Mías, en el diseño, el PR y la página:**
+    - la promesa devuelta (`return new Promise(...)`) no se detecta, aunque espera;
+    - los helpers de test de `RuleTester` no se mueven a `test/rule-tester.ts`, porque obligaría a tocar tests AC.
+- **Problemas:**
+  - `08-git-workflow.md:110` sigue sin decir cómo se aprueba una excepción de tamaño. Las reglas pasan de 400 líneas por los casos de `RuleTester`, y la vía que funciona es un comentario de la persona en el issue antes de `/deliver`. Sin issue.
+  - Para v1-37: `plugin.rules` no expone con tipos el catálogo de `meta.docs`. Viene de #51.
+  - Preexistente: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
+- **Siguiente paso:** con la CI de #142 en verde, ejecutar `gh pr ready 142`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #53 (v1-13, E2E002 selector CSS frágil). Antes hay que decidir el umbral de combinadores, porque 03-linter.md dice tanto "≥ 3 combinadores" como "Profundidad 3", y usará `analyzeSelector` de v1-10.
+
+### 2026-11-11 — #51 v1-11-rule-e2e010-only
+
+- **Hecho:**
+  - **#50 (misma sesión):** PR #139 mergeado por la persona; la #50 está cerrada.
+  - **Rama y PR de #51:**
+    - Rama `feat/51-rule-e2e010-only`, creada desde `origin/main`.
+    - PR #140 en borrador, con `Closes #51` y sin mergear.
+    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
+  - **Commits:**
+    - `8200444` `test(eslint-plugin): specify no-focused-test`:
+      - tests AC con `RuleTester`, en rojo los 11 inválidos;
+      - `AtiumCatalogDocs` y el genérico `Docs` de `createRule` en `packages/eslint-plugin/src/create-rule.ts`;
+      - el stub, sin registrar.
+    - `6ca240e` `feat(eslint-plugin): add no-focused-test (E2E010)`: la regla en `src/rules/no-focused-test.ts`, su registro en `src/rules/index.ts` (tipado con `AtiumCatalogRuleModule`) y la página `docs/rules/e2e010.md`.
+    - `869f20b` `docs(docs)`: 03-linter.md:
+      - §11.3, qué no detecta E2E010;
+      - §11.3.1, solo `only`;
+      - §11.8, el catálogo en `meta.docs`.
+    - `ebd004a` `test`: `src/rules/catalog.test.ts`, que valida la entrada del catálogo de cada regla registrada.
+    - `c8a63e0`: correcciones de `/review`:
+      - §11.8 dice que la tabla fija los valores, y `catalog.test.ts` compara `meta.docs` con la fila;
+      - el README del plugin;
+      - `@typeParam`;
+      - `FOCUS_MODIFIER` como `BlockModifier`.
+    - `ec98256` `test`: `no-focused-test.edge.test.ts` reproduce que la sugerencia rompía `(test).only` y borraba comentarios (4 casos en rojo). También desactiva `sonarjs/no-empty-test-file` para `packages/eslint-plugin/src/rules/**/*.test.ts` en `eslint.config.js`.
+    - `4ce8f26` `fix`: la sugerencia borra desde el token anterior a `only` (`.`, `?.` o `[`).
+    - `07a0673` `docs`: revierte la realineación de la tabla del README, que había hecho Prettier.
+  - **Puertas:**
+    - `plan-reviewer`: CAMBIOS en dos rondas, incorporados.
+    - Rojo verificado.
+    - `/verify`: PASS, con 481 tests en eslint-plugin.
+    - `/review`: sin bloqueantes; segunda pasada de `code-reviewer` APROBADO.
+    - `delivery-auditor`: RECHAZADO dos veces, solo por el tamaño (462 líneas frente a 400). La segunda vez, porque la aprobación de la persona aún no estaba en un sitio comprobable.
+    - La persona aprobó la excepción con un comentario en #51.
+    - Push con `push-branch.mjs` y resumen de entrega comentado en #51.
+- **En curso:** PR #140 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 140` cuando estén en verde.
+- **Decisiones:**
+  - **El catálogo de §11.8 vive en el `meta.docs` de cada regla:**
+    - `AtiumCatalogDocs` añade `severity`, `category`, `confidence`, `source` y `recommended`.
+    - Las reglas se crean con `createRule<Options, Messages, AtiumCatalogDocs>`.
+    - La tabla del diseño sigue fijando los valores (ADR-0023 §3), y `catalog.test.ts` la compara con el código.
+    - Está en 03-linter.md §11.8 y en el PR. Es el patrón para v1-12 a v1-19.
+  - **E2E010 reporta solo `only`.** Un `.only` con el callback por referencia no se detecta. Está en 03-linter.md §11.3 y §11.3.1 y en la página de la regla.
+  - **Se mantienen los imports directos de `syntax/ast.js` desde las reglas**, porque `unwrap` no está en el barrel. Está en el PR, no en el diseño.
+  - **Excepción de tamaño del PR:** la aprobó la persona en un comentario de #51.
+- **Problemas:**
+  - **`test-guard` (`.claude/hooks/test-guard.mjs`) da falsos positivos:**
+    - cuenta `.only(`, `.skip(` y `.fixme(` dentro de strings, así que bloquea escribir tests de `RuleTester`;
+    - cuenta `.test(` de una regex como caso de test.
+    - La persona tuvo que copiar a mano los dos archivos de test de la regla, y volverá a pasar con v1-12 a v1-19.
+    - Conviene que el hook ignore los literales de string, o los `src/rules/*.test.ts`. Es una tarea de tooling aparte, sin issue.
+  - **`docs/engineering/08-git-workflow.md:110` no dice cómo se aprueba una excepción de tamaño.** `delivery-auditor` no acepta la aprobación si llega solo a través del agente. Las reglas tendrán PRs grandes por los casos de `RuleTester`. Sin issue.
+  - **Para v1-37:** `plugin.rules` se tipa como `Rule.RuleModule` de ESLint (`plugin.ts:11`), así que no expone con tipos los campos del catálogo. v1-37 necesitará un accesor tipado o validar con Zod en el borde.
+  - **Preexistente:** `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
+- **Siguiente paso:** con la CI de #140 en verde, ejecutar `gh pr ready 140`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #52 (v1-12, regla E2E001 de esperas fijas); hay que comprobar sus dependencias y decidir antes si se arregla `test-guard`.
+
 ### 2026-11-10 — #50 v1-10-selector-parsing
 
 - **Hecho:**

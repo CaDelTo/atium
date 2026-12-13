@@ -9,4 +9,13 @@
 export { extractFileIndex } from "./extract-file-index.js";
 export type { ExtractFileIndexOptions } from "./extract-file-index.js";
 export { FILE_INDEX_SCHEMA_VERSION, FileIndexSchema } from "./file-index.js";
-export type { FileIndex, IndexedLocator, IndexedTest } from "./file-index.js";
+export type {
+  FileIndex,
+  IndexedDescribe,
+  IndexedExport,
+  IndexedFixture,
+  IndexedHelper,
+  IndexedImport,
+  IndexedLocator,
+  IndexedTest,
+} from "./file-index.js";

@@ -13,6 +13,9 @@ const ASSERTION_KINDS = ["expect", "chained", "custom"] as const satisfies reado
 
 const NameSchema = z.string().min(1);
 
+/** A list of names or paths. */
+const NamesSchema = z.array(NameSchema).readonly();
+
 /** A place in the source: 1-based line and column, as in `Finding.location`. */
 const PositionSchema = z
   .strictObject({
@@ -88,6 +91,14 @@ const TestSchema = z
      * once each in order of first appearance; v1-30 resolves them to helpers.
      */
     calls: z.array(NameSchema).readonly(),
+    /** Module `let`/`var` variables the test reads, sorted and once each (E2E008). */
+    moduleReads: NamesSchema,
+    /** Module `let`/`var` variables the test assigns, sorted and once each (E2E008). */
+    moduleWrites: NamesSchema,
+    /** Literal paths of the files the test reads, sorted and once each (E2E008). */
+    fileReads: NamesSchema,
+    /** Literal paths of the files the test writes, sorted and once each (E2E008). */
+    fileWrites: NamesSchema,
   })
   .readonly();
 
@@ -115,6 +126,82 @@ const LocatorSchema = z
   })
   .readonly();
 
+/** A describe of the file, to give a finding outside every test its `titlePath` (#62, D2). */
+const DescribeSchema = z
+  .strictObject({
+    /** Titles of the describes that contain it, and its own when it adds a level. */
+    titlePath: TitlesSchema,
+    /** The declaring call. */
+    range: RangeSchema,
+  })
+  .readonly();
+
+/** A module-level function, or a function member of a module-level class such as a Page Object. */
+const HelperSchema = z
+  .strictObject({
+    /** The function or member name. */
+    name: NameSchema,
+    /** The class of a member; `null` for a function. */
+    className: NameSchema.nullable(),
+    /** Whether the module exports it; a member, whether it exports its class. */
+    exported: z.boolean(),
+    /** The declaration. */
+    range: RangeSchema,
+    /** How many assertions its body makes. */
+    assertions: z.int().nonnegative(),
+    /** Dotted names of its other calls, as in a test. */
+    calls: NamesSchema,
+  })
+  .readonly();
+
+/** A fixture: a key of the object of `X.extend({ … })`. */
+const FixtureSchema = z
+  .strictObject({
+    /** The key. */
+    name: NameSchema,
+    /** Where the key starts. */
+    location: PositionSchema,
+  })
+  .readonly();
+
+/** A name an `import` declaration binds. */
+const ImportBindingSchema = z
+  .strictObject({
+    /** The imported name: `default`, `*` for a namespace, or the exported name. */
+    imported: NameSchema,
+    /** The local name; it differs from `imported` with an alias. */
+    local: NameSchema,
+    /** Whether only its type is imported. */
+    typeOnly: z.boolean(),
+  })
+  .readonly();
+
+/** An `import` declaration. */
+const ImportSchema = z
+  .strictObject({
+    /** The module specifier, as written. */
+    source: z.string(),
+    /** Whether the whole declaration is `import type`. */
+    typeOnly: z.boolean(),
+    /** The names it binds; empty for `import "./setup"`. */
+    bindings: z.array(ImportBindingSchema).readonly(),
+  })
+  .readonly();
+
+/** A name the module exports. */
+const ExportSchema = z
+  .strictObject({
+    /** The exported name: `default`, `*` for `export * from`, or the name. */
+    exported: NameSchema,
+    /** The local name, or the name in `source` for a re-export; `null` when there is none. */
+    local: NameSchema.nullable(),
+    /** The module of a re-export; `null` otherwise. */
+    source: z.string().nullable(),
+    /** Whether only a type is exported. */
+    typeOnly: z.boolean(),
+  })
+  .readonly();
+
 /**
  * What the cross-file rules need from one file (03-linter.md §11.4). Internal
  * and versioned: it is cached per file, so its shape changes only with a new
@@ -130,6 +217,16 @@ export const FileIndexSchema = z
     tests: z.array(TestSchema).readonly(),
     /** Locator queries in source order. */
     locators: z.array(LocatorSchema).readonly(),
+    /** Describes in source order. */
+    describes: z.array(DescribeSchema).readonly(),
+    /** Helpers in source order. */
+    helpers: z.array(HelperSchema).readonly(),
+    /** Fixtures in source order. */
+    fixtures: z.array(FixtureSchema).readonly(),
+    /** `import` declarations in source order. */
+    imports: z.array(ImportSchema).readonly(),
+    /** Exported names in source order. */
+    exports: z.array(ExportSchema).readonly(),
   })
   .readonly();
 
@@ -141,3 +238,18 @@ export type IndexedTest = FileIndex["tests"][number];
 
 /** A locator of a {@link FileIndex}. */
 export type IndexedLocator = FileIndex["locators"][number];
+
+/** A describe of a {@link FileIndex}. */
+export type IndexedDescribe = FileIndex["describes"][number];
+
+/** A helper of a {@link FileIndex}. */
+export type IndexedHelper = FileIndex["helpers"][number];
+
+/** A fixture of a {@link FileIndex}. */
+export type IndexedFixture = FileIndex["fixtures"][number];
+
+/** An `import` declaration of a {@link FileIndex}. */
+export type IndexedImport = FileIndex["imports"][number];
+
+/** An exported name of a {@link FileIndex}. */
+export type IndexedExport = FileIndex["exports"][number];
