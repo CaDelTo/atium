@@ -7,7 +7,15 @@ export { FRAMEWORKS };
 /** A framework the linter recognizes. */
 export type Framework = (typeof FRAMEWORKS)[number];
 
-function importsModule(specifier: string, modules: readonly string[]): boolean {
+/**
+ * Tells whether an import specifier names one of some modules, exactly or as
+ * a subpath, such as `cypress/react` for `cypress`.
+ *
+ * @param specifier - The module specifier of an `import`.
+ * @param modules - The module names.
+ * @returns Whether it names one of them.
+ */
+export function importsModule(specifier: string, modules: readonly string[]): boolean {
   return modules.some((module) => specifier === module || specifier.startsWith(`${module}/`));
 }
 
