@@ -8,6 +8,39 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2026-12-13 — #58 v1-18-rule-e2e006-assertions
+
+- **Hecho:**
+  - Rama `feat/58-rule-require-assertion` creada desde `origin/main` y rebasada sobre `6746946` (#152). PR #159 en borrador con `Closes #58`, sin mergear.
+  - Plan aprobado por la persona (comentario "## Plan aprobado" en #58, etiqueta `plan:approved`). `plan-reviewer` (opus) dio APROBADO en la ronda 3, tras REQUIRE PERSONA (P1-P3) y CAMBIOS.
+  - Commits:
+    - `776c241` `test(eslint-plugin): specify require-assertion`: 71 tests AC en rojo contra el stub. Incluye las decisiones de #58 en 03-linter.md §11.3 y §11.3.1, `REQUIRE_ASSERTION_DEFAULTS`, el export de `importsModule` y `callbackHeader` en `test/test-size.ts`.
+    - `27faf32` `feat(eslint-plugin): add require-assertion (E2E006)`: la regla, su registro, `docs/rules/e2e006.md` y el README.
+    - `e33ec6f` `test(eslint-plugin): cover require-assertion edge cases` (de `test-writer`).
+    - `4b498c4` `fix(eslint-plugin)`, de `/review`: una función declarada dentro del test ya no cuenta dos veces, las sobrecargas de TS se resuelven a la implementación y la página lista todos los módulos de framework y avisa de que `require()` no cuenta.
+  - Puertas:
+    - `/verify`: PASS sobre `4b498c4`.
+    - `quality-scan`: OK.
+    - `code-reviewer`: APROBADO en la segunda pasada.
+    - `design-auditor`: CONFORME.
+    - `delivery-auditor`: APROBADO en la ronda 3. La ronda 1 rechazó por el rebase y la página; la ronda 2, por el tamaño.
+    - `delivery-approval.mjs 58` marcado. Push con `open-pr.mjs`.
+- **En curso:** PR #159 en borrador. Falta `gh pr ready 159` cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E006", y en el comentario "Plan aprobado" de #58):
+  - De la persona:
+    - P1: opción `minAssertions`, entero ≥ 1, por defecto 1. Una llamada a helper cuenta 1.
+    - P2: un helper importado es un import directo, una variable con `init` `new X()` con `X` importado, o `new X()`. E2E006b usa la misma definición.
+    - P3: cuenta cualquier import salvo los de `FRAMEWORK_MODULES`.
+    - Documentar el falso positivo de `cy.contains()`/`cy.get()` y la salida `assertFunctionNames: ["contains"]`.
+    - Excepción de tamaño del PR (~1123 líneas, ~720 de tests), en issuecomment-7669325706.
+  - Mías, aprobadas con el plan: `new X().open()` cuenta como helper importado, `cy.contains()` es una acción, solo cuenta el `init` y las reasignaciones se ignoran.
+  - Mías, durante `/review` y escritas en §11.3.1: una función declarada dentro del test no suma al llamarla, las sobrecargas cuentan por su implementación y una `var` redeclarada no se resuelve.
+- **Problemas:**
+  - No se ejecutó la regla sobre `examples/playwright-demo`. Lo esperado es E2E006 en `profile.spec.ts:46` y nada en `orders.spec.ts:11`; lo comprueba la aceptación de v1-38.
+  - E2E006b (v1-33) tiene que aplicar exactamente la definición de "helper importado" de §11.3.1. Si no, habrá tests reportados dos veces o ninguna.
+  - `@atium/eslint-plugin` sigue siendo `private`, así que no lleva changeset.
+- **Siguiente paso:** con la CI de #159 en verde, `gh pr ready 159`. Después, una persona revisa y mergea.
+
 ### 2026-12-11 — Orquestador: #62 (PR #152), #69 (PR #153) y estado de #149, #150 y #151
 
 - **Hecho:**
@@ -327,57 +360,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - `08-git-workflow.md:110` sigue sin decir cómo se aprueba una excepción de tamaño.
   - Preexistente: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
 - **Siguiente paso:** con la CI de #144 en verde, ejecutar `gh pr ready 144`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #55 (v1-15, E2E004 uso de `.nth()`), con el umbral "configurable, sin valor por defecto" pendiente según su tarea. Usará los refinamientos de `locatorOf`, que ya pueden tener `cy.xpath` como base.
-
-### 2026-11-13 — #53 v1-13-rule-e2e002-fragile-css
-
-- **Hecho:**
-  - **Antes, en la misma sesión:** PR #142 (#52, E2E001) mergeado.
-  - **Rama y PR de #53:**
-    - Rama `feat/53-rule-e2e002-fragile-css`, creada desde `origin/main`.
-    - PR #143 en borrador, con `Closes #53` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `911a9b5` `test(eslint-plugin): specify no-fragile-css-selector`:
-      - tests AC en `src/rules/no-fragile-css-selector.test.ts` y `src/page-objects.test.ts`, con 34 en rojo;
-      - los stubs;
-      - `picomatch` 4.0.7 y `@types/picomatch` 4.0.3 en `packages/eslint-plugin/package.json`;
-      - la fila de picomatch en `docs/design/17-tech-stack.md`;
-      - `FRAGILE_SELECTOR_DEFAULTS = { depth: 3 }` en `defaults.ts`.
-    - `3ea2bd4` `feat(eslint-plugin): add no-fragile-css-selector (E2E002)`:
-      - la regla en `src/rules/no-fragile-css-selector.ts`;
-      - `isPageObjectFile` en `src/page-objects.ts`;
-      - el registro de la regla y `docs/rules/e2e002.md`.
-    - `9c13ffd` `docs(docs)`: 03-linter.md §11.1 (`pageObjectDirs`), la fila de E2E002 en §11.3 y §11.3.1, y el README del plugin.
-    - `d8dbcb0` `test`: tests de borde, de test-writer.
-    - `bf121a0` `test`: reproduce los bordes de globs que pidió /review (3 casos en rojo).
-    - `68968cd` `fix`:
-      - picomatch con `dot: true`;
-      - los globs negados se ignoran;
-      - `.` y `./` cubren todo el `cwd`;
-      - cita, mensaje y `@throws`.
-  - **Puertas:**
-    - `plan-reviewer`: REQUIERE PERSONA, resuelto.
-    - Rojo verificado.
-    - `/verify`: PASS, con 602 tests en eslint-plugin.
-    - `/review`: sin bloqueantes ni importantes. `code-reviewer` APROBADO en dos pasadas (comprobó el build dual y `pkg:check` con picomatch); `design-auditor` CONFORME.
-    - `delivery-auditor`: APROBADO a la primera.
-    - Push con `push-branch.mjs` y resumen de entrega comentado en #53.
-- **En curso:** PR #143 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 143` cuando estén en verde.
-- **Decisiones** (de la persona, 2026-11-12, en el comentario "Plan aprobado" de #53 y en 03-linter.md):
-  - **D1:** opción de la regla `depth`, por defecto 3; se reporta con `depth` o más combinadores. Resuelve el conflicto "≥ 3 combinadores" / "Profundidad 3" de §11.3.
-  - **D2:** en un archivo de `pageObjectDirs`, el mismo selector normalizado se reporta solo en su primera aparición.
-  - **D3:** picomatch, que ya llegaba como dependencia de tinyglobby. Semántica:
-    - ruta POSIX relativa a `context.cwd`;
-    - `*` no cruza `/` y se distinguen mayúsculas;
-    - `./` se ignora y una ruta sin comodines cubre su contenido;
-    - y, añadido en /review: `.` cubre todo, los nombres con punto casan y los globs negados se ignoran.
-  - **Tamaño:** excepción de 755 líneas, aprobada por la persona en un comentario de #53 antes de `/deliver`.
-  - **Mías, en el diseño y en el PR:**
-    - un hallazgo por selector, con el orden de motivos posicional, combinadores, clase generada e id numérico;
-    - un nombre `<…>` (`<input>`) no es Page Object.
-- **Problemas:**
-  - **Divergencia de §14.1:** `classifyLocator` (`syntax/selectors.ts`, v1-10) no cuenta los combinadores y E2E002 sí, así que `[data-testid=x] > a > b > c` sale con nivel 3 y E2E002 lo reporta. Propuesta a la persona como sesión aparte, "Align §14.1 selector levels with E2E002 depth"; no iniciada.
-  - `08-git-workflow.md:110` sigue sin decir cómo se aprueba una excepción de tamaño.
-  - Para v1-37: `plugin.rules` no expone con tipos el catálogo de `meta.docs`.
-  - Preexistente: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
-- **Siguiente paso:** con la CI de #143 en verde, ejecutar `gh pr ready 143`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #54 (v1-14, E2E003 XPath posicional), que usará `analyzeSelector` (`kind: "xpath"`) y probablemente el mismo `pageObjectDirs`.
