@@ -88,6 +88,23 @@ createRuleTester().run("require-assertion", requireAssertion, {
     missing(pw(`${CLICK} await (async () => { ${EXPECT} })();`), [counted(1, 1)], {
       minAssertions: 2,
     }),
+    // A function declared inside the test is its own code: calling it does not count again.
+    missing(
+      pw(`const check = async () => { ${EXPECT} }; ${CLICK} await check();`),
+      [counted(1, 1)],
+      { minAssertions: 2 },
+    ),
+    // An overloaded helper resolves to the signature with a body.
+    missing(
+      lines(
+        "function check(page: Page): Promise<void>;",
+        "function check(page: Page, name: string): Promise<void>;",
+        `async function check(page: Page, name?: string) { ${EXPECT} }`,
+        pw(`${CLICK} await check(page);`),
+      ),
+      [counted(1, 1)],
+      { minAssertions: 2 },
+    ),
     // A recursive helper counts once per call, not once per recursion.
     missing(
       lines(

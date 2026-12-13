@@ -86,7 +86,9 @@ function definitionOf(
   scopeOf: ScopeOf,
 ): TSESLint.Scope.Definition | undefined {
   const variable = ASTUtils.findVariable(scopeOf(identifier), identifier);
-  return variable?.defs.length === 1 ? variable.defs[0] : undefined;
+  // Overload signatures have no body: the implementation is the definition.
+  const defs = variable?.defs.filter((def) => def.node.type !== AST_NODE_TYPES.TSDeclareFunction);
+  return defs?.length === 1 ? defs[0] : undefined;
 }
 
 /** Whether a definition is an `import` of a module other than the frameworks. */
@@ -188,11 +190,21 @@ function assertionsOf(
     if (target?.kind === "imported") {
       return undefined;
     }
-    if (target?.kind === "local" && asserting.has(target.fn)) {
+    // A function declared inside the test is its own code, already counted.
+    if (
+      target?.kind === "local" &&
+      asserting.has(target.fn) &&
+      !isInside(target.fn, counts.callback)
+    ) {
       assertions += 1;
     }
   }
   return assertions;
+}
+
+/** Whether a node lies within another one. */
+function isInside(node: TSESTree.Node, container: TSESTree.Node): boolean {
+  return node.range[0] >= container.range[0] && node.range[1] <= container.range[1];
 }
 
 /**
