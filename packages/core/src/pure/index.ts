@@ -54,6 +54,7 @@ export { TEST_OUTCOMES, TestResultSchema } from "../model/test-result.js";
 export type { TestOutcome, TestResult } from "../model/test-result.js";
 export { truncateUtf8 } from "../model/text.js";
 export { resolveInside, toPosixRelative } from "../paths.js";
+export { REDACT_DEFAULTS } from "../defaults.js";
 export { REDACT_PATTERN_IDS } from "../redact/patterns.js";
 export type { RedactPatternId } from "../redact/patterns.js";
 export { createRedactor, RedactConfigSchema } from "../redact/redactor.js";

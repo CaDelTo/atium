@@ -1,3 +1,6 @@
+import { REDACT_DEFAULTS } from "@atium/core/pure";
+import type { RedactPatternId } from "@atium/core/pure";
+
 /** An empty, frozen list of globs or names. */
 const NO_PATTERNS: readonly string[] = Object.freeze([]);
 
@@ -456,3 +459,60 @@ export const TEST_SIZE_DEFAULTS = Object.freeze({ maxActions: 25, maxLines: 150 
  * decided in #58).
  */
 export const REQUIRE_ASSERTION_DEFAULTS = Object.freeze({ minAssertions: 1 });
+
+/**
+ * Lowest Shannon entropy, in bits per character, of a value that
+ * `atium/no-hardcoded-secret` (E2E012) reports when it is assigned to a
+ * secret-like name. A text of n characters has at most log2(n) bits per
+ * character, so values shorter than 12 characters never reach it
+ * (log2(11) = 3.46). Source: 03-linter.md §11.3, E2E012 ("Entropía ≥ 3.5
+ * bits/char").
+ */
+export const SECRET_MIN_ENTROPY = 3.5;
+
+/** Body fields that only hold digits, which never reach {@link SECRET_MIN_ENTROPY} (log2(10) = 3.32). */
+const DIGIT_ONLY_FIELDS: readonly string[] = ["cardnumber", "cvv"];
+
+/**
+ * Fragments of the names whose values E2E012 checks, compared as the
+ * redaction compares them (20-security-privacy.md §28.1): a name matches when,
+ * lowercased and without anything but letters and digits, it contains a
+ * fragment, so `token` covers `accessToken` and `apikey` covers `x-api-key`.
+ * They are the redaction's `bodyFields` without the digit-only ones, plus
+ * `authorization`, from its `headers`. Source: 03-linter.md §11.3, E2E012, and
+ * §11.3.1 (decided in #59).
+ */
+export const SECRET_NAME_FRAGMENTS: readonly string[] = Object.freeze([
+  ...REDACT_DEFAULTS.bodyFields.filter((field) => !DIGIT_ONLY_FIELDS.includes(field)),
+  "authorization",
+]);
+
+/**
+ * Redaction patterns that E2E012 reports in any string of a file: JWTs and
+ * cloud keys. `bearer` is left out: it matches "bearer" followed by any word,
+ * such as a test titled "rejects bearer tokens". Source: 03-linter.md §11.3,
+ * E2E012 ("JWT, claves de nube"), and §11.3.1 (decided in #59).
+ */
+export const SECRET_PATTERN_IDS = Object.freeze([
+  "jwt",
+  "aws-key",
+  "gcp-key",
+  "azure-key",
+] as const satisfies readonly RedactPatternId[]);
+
+/**
+ * Words that mark a value as obviously fictitious for E2E012: a string that
+ * contains one of them, in any case, is never reported, by name or by
+ * pattern. Source: 03-linter.md §11.3, E2E012 ("valores obviamente
+ * ficticios"), and §11.3.1 (decided in #59).
+ */
+export const PLACEHOLDER_SECRET_WORDS = Object.freeze([
+  "test",
+  "example",
+  "dummy",
+  "fake",
+  "mock",
+  "sample",
+  "placeholder",
+  "changeme",
+] as const);
