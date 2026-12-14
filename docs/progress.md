@@ -8,6 +8,39 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2026-12-14 — #59 v1-19-rule-e2e012-secrets
+
+- **Hecho:**
+  - Rama `feat/59-rule-no-hardcoded-secret`, creada desde `origin/main` (`ef7005f`). PR #160 en borrador, con `Closes #59` y sin mergear.
+  - Plan aprobado por la persona, con cambios: está en el comentario "## Plan aprobado" de #59 y el issue tiene la etiqueta `plan:approved`. `plan-reviewer` (opus) pidió CAMBIOS en 2 rondas, todos aplicados.
+  - Commits:
+    - `4cca626` `test(eslint-plugin): specify no-hardcoded-secret`. Stubs, tests AC, constantes en `defaults.ts`, export de `REDACT_DEFAULTS` desde `@atium/core` y `@atium/core/pure`, y viñeta E2E012 en 03-linter.md §11.3.1. Rojo: 142 de 144 tests.
+    - `d6c2c14` `feat(eslint-plugin): add no-hardcoded-secret (E2E012)`. Contiene `rules/no-hardcoded-secret.ts`, `rules/entropy.ts`, el registro, `docs/rules/e2e012.md` y el README.
+    - `e0873c4` `test(eslint-plugin): cover no-hardcoded-secret edge cases`, de `test-writer`, que no encontró bugs.
+    - `21890d4` `docs(design)`. Detalla en §11.3.1 los 7 casos que `design-auditor` vio sin especificar: asignación compuesta, claves calculadas, alias, `new`, varios patrones y otros.
+  - Puertas:
+    - `/verify`: PASS.
+    - `quality-scan`: OK.
+    - `code-reviewer`: solo sugerencias.
+    - `design-auditor`: CONFORME.
+    - `delivery-auditor`: RECHAZADO en la ronda 1 (solo por el tamaño) y APROBADO en la ronda 2.
+    - `delivery-approval.mjs 59` marcado y push con `open-pr.mjs`.
+- **En curso:** el PR #160 sigue en borrador. Falta ejecutar `gh pr ready 160` cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E012", y en el comentario "Plan aprobado" de #59):
+  - **Nombres:** se reutilizan `REDACT_DEFAULTS.bodyFields` sin `cardnumber` ni `cvv`, más `authorization`. Se comparan con el `nameMatcher` de core, a través de `redactHeaders`.
+  - **Valores ficticios:** cuentan la entropía y 8 palabras (test, example, dummy, fake, mock, sample, placeholder, changeme). Las palabras también se aplican a los patrones.
+  - **Patrones:** jwt, aws-key, gcp-key y azure-key. `bearer` no, porque daría un falso positivo con `test("rejects bearer tokens")`.
+  - **Longitud mínima:** no hay constante. Basta con log2(11) = 3.46 < 3.5.
+  - **Excepción de tamaño del PR** (1279 líneas, unas 930 de tests), aprobada por la persona en issuecomment-7690283158.
+  - `REDACT_DEFAULTS` también sale de la raíz de `@atium/core`, porque `pure/index.test.ts` lo exige. No lleva changeset porque el paquete es `private`.
+- **Problemas:**
+  - **Huella del hallazgo (v1-22, `lintFingerprint`):** hashea el código del nodo reportado, que en E2E012 es el propio secreto. Es un SHA-1 recortado a 16 caracteres y no contiene el literal, así que AC-3 se cumple. Aun así, v1-22 tiene que tenerlo en cuenta.
+  - **Sugerencias de `code-reviewer` sin aplicar:**
+    - Comparar nombres a través de `redactHeaders` es indirecto. Si aparece otra consumidora, convendría exponer un helper en core.
+    - Una clave string no pasa por `looksLikeSecret` antes de usarse como nombre.
+  - La regla no se ha ejecutado sobre `examples/`. Lo comprueba la aceptación de la fase.
+- **Siguiente paso:** con la CI de #160 en verde, `gh pr ready 160`. Después, una persona revisa y mergea.
+
 ### 2026-12-13 — #58 v1-18-rule-e2e006-assertions
 
 - **Hecho:**
@@ -313,50 +346,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - El intermedio `0a574c6` deja 6 tests de AC-1 en rojo hasta `df568b6`; 12-ai-workflow.md no dice en qué orden van un `revise AC-n` y su `fix`.
   - Siguen: la ruta del worktree eliminado `cranky-kowalevski-258155` en el test de `example-playwright-demo`, la sesión propuesta "Align §14.1 selector levels with E2E002 depth" sin iniciar, y `max-lines` en `packages/core/src/storage/run-file.test.ts`.
 - **Siguiente paso:** con la CI de #145 en verde, ejecutar `gh pr ready 145`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es el issue abierto más antiguo del milestone V1 cuyas dependencias estén cerradas (previsiblemente #56, v1-16).
-
-### 2026-11-13 — #54 v1-14-rule-e2e003-positional-xpath
-
-- **Hecho:**
-  - **Antes, en la misma sesión:** PR #143 (#53, E2E002) mergeado.
-  - **Rama y PR de #54:**
-    - Rama `feat/54-rule-e2e003-positional-xpath`, creada desde `origin/main`.
-    - PR #144 en borrador, con `Closes #54` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `27be213` `test(eslint-plugin): specify no-positional-xpath`:
-      - tests AC en `src/rules/no-positional-xpath.test.ts`;
-      - tests de `cy.xpath` en `src/syntax/selectors.cypress-xpath.test.ts`;
-      - 18 en rojo;
-      - `CYPRESS_XPATH_QUERY` en `defaults.ts`.
-    - `79ff273` `feat(eslint-plugin): add no-positional-xpath (E2E003)`:
-      - la regla;
-      - `locatorOf` reconoce `cy.xpath` en una cadena `cy` (`syntax/locators.ts`);
-      - `selectorText` prefija `xpath=` en `cy.xpath` (`syntax/selectors.ts`);
-      - el registro de la regla y `docs/rules/e2e003.md`.
-    - `7c3f6fc` `docs(docs)`: §11.3.1 de 03-linter.md y el README del plugin.
-    - `5330a3f` `test`: casos borde, de test-writer.
-    - `05cbf18` `refactor`:
-      - `isCypressXPathCommand` compartido;
-      - TSDoc;
-      - 06-selector-advisor.md §14.1 incluye `cy.xpath`;
-      - la fila de E2E003 en §11.3 y la viñeta XPath.
-  - **Puertas:**
-    - `plan-reviewer`: CAMBIOS, después APROBADO.
-    - Rojo verificado.
-    - `/verify`: PASS, con 648 tests en eslint-plugin.
-    - `/review`: sin bloqueantes; `design-auditor` NO CONFORME solo por documentación, corregido en `05cbf18`; segunda pasada de `code-reviewer` APROBADO.
-    - `delivery-auditor`: APROBADO a la primera. Son 382 líneas, sin excepción de tamaño.
-    - Push con `push-branch.mjs` y resumen de entrega comentado en #54.
-- **En curso:** PR #144 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 144` cuando estén en verde.
-- **Decisiones** (en 03-linter.md §11.3.1 y en 06 §14.1, como "Decidido en #54"; `plan-reviewer` confirmó que no necesitaban persona):
-  - `cy.xpath()` del plugin cypress-xpath es un locator de Cypress, también encadenado tras `cy.get()`. Su texto siempre es XPath: se lee como `xpath=` + texto, también para la clasificación de §14.1 y la normalización de E2E007.
-  - E2E003 da un hallazgo por selector, con el predicado posicional antes que la ruta absoluta.
-  - `cy.get("//tr[2]")` no se reporta, porque `cy.get` lee CSS.
-  - Una ruta absoluta se reporta aunque use atributos.
-- **Problemas:**
-  - Límite documentado en el PR: `cy.xpath("xpath=/html/body")`, con el prefijo doble que cypress-xpath no acepta, no se detecta como absoluta.
-  - **Worktree antiguo:** `verifier` vio que el test de `example-playwright-demo` se ejecutó desde `.claude/worktrees/cranky-kowalevski-258155/examples/playwright-demo`, un worktree antiguo. No afectó al resultado, pero conviene limpiar ese worktree o revisar por qué turbo lo recoge. Sin issue.
-  - **Sesión propuesta sin iniciar:** "Align §14.1 selector levels with E2E002 depth" (de #53).
-  - `08-git-workflow.md:110` sigue sin decir cómo se aprueba una excepción de tamaño.
-  - Preexistente: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
-- **Siguiente paso:** con la CI de #144 en verde, ejecutar `gh pr ready 144`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #55 (v1-15, E2E004 uso de `.nth()`), con el umbral "configurable, sin valor por defecto" pendiente según su tarea. Usará los refinamientos de `locatorOf`, que ya pueden tener `cy.xpath` como base.
