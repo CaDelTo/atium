@@ -269,6 +269,28 @@ En el código: `lintFingerprint` y `lintFingerprints` (`packages/core/src/findin
 
 Consola, JSON, **SARIF 2.1.0** (anotaciones inline en PRs de GitHub) y Findings para el resto de la plataforma.
 
+#### Reporter SARIF
+
+`createSarifReporter` (`@atium/reporter-sarif`, `id` `"sarif"`) convierte el reporte ([13-score-baseline-reports.md](13-score-baseline-reports.md) §21.5) en SARIF 2.1.0, como texto JSON con sangría de 2 espacios y un salto de línea final. Decidido en #67:
+
+- **Raíz:** `$schema` (`https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json`), `version` `"2.1.0"` y `runs`, con un solo elemento: `tool`, `columnKind` `"utf16CodeUnits"` y `results`. Las claves van siempre en el orden en que aparecen en esta sección. Sin fechas ni GUID: el mismo reporte da los mismos bytes.
+- **`tool.driver`:** `name` `"Atium"`, `version` (el `toolVersion` del reporte) y `rules`, con todos los descriptores en el orden del reporte: `id`, `name`, `shortDescription` (`{ text }`) y `helpUri` (`docsUrl`), que se omite si no hay `docsUrl`.
+- **`results`**, en el orden del reporte: `ruleId`, `level`, `message` (`{ text }`), `locations`, `partialFingerprints` y `baselineState`, copiado sin convertir ([ADR-0027](../adr/0027-modelo-reporte-json.md)). Un `ruleId` sin descriptor es válido.
+- **Severidad a `level`:**
+
+  | Severidad | `level` |
+  |---|---|
+  | `error` | `error` |
+  | `warning` | `warning` |
+  | `info` | `note` |
+
+- **`partialFingerprints`:** solo `findingFingerprint/v1`, con el `fingerprint` del Finding. No se escribe `primaryLocationLineHash`, el que usa GitHub.
+- **Ubicación:** `locations` tiene un elemento, `{ physicalLocation }`, con `artifactLocation` (`uri` y `uriBaseId` `"%SRCROOT%"`, la raíz del repo) y `region`. `uri` es la ruta POSIX relativa con cada segmento codificado (`encodeURIComponent`); un sustituto UTF-16 suelto pasa antes a U+FFFD. `region` lleva `startLine` y, si el Finding tiene `column`, `startColumn`.
+- **Sin `line`:** no hay `region`, así que el resultado apunta al archivo completo. `column` sin `line` se ignora.
+- **Sin `location`:** el Finding se omite, porque GitHub exige una ubicación en cada resultado. El reporter JSON sí lo incluye.
+- **Llaves:** `{` y `}` se duplican en `message.text` y en `shortDescription.text`, porque SARIF reserva `{0}` para los argumentos.
+- **No salen en el SARIF:** `suggestion`, `evidence`, `owner`, `testId` y `skippedAnalyzers`.
+
 ### 11.7 Calidad de las reglas
 
 - Cada reporte de falso positivo se registra con una etiqueta en el repositorio.
