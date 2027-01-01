@@ -101,7 +101,7 @@ interface Use extends Omit<ExportReference, "file"> {
   readonly name: string | null;
 }
 
-/** What a file uses from other modules, in source order. */
+/** What a file uses from other modules: its imports and then its re-exports. */
 function usesOf({ index }: SuiteFile): readonly Use[] {
   return [
     ...index.imports.flatMap(({ source, bindings }) =>
@@ -149,7 +149,13 @@ function exportsUsedBy(file: SuiteFile, use: Use, names: NameResolver): Readonly
   );
 }
 
-/** The references to each export, by file and in source order. */
+/** The export that a name leads to: overloads, or a value and a type, may share it. */
+function firstNamedAs(entry: IndexedExport, { index }: SuiteFile): IndexedExport {
+  const named = index.exports.find(({ exported }) => exported === entry.exported);
+  return entry.exported === "*" ? entry : (named ?? entry);
+}
+
+/** The references to each export a name leads to, by file. */
 function referencesIn(
   files: Iterable<SuiteFile>,
   names: NameResolver,
@@ -201,7 +207,7 @@ export function resolveSuite(
     calls: calls.get(file) ?? [],
     exports: file.index.exports.map((entry) => ({
       export: entry,
-      references: references.get(entry) ?? [],
+      references: references.get(firstNamedAs(entry, file)) ?? [],
     })),
   }));
 }

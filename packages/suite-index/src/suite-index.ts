@@ -61,7 +61,7 @@ export interface ExportReference {
 export interface SuiteExport {
   /** The entry of the `exports` of the file. */
   readonly export: IndexedExport;
-  /** Its uses, by file and in source order. */
+  /** Its uses, by file: the imports of each one before its re-exports. */
   readonly references: readonly ExportReference[];
 }
 
