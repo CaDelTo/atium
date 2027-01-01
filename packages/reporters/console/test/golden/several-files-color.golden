@@ -1,0 +1,35 @@
+\u001b[1mtests/cart.spec.ts\u001b[22m
+
+\u001b[33mE2E001 warning\u001b[39m Hard wait detected                 \u001b[2mtests/cart.spec.ts:7\u001b[22m
+
+  await page.waitForTimeout(500)
+
+Fixed waits slow down the suite.
+
+Suggestion:
+  Wait for the total to be visible.
+  -await page.waitForTimeout(500);
+
+  +await expect(page.getByText("Total")).toBeVisible();
+
+Docs: https://example.com/rules/e2e001
+
+\u001b[31mE2E010 error\u001b[39m Focused test                         \u001b[2mtests/cart.spec.ts:21\u001b[22m
+
+Only this test runs.
+
+Docs: https://example.com/rules/e2e010
+
+\u001b[1mtests/login.spec.ts\u001b[22m
+
+\u001b[36mE2E005 info\u001b[39m Test too large                        \u001b[2mtests/login.spec.ts\u001b[22m
+
+The test has 26 actions.
+
+\u001b[1m(no file)\u001b[22m
+
+\u001b[36mGAP002 info\u001b[39m
+
+No test covers the refund flow.
+
+4 findings: 1 error, 1 warning, 2 info.

@@ -30,6 +30,10 @@
 - Construir el reporte (v1-24) y escribirlo:
   - `--format` (`console` por defecto, `json`, `sarif`; otro valor es un error de uso);
   - `--output`, que escribe en un archivo en lugar de stdout.
+- Opciones de `createConsoleReporter` (03-linter.md §11.2, #65):
+  - `isTTY`: el de stdout, y `false` con `--output`, para no escribir códigos de color en un archivo;
+  - `redactor`: el de la config;
+  - `readSnippet`: el código del nodo. Asocia hallazgo y código por `fingerprint`, ubicación y `ruleId`, no por identidad del objeto, porque `createReport` devuelve objetos nuevos. Si lanza, `render` rechaza: lo cubre el borde fail-open del CLI.
 - Código de salida según ADR-0023, y fail-open ante errores internos (§26.2). Actualizar la descripción de `gateFailed` en `packages/cli/src/exit-codes.ts`, que solo menciona `atium gate`.
 - Textos en `messages.ts` y valores en `defaults.ts`. Actualizar §26.1 con el comando.
 
