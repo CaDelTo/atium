@@ -20,10 +20,13 @@
 - No reemplaza un baseline inválido sin `--force` (error de uso). La forma sigue la de `init` en §26.1.
 - Textos en `messages.ts`. Actualizar §26.1.
 
-## Decisiones abiertas en esta tarea
+## Decisiones
 
-- Si `atium baseline` sale con 0 aunque haya Findings: lo esperable, porque congelarlos es su propósito.
-- Si `--force` es el nombre adecuado para reemplazar un baseline inválido.
+Tomadas en #68; el detalle está en [13-score-baseline-reports.md §21.3](../design/13-score-baseline-reports.md#213-baseline-clean-as-you-code):
+
+- `atium baseline` no acepta rutas. Si el análisis quedó incompleto (un analizador omitido o un archivo que no se pudo leer o parsear), no escribe el archivo y avisa.
+- Sale con 0 aunque haya Findings, porque congelarlos es su propósito.
+- `--force` reemplaza un baseline inválido.
 
 ## Criterios de aceptación
 

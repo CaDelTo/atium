@@ -11,6 +11,7 @@ Cambiar cualquiera de estos elementos afecta a usuarios:
 | Esquema de configuración | `atium.config.ts` |
 | Esquema de archivos de run | `schemaVersion` |
 | Esquema del reporte JSON y de `Finding` | JSON Schema publicado |
+| Esquema de `.atium/baseline.json` | `schemaVersion` ([13-score-baseline-reports.md §21.3](../design/13-score-baseline-reports.md#213-baseline-clean-as-you-code)) |
 | IDs de reglas | `E2E001`, `BDD001`, etc. |
 | Nombres de reglas en ESLint | `atium/no-hard-wait`, etc. ([03-linter.md §11.8](../design/03-linter.md#118-catálogo-de-reglas)) |
 | Códigos de error | `ErrorCode` |
