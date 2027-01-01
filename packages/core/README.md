@@ -294,6 +294,7 @@ import { defineConfig } from "@atium/core";
 
 export default defineConfig({
   adapters: ["playwright"],
+  lint: { include: ["tests"], exclude: ["tests/fixtures/**"] },
   quarantine: { mode: "run-and-ignore" },
 });
 ```
