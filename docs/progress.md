@@ -12,16 +12,18 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 - **Hecho:**
   - Rama `test/172-slow-test-timeouts` desde `origin/main` (`9f55b8f`). PR #174 con `Closes #172`, sin mergear.
-  - `fe67464` `test(eslint-plugin)` y `54a348f` `test(cli)`: `HEAVY_TEST_TIMEOUT_MS` como tercer argumento de once `it`: 2 en `entropy.edge.test.ts`, 1 en `selectors.edge.test.ts` y 8 en `run-doctor.test.ts`. El resto del diff es formato de Prettier.
+  - `fe67464` `test(eslint-plugin)` y `54a348f` `test(cli)`: `HEAVY_TEST_TIMEOUT_MS` como tercer argumento de once `it`: 2 en `entropy.edge.test.ts`, 1 en `selectors.edge.test.ts` y 8 en `run-doctor.test.ts`. El resto de esos commits es formato de Prettier.
+  - `0e8721c` `test(eslint-plugin)`: el presupuesto de `stays fast on 1 MiB of %s` (`selectors.edge.test.ts`, dos casos) pasa de 2000 a 10 000 ms, también con `HEAVY_TEST_TIMEOUT_MS`.
   - Plan aprobado por `plan-reviewer` (opus, ronda 1), por delegación de la persona; está comentado en #172 con la etiqueta `plan:approved`.
-  - Puertas: `/verify` PASS sobre `54a348f`; `code-reviewer` y `security-reviewer` sin hallazgos; `delivery-auditor` APROBADO en la ronda 1.
+  - Puertas: `/verify` PASS sobre `54a348f` y sobre `0e8721c`. En la ronda 1, `code-reviewer` y `security-reviewer` sin hallazgos y `delivery-auditor` APROBADO; la revisión de la ampliación consta en el PR.
 - **En curso:** la CI del PR #174. Pasa a listo cuando los checks `verify (…)` estén en verde.
-- **Decisiones** (en "## Plan aprobado" de #172):
+- **Decisiones** (en "## Plan aprobado" y "## Actualización del plan aprobado" de #172):
   - La persona amplió los seis tests del issue a once, por tener el mismo coste. Los cuatro añadidos de `run-doctor` no habían fallado en los runs revisados y, en local, ninguno de los ocho llega a los 0,8 s de 04-testing.md.
   - Sin tests nuevos, por indicación de la persona.
+  - La persona añadió después el presupuesto de 1 MiB, que había fallado dos veces en CI sin regresión (2197 y 2117 ms). Sin `SELECTOR_MAX_LENGTH`, `parsel-js` no termina en 40 s con ninguno de los dos casos, así que 10 s siguen detectándolo.
 - **Problemas:**
   - **Causa en `entropy.edge`:** construir `fc.string({ unit: "binary" })` por primera vez en un proceso cuesta unos 0,3 s, y 5,3 s en una medida con la máquina cargada. Lo paga el primer test que la construye, y el orden es aleatorio. Un test nuevo que la construya dentro del `it` puede fallar igual; `entropy.test.ts` la construye a nivel de módulo, fuera del límite del test.
-  - **Presupuesto de rendimiento:** `stays fast on 1 MiB of many quoted attributes` (`selectors.edge.test.ts`) falló una vez en CI, con 2197 ms frente a 2000 ms. Quedó fuera de alcance y necesita su propia decisión. Sin issue.
+  - **Otros presupuestos de tiempo:** los de `selectors.test.ts` y `no-hardcoded-secret.edge.test.ts` no se tocaron, por indicación de la persona.
   - **`bench-compare.mjs`** sigue fallando con cualquier cambio en `packages/cli` (ver la entrada de #65). Aquí no se comparó; el cambio no toca producción.
   - **Hook de formato:** Prettier no se ejecutó al editar en `.claude/worktrees/task-172`, creado a mano. No se investigó por qué.
 - **Siguiente paso:** una persona revisa y mergea #174. Cierra el problema "Timeouts de CI en tests ajenos" de la entrada de #65.
