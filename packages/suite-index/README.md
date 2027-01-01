@@ -14,8 +14,7 @@ It provides:
 - `extractFileIndex`, which extracts the `FileIndex` of one parsed file;
 - `FileIndexSchema` with `FILE_INDEX_SCHEMA_VERSION`.
 
-Path aliases of `tsconfig.json` and the cache arrive with the next changes of
-the V1 phase.
+The cache arrives with the next changes of the V1 phase.
 
 ## Installation
 
@@ -55,11 +54,12 @@ for (const { path, tests, exports } of suite.files) {
 
 Besides its `index`, each file has what the other files tell about it: the
 helpers each test reaches up to two calls away, the helper each call goes to,
-and the uses of each export. Only relative imports to indexed files are
-followed; `hasUnknownCalls` tells when a test calls something else.
+and the uses of each export. It follows relative imports and the path aliases of
+`tsconfig.json`, to indexed files only; `hasUnknownCalls` tells when a test calls
+something else.
 
 It never reads a file whose real path is outside `root`. A file that cannot be
-read or parsed is left out with a warning.
+read or parsed, or is over 1 MiB, is left out with a warning.
 
 To index a file that is already parsed:
 

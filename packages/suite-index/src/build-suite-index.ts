@@ -6,6 +6,7 @@ import { indexFiles } from "./index-files.js";
 import { createModuleResolver } from "./module-resolver.js";
 import { resolveSuite } from "./resolve-suite.js";
 import type { SettingsOf, SuiteIndex } from "./suite-index.js";
+import { loadTsconfigOptions } from "./tsconfig-options.js";
 
 /** Options of {@link buildSuiteIndex}. */
 export interface BuildSuiteIndexOptions {
@@ -17,7 +18,7 @@ export interface BuildSuiteIndexOptions {
   readonly exclude: readonly string[];
   /** The `settings.atium` of each file (03-linter.md §11.10). */
   readonly settingsOf: SettingsOf;
-  /** Receives a warning for each file that is left out because of a problem. */
+  /** Receives a warning for each file left out because of a problem, and for a broken tsconfig. */
   readonly logger: Logger;
   /** Cancels the build between files. */
   readonly signal?: AbortSignal | undefined;
@@ -27,8 +28,9 @@ export interface BuildSuiteIndexOptions {
  * Finds the files of a test suite, indexes them and follows their imports and
  * helper calls from one file to another (03-linter.md §11.4).
  *
- * A file that cannot be read or parsed is left out with a warning and does not
- * stop the build. TypeScript and the parser load on the first call.
+ * A file that cannot be read or parsed, or is too large, is left out with a
+ * warning and does not stop the build. Path aliases follow the `tsconfig.json`
+ * of each file, if it has one. TypeScript and the parser load on the first call.
  *
  * @param options - See {@link BuildSuiteIndexOptions}.
  * @returns The index, the same for the same files and settings.
@@ -60,9 +62,8 @@ export async function buildSuiteIndex(options: BuildSuiteIndexOptions): Promise<
   const extensions: ReadonlySet<string> = new Set(INDEXED_EXTENSIONS);
   const files = found.filter((file) => extensions.has(path.extname(file)));
   const indexed = await indexFiles({ root, files, settingsOf, logger, signal });
-  const resolveModule = await createModuleResolver(
-    root,
-    indexed.map((file) => file.path),
-  );
+  const paths = indexed.map((file) => file.path);
+  const optionsOf = await loadTsconfigOptions({ root, files: paths, logger, signal });
+  const resolveModule = await createModuleResolver(root, paths, optionsOf);
   return { files: resolveSuite(indexed, resolveModule) };
 }
