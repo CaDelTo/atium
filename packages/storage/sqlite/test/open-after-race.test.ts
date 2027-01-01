@@ -6,6 +6,7 @@ import { aRun, FakeLogger } from "@atium/core/testing";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SQLITE_DATABASE_PATH } from "../src/defaults.js";
 import { openSqliteStorage } from "../src/sqlite-storage.js";
@@ -70,7 +71,9 @@ describe("openSqliteStorage after losing or failing a migration", () => {
     await later.value.close();
     expect(written.ok).toBe(true);
     expect(read.ok ? read.value?.id : read.error.code).toBe(run.id);
-    expect(other.prepare("SELECT count(*) FROM __drizzle_migrations").pluck().get()).toBe(1);
+    expect(other.prepare("SELECT hash FROM __drizzle_migrations").pluck().all()).toEqual(
+      readMigrationFiles({ migrationsFolder }).map(({ hash }) => hash),
+    );
   });
 
   it("keeps the cause and no partial tables when a migration fails, and recovers once fixed", async () => {
