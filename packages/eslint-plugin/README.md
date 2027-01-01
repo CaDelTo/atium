@@ -32,10 +32,29 @@ export default [...atium.configs.recommended];
 `recommended` has the rules with few false positives and `strict` has all of
 them. Both include the relevant rules of eslint-plugin-playwright and
 eslint-plugin-cypress, and parse TypeScript. Each preset is an array: spread it,
-or pass it to ESLint's `defineConfig`. Put the preset before any config that
-sets its own parser. [Presets](../../docs/rules/presets.md) lists what each one
-turns on and which files it covers, with two known limits: Cypress specs outside
-`*.cy.*` and `cypress/`, and unit tests with jest-dom.
+or pass it to ESLint's `defineConfig` (ESLint 9.22 or later), which can also
+limit it to your end-to-end tests:
+
+```js
+export default defineConfig([{ files: ["e2e/**"], extends: [atium.configs.recommended] }]);
+```
+
+Do that if the repository has unit tests with jest-dom: there,
+`playwright/missing-playwright-await` reports correct assertions. Files that are
+not `*.cy.*` or inside `cypress/` are linted as Playwright, where `recommended`
+does not report `it.only`. For Cypress specs elsewhere, add after the preset:
+
+```js
+{ files: ["e2e/**"], rules: { "atium/no-focused-test": "error", "playwright/no-focused-test": "off" } }
+```
+
+`Cannot redefine plugin "playwright"` (or `"cypress"`) means that another copy
+of that plugin is registered for the same files: install a version in the range
+of this package, so that both share one copy. Put the preset before any config
+that sets its own parser.
+
+[Presets](../../docs/rules/presets.md) lists the rules, levels and files of each
+preset.
 
 To turn on single rules instead, register the plugin yourself:
 

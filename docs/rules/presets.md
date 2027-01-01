@@ -17,7 +17,7 @@ import atium from "@atium/eslint-plugin";
 export default [...atium.configs.recommended];
 ```
 
-ESLint's `defineConfig` also takes it without the spread, and can limit it to the directory of your end-to-end tests:
+ESLint's `defineConfig` (ESLint 9.22 or later) also takes it without the spread, and can limit it to the directory of your end-to-end tests:
 
 ```js
 import atium from "@atium/eslint-plugin";
@@ -88,9 +88,11 @@ Both presets turn them on, at the level of the plugin's own recommended config.
 
 An external rule is equivalent to an Atium rule when both report the same cases in practice. Only one of the two is on, so nothing is reported twice: the external one in `recommended`, the Atium one in `strict`.
 
-| Atium rule                        | Framework  | External rule                |
-| --------------------------------- | ---------- | ---------------------------- |
-| E2E010 (`atium/no-focused-test`)  | Playwright | `playwright/no-focused-test` |
+| Atium rule                        | Framework  | External rule                | Level   |
+| --------------------------------- | ---------- | ---------------------------- | ------- |
+| E2E010 (`atium/no-focused-test`)  | Playwright | `playwright/no-focused-test` | `error` |
+
+A preset leaves the other rule out instead of setting it to `"off"`, so use one preset, not both, and do not add the recommended config of eslint-plugin-playwright to `strict`: a forgotten `.only` would be reported twice.
 
 ## External rules left out
 
@@ -106,5 +108,9 @@ These overlap with an Atium rule without being equivalent: they miss cases it re
 | E2E009     | `playwright/prefer-web-first-assertions`, `playwright/prefer-to-have-count`   |
 
 ## Troubleshooting
+
+The presets do not declare globals. If you also use `no-undef`, as in `@eslint/js`, add `cypress.configs.globals` from eslint-plugin-cypress for `cy` and `Cypress`.
+
+If another config sets its own parser, put the preset before it: the last parser wins.
 
 `Cannot redefine plugin "playwright"` (or `"cypress"`) means that your config registers another copy of that plugin for the same files. Install a version within the range of `@atium/eslint-plugin` so that your package manager shares one copy.
