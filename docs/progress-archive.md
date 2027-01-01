@@ -4,6 +4,25 @@ Entradas antiguas de [progress.md](progress.md), de la más reciente a la más a
 
 ## Entradas
 
+### 2026-11-13 — #62 v1-22-lint-fingerprint
+
+- **Hecho:**
+  - Rama `feat/62-lint-fingerprint`, creada desde `origin/main` (`7a29001`) y actualizada con merge de `origin/main` tras #149, #151 y #150. PR #152 con `Closes #62`. Plan aprobado por la persona y comentado en #62 (etiqueta `plan:approved`). La persona aprobó en #62 que el PR pase de 400 líneas (issuecomment-6869870789): son unas 612, de ellas 513 de tests.
+  - `8cb4df3` `test(core): specify lint fingerprint`: stubs, tests `AC-n` en `packages/core/src/findings/lint-fingerprint.test.ts` y §11.5 de `docs/design/03-linter.md`. Rojo verificado: los 25 tests fallaban por el stub.
+  - `c9eb214` `feat(core)`: `lintFingerprint`, `lintFingerprints` (ocurrencias por posición) y `normalizeNodeCode` en `packages/core/src/findings/lint-fingerprint.ts`, exportadas (salvo `normalizeNodeCode`) desde `@atium/core` y `@atium/core/pure`.
+  - `16c1a52`: tests de casos límite de `test-writer` en `lint-fingerprint.edge.test.ts`.
+  - `7a5b2be` `fix(core)`: `lintFingerprints` delega en `lintFingerprint`; §11.5 compactado y con las referencias corregidas a §11.3.1.
+  - Puertas:
+    - `plan-reviewer` (opus): REQUIERE PERSONA por las dos decisiones abiertas; la persona decidió.
+    - `/verify`: PASS sobre `7a5b2be`.
+    - `/review`: sin bloqueantes. `design-auditor` conforme. `delivery-auditor` RECHAZADO en la ronda 1 solo por el tamaño; APROBADO en la ronda 2 con la excepción.
+- **En curso:** nada. PR #152 pendiente de CI y de revisión humana.
+- **Decisiones:** escritas en `docs/design/03-linter.md` §11.5 ("Decidido en #62") y en el comentario "## Plan aprobado" de #62:
+  - D1: `normalizeNodeCode` quita todo el espacio en blanco y cambia `'` por `"`; deja comentarios, backticks y Unicode.
+  - D2: fuera de un test, el `titlePath` son los títulos de los describes que contienen el nodo; `[]` a nivel de módulo.
+- **Problemas:** el `FileIndex` de #69 (§11.4) da `titlePath: null` para un locator fuera de un test. Con D2, los títulos de los describes los tiene que calcular v1-37 o añadirlos la segunda entrega de #69. No está escrito en esas tareas.
+- **Siguiente paso:** revisar y mergear #152; al hacer v1-37 o la entrega 2 de #69, resolver de dónde salen los describes de D2.
+
 ### 2026-11-13 — #64 v1-24-report-model
 
 - **Hecho:**

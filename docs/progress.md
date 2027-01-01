@@ -29,6 +29,31 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - **`test-guard`:** bloqueó a `spec-tester` una compactación prescindible de un test nuevo; se renunció a ella.
 - **Siguiente paso:** una persona revisa y mergea #170. Con él, `atium lint` (#37) ya puede usar el reporter de consola.
 
+### 2027-01-01 — #67 v1-27-reporter-sarif
+
+- **Hecho:**
+  - Rama `feat/67-reporter-sarif`, creada sobre `feat/66-reporter-json` (ya mergeada) y con `origin/main` (`f001429`) incorporado. PR #169 con `Closes #67`, sin mergear.
+  - Plan aprobado por `plan-reviewer` (opus, ronda 2), por delegación de la persona. Está en "## Plan aprobado" y "## Actualización del plan aprobado" de #67, con la etiqueta `plan:approved`.
+  - Commits propios:
+    - `95486a4` `test(reporter-sarif): specify the SARIF reporter`: stub, tests AC, golden a mano, esquema oficial y §11.6. Rojo: 23 de 24 tests (el de `id` ya pasaba).
+    - `fb02aef` `feat(reporter-sarif): render the report as SARIF 2.1.0`.
+    - `6153fb1` `test(reporter-sarif): cover SARIF reporter edge cases`, de `test-writer`, que no encontró bugs.
+  - Puertas: `/verify` PASS sobre `5aea1cf`; `code-reviewer`, `security-reviewer` y `design-auditor` sin bloqueantes ni importantes; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (de la persona, en 03-linter.md §11.6 y en #67):
+  - Clave `findingFingerprint/v1`, sin `primaryLocationLineHash`. Un Finding sin `location` se omite. Info→`note`. `%SRCROOT%`. Sin `line` no hay `region`.
+  - `ajv` solo en los tests de este paquete (17-tech-stack.md).
+  - Hasta 1.000 líneas por PR en la sesión, sin lockfile ni esquema oficial. El PR tiene 870. Solo está escrito en #67.
+  - El esquema oficial está en `packages/reporters/sarif/schemas/`, porque los permisos deniegan al agente escribir en cualquier carpeta `fixtures`.
+- **Problemas:**
+  - **Para v1-41, sin comprobar en GitHub:** cómo muestra las llaves duplicadas; si acepta reglas sin `fullDescription` ni `help.text` y resultados sin `region`, que su documentación da por obligatorios; y los límites de tamaño y de número de resultados. También, si conviene `primaryLocationLineHash`: es el único fingerprint que usa, y `upload-sarif` intenta calcularlo si falta.
+  - **Enlaces:** un `[texto](url)` literal en un mensaje se lee como enlace en SARIF. Los mensajes pueden llevar texto del código analizado.
+  - **§11.6** no nombra `docsUrl`, `analyzer`, `category`, `source` ni `confidence` entre los campos del Finding que no salen en el SARIF.
+  - **Rutas:** `FindingSchema` (core) solo exige que `file` no esté vacío; una ruta absoluta de un plugin llegaría al SARIF. Sin issue.
+  - **`z.fromJSONSchema`** ignora un `anyOf` sin `type` y rechaza `uri-reference` relativas. #66 lo usa con el esquema propio, que no se revisó por esto.
+  - **`test-guard`** bloqueó un comando de shell que creaba un README bajo `test/` y una reescritura que acortaba el test nuevo. Ninguno se aplicó; la persona decidió conservar todos los tests.
+- **Siguiente paso:** una persona revisa y mergea #169. v1-37 (`atium lint --format sarif`) ya puede usar el reporter.
+
 ### 2027-01-01 — #68 v1-28-baseline-core
 
 - **Hecho:**
@@ -241,22 +266,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Durante la sesión, el shim `pnpm` de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid"; la persona actualizó corepack y ya funciona.
   - `extract-file-index.declarations.test.ts` (test de especificación) tiene 470 líneas: aviso `max-lines`, no error.
 - **Siguiente paso:** que la persona revise y mergee #153 y decida el `overrides` de `cross-spawn`; después, la siguiente tarea de V1 (v1-30 usa este índice).
-
-### 2026-11-13 — #62 v1-22-lint-fingerprint
-
-- **Hecho:**
-  - Rama `feat/62-lint-fingerprint`, creada desde `origin/main` (`7a29001`) y actualizada con merge de `origin/main` tras #149, #151 y #150. PR #152 con `Closes #62`. Plan aprobado por la persona y comentado en #62 (etiqueta `plan:approved`). La persona aprobó en #62 que el PR pase de 400 líneas (issuecomment-6869870789): son unas 612, de ellas 513 de tests.
-  - `8cb4df3` `test(core): specify lint fingerprint`: stubs, tests `AC-n` en `packages/core/src/findings/lint-fingerprint.test.ts` y §11.5 de `docs/design/03-linter.md`. Rojo verificado: los 25 tests fallaban por el stub.
-  - `c9eb214` `feat(core)`: `lintFingerprint`, `lintFingerprints` (ocurrencias por posición) y `normalizeNodeCode` en `packages/core/src/findings/lint-fingerprint.ts`, exportadas (salvo `normalizeNodeCode`) desde `@atium/core` y `@atium/core/pure`.
-  - `16c1a52`: tests de casos límite de `test-writer` en `lint-fingerprint.edge.test.ts`.
-  - `7a5b2be` `fix(core)`: `lintFingerprints` delega en `lintFingerprint`; §11.5 compactado y con las referencias corregidas a §11.3.1.
-  - Puertas:
-    - `plan-reviewer` (opus): REQUIERE PERSONA por las dos decisiones abiertas; la persona decidió.
-    - `/verify`: PASS sobre `7a5b2be`.
-    - `/review`: sin bloqueantes. `design-auditor` conforme. `delivery-auditor` RECHAZADO en la ronda 1 solo por el tamaño; APROBADO en la ronda 2 con la excepción.
-- **En curso:** nada. PR #152 pendiente de CI y de revisión humana.
-- **Decisiones:** escritas en `docs/design/03-linter.md` §11.5 ("Decidido en #62") y en el comentario "## Plan aprobado" de #62:
-  - D1: `normalizeNodeCode` quita todo el espacio en blanco y cambia `'` por `"`; deja comentarios, backticks y Unicode.
-  - D2: fuera de un test, el `titlePath` son los títulos de los describes que contienen el nodo; `[]` a nivel de módulo.
-- **Problemas:** el `FileIndex` de #69 (§11.4) da `titlePath: null` para un locator fuera de un test. Con D2, los títulos de los describes los tiene que calcular v1-37 o añadirlos la segunda entrega de #69. No está escrito en esas tareas.
-- **Siguiente paso:** revisar y mergear #152; al hacer v1-37 o la entrega 2 de #69, resolver de dónde salen los describes de D2.
