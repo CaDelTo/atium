@@ -109,6 +109,18 @@ describe("parseBaseline rejections", () => {
     expect(error.message).not.toContain("s3cr3t");
   });
 
+  // Collecting the issues of every entry of a 16 MiB file runs out of memory.
+  it("stops at the first damaged entry instead of collecting the issues of all", () => {
+    const valid = { fingerprint: A, ruleId: "E2E001" };
+    const text = JSON.stringify({ schemaVersion: 1, findings: [valid, {}, {}, {}, {}] });
+
+    const error = thrownAtiumError(() => parseBaseline(text, SOURCE));
+
+    expect(error.message).toContain('"findings.1.fingerprint"');
+    expect(error.message).not.toContain("findings.2");
+    expect(error.message).not.toMatch(/and \d+ more/);
+  });
+
   it("keeps the message short for a huge damaged file", () => {
     const entry = { fingerprint: "x", ruleId: "", ["k".repeat(100_000)]: 1 };
     const text = JSON.stringify({ schemaVersion: 1, findings: Array(1000).fill(entry) });

@@ -49,6 +49,13 @@ export const BaselineSchema = z
 /** Content of `.atium/baseline.json`. See {@link BaselineSchema}. */
 export type Baseline = z.infer<typeof BaselineSchema>;
 
+/**
+ * {@link BaselineSchema} without checking the entries. The file is untrusted
+ * and Zod collects the issues of every item: millions of damaged entries would
+ * exhaust the memory, so `parseBaseline` checks them one by one.
+ */
+const BaselineFileSchema = BaselineSchema.unwrap().extend({ findings: z.array(z.unknown()) });
+
 /** A baseline without findings: the starting point of a project that has no file yet. */
 export const EMPTY_BASELINE: Baseline = Object.freeze({
   schemaVersion: BASELINE_SCHEMA_VERSION,
@@ -143,7 +150,9 @@ export function serializeBaseline(baseline: Baseline): string {
 }
 
 /**
- * Parses and validates the text of `.atium/baseline.json`.
+ * Parses and validates the text of `.atium/baseline.json`. It does not limit
+ * the size: the caller checks it before reading the file (16 MiB,
+ * 13-score-baseline-reports.md §21.3).
  *
  * @param text - Content of the file, with `\n` or `\r\n` line endings.
  * @param source - The file, as shown to the user in the error.
@@ -165,15 +174,29 @@ export function parseBaseline(text: string, source: string): Baseline {
       { hint: "Update Atium or, if the file is damaged, restore it from Git." },
     );
   }
-  const parsed = BaselineSchema.safeParse(value);
-  if (!parsed.success) {
-    throw new AtiumError(
-      "CONFIG_INVALID",
-      `Baseline file ${quoteForMessage(source)} does not match the baseline schema (${describeIssues(parsed.error.issues)}).`,
-      { hint: DAMAGED_FILE_HINT },
-    );
+  const file = BaselineFileSchema.safeParse(value);
+  if (!file.success) {
+    throw mismatchError(source, file.error.issues);
   }
-  return parsed.data;
+  for (const [index, entry] of file.data.findings.entries()) {
+    const parsed = BaselineEntrySchema.safeParse(entry);
+    if (!parsed.success) {
+      const at = ["findings", index];
+      throw mismatchError(
+        source,
+        parsed.error.issues.map((issue) => ({ ...issue, path: [...at, ...issue.path] })),
+      );
+    }
+  }
+  return BaselineSchema.parse(value);
+}
+
+function mismatchError(source: string, issues: readonly z.core.$ZodIssue[]): AtiumError {
+  return new AtiumError(
+    "CONFIG_INVALID",
+    `Baseline file ${quoteForMessage(source)} does not match the baseline schema (${describeIssues(issues)}).`,
+    { hint: DAMAGED_FILE_HINT },
+  );
 }
 
 function parseJson(text: string, source: string): unknown {
