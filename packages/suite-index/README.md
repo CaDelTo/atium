@@ -70,7 +70,10 @@ for (const test of index.tests) {
 ```
 
 `extractFileIndex` is pure: it does not change the AST, never throws and
-gives the same index for the same source and options.
+gives the same index for the same source and options. Besides the calls of
+each test, `index.helperCalls` tells which imported name, function or class of
+the file each helper call goes to (`const p = new LoginPage(page); p.open()`
+goes to `open` of `LoginPage`).
 
 ## Configuration
 
