@@ -18,12 +18,12 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
     - `ba07e7b` `feat(reporter-json): render the report as deterministic JSON`.
     - `10d1255` `test(reporter-json): cover JSON reporter edge cases`, de `test-writer`.
     - Dos commits posteriores dan `HEAVY_TEST_TIMEOUT_MS` a las tres propiedades del paquete (`test(reporter-json): revise AC-3`, decidido por `spec-tester`, y el de la propiedad de ida y vuelta).
-  - Puertas: `/verify` PASS; `code-reviewer` y `security-reviewer` sin bloqueantes ni importantes; `delivery-auditor` APROBADO en la ronda 1.
+  - Puertas: `/verify` PASS sobre `a71492a`; `code-reviewer` (2 rondas) y `security-reviewer` (ronda 1) sin bloqueantes ni importantes; `delivery-auditor` APROBADO en las 2 rondas.
 - **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
 - **Decisiones:**
   - Claves ordenadas por unidades UTF-16 en todos los niveles, sangría de 2 y salto final (13-score-baseline-reports.md §21.5).
   - AC-2 valida con `z.fromJSONSchema` (experimental, solo en tests) para no añadir ajv (plan de #66).
-  - Excepción de tamaño, de la persona: unas 650 líneas para #66 y hasta 800 en la sesión si la mayoría son tests, documentación o salida esperada. El PR tiene 688 sin lockfile.
+  - Excepción de tamaño, de la persona: unas 650 líneas para #66 y hasta 800 en la sesión si la mayoría son tests, documentación o salida esperada. El PR tiene 700 sin lockfile ni bitácora.
 - **Problemas:**
   - **CI, primera ejecución:** la propiedad de ida y vuelta superó los 5 s en ubuntu con Node 22 (hasta 3,3 s en local con `pnpm test --force`, 0,3 s en aislado). El reporter no es lento: 200 renders en 5 ms.
   - **`audit` en rojo, también en `main`:** avisos nuevos de pnpm, vite, es-toolkit y js-yaml. `origin/main` da los mismos; no se toca en este PR.
