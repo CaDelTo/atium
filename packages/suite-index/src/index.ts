@@ -6,6 +6,8 @@
  *
  * @packageDocumentation
  */
+export { buildSuiteIndex } from "./build-suite-index.js";
+export type { BuildSuiteIndexOptions } from "./build-suite-index.js";
 export { extractFileIndex } from "./extract-file-index.js";
 export type { ExtractFileIndexOptions } from "./extract-file-index.js";
 export { FILE_INDEX_SCHEMA_VERSION, FileIndexSchema } from "./file-index.js";
@@ -19,3 +21,4 @@ export type {
   IndexedLocator,
   IndexedTest,
 } from "./file-index.js";
+export type { FileSettings, SettingsOf, SuiteFile, SuiteIndex } from "./suite-index.js";
