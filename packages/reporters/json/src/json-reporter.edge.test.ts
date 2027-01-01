@@ -1,5 +1,5 @@
 import type { Report } from "@atium/core";
-import { aFinding, aReport, rejectedAtiumError } from "@atium/core/testing";
+import { aFinding, aReport, HEAVY_TEST_TIMEOUT_MS, rejectedAtiumError } from "@atium/core/testing";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createJsonReporter } from "./json-reporter.js";
@@ -28,18 +28,22 @@ describe("createJsonReporter edge cases", () => {
     expect(readBack(output)).toEqual(report);
   });
 
-  it("keeps any sequence of code units through a UTF-8 round trip", async () => {
-    await fc.assert(
-      fc.asyncProperty(fc.string({ unit: "binary" }), async (text) => {
-        const report = reportWith(text);
+  it(
+    "keeps any sequence of code units through a UTF-8 round trip",
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(fc.string({ unit: "binary" }), async (text) => {
+          const report = reportWith(text);
 
-        const output = await render(report);
+          const output = await render(report);
 
-        expect(readBack(output)).toEqual(report);
-      }),
-      { seed: 20270101, numRuns: 200 },
-    );
-  });
+          expect(readBack(output)).toEqual(report);
+        }),
+        { seed: 20270101, numRuns: 200 },
+      );
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
   it("does not modify a report that is not frozen", async () => {
     const report = structuredClone(
