@@ -1,0 +1,17 @@
+login.spec.ts
+
+E2E001 warning Hard wait detected                 login.spec.ts:42
+
+  await page.waitForTimeout(5000)
+
+Fixed waits slow down the suite and cause flakiness when the app is slower than expected.
+
+Suggestion:
+  await expect(page.getByRole("TODO")).toBeVisible()
+
+Docs: https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e001.md
+
+1 finding: 0 errors, 1 warning, 0 info; 4 more in the baseline.
+
+Skipped lint-crossfile: missing capabilities (history, network)
+Skipped selectors: timed out

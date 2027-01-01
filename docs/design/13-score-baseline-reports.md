@@ -142,6 +142,10 @@ type SkippedAnalyzerEntry =
 - `rules` puede describir reglas sin Findings (por ejemplo, todas las activas, para `tool.driver.rules` de SARIF); `createReport` no exige un descriptor por cada `ruleId`.
 - El JSON Schema no puede expresar la restricción de `docsUrl` a `http` o `https` (solo `format: "uri"`) ni las garantías de orden y resumen.
 
+#### Reporter de consola
+
+`createConsoleReporter` (`@atium/reporter-console`, `id` `"console"`) muestra los Findings nuevos como texto. El formato está en [03-linter.md §11.2](03-linter.md#112-formato-de-un-hallazgo).
+
 #### Reporter JSON
 
 `createJsonReporter` (`@atium/reporter-json`, `id` `"json"`) devuelve el reporte como texto JSON:

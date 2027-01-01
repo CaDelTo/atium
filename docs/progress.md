@@ -8,6 +8,27 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #65 v1-25-reporter-console
+
+- **Hecho:**
+  - Dos PRs. Plan aprobado por `plan-reviewer` (opus, ronda 3), por delegación de la persona; está comentado en #65 con la etiqueta `plan:approved`.
+  - PR #166 (`refactor/65-terminal-text`), mergeado (`7a676a9`): `terminalText` pasa a `@atium/core/terminal`, el CLI lo reexporta e incluye en su bundle, y hay una regla nueva, `core-terminal-has-no-imports`.
+  - PR #170 (`feat/65-reporter-console`, base `main`, `Closes #65`), sin mergear: paquete `@atium/reporter-console`. `fbf6355` especifica (rojo: 39 de 40 tests), `149c892` revisa AC-2, `d573614` implementa y `7511916` corrige el hallazgo de la revisión.
+  - Puertas del PR #170: `/verify` PASS sobre `7511916`; `code-reviewer` y `design-auditor` conformes en la segunda ronda, `security-reviewer` sin bloqueantes ni importantes, `delivery-auditor` RECHAZADO en la ronda 1 (cabecera `Suggestion:` vacía) y APROBADO en la 2.
+- **En curso:** la CI del PR #170. Pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - Formato exacto en 03-linter.md §11.2: el baseline se oculta y se cuenta, el fragmento llega por `readSnippet` y E2E012 nunca lo lleva. Las opciones que debe pasar el CLI están en la tarea v1-37.
+  - `@atium/core/terminal` es interno y va sin ADR, por decisión de la persona (07-public-api.md).
+  - Excepción de tamaño, de la persona: hasta unas 1.000 líneas en el PR #170, sin quitar tests. Tiene 1.064 sin lockfile ni bitácora, 88 de ellas golden. Solo consta en el PR.
+  - La tercera auditoría del PR #166 la autorizó la persona, solo para añadir las cifras del benchmark.
+- **Problemas:**
+  - **`bench-compare.mjs` falla con cualquier cambio del CLI:** no construye `dist/` en la base exportada. La base del PR #166 se midió a mano. Sin issue.
+  - **Timeouts de CI en tests ajenos:** `selectors.edge.test.ts` y `entropy.edge.test.ts` (`@atium/eslint-plugin`) y `run-doctor.test.ts` (CLI, Windows) superaron los 5 s en runners lentos. El primero falló también en `main` (`f974610`). En el PR #166 pasaron al relanzar los jobs. Ninguno usa `HEAVY_TEST_TIMEOUT_MS`. Sin issue.
+  - **Fragmento junto a un secreto:** si otra regla señala la misma línea que un E2E012, su fragmento se muestra, y un secreto que no coincida con ningún patrón de redacción quedaría visible. Cumple §11.2; cambiarlo es una decisión de diseño.
+  - **`message` y `suggestion` se escapan, pero no se redactan:** §28.1 no dice quién debe hacerlo. Conviene decidirlo en #37.
+  - **`test-guard`:** bloqueó a `spec-tester` una compactación prescindible de un test nuevo; se renunció a ella.
+- **Siguiente paso:** una persona revisa y mergea #170. Con él, `atium lint` (#37) ya puede usar el reporter de consola.
+
 ### 2027-01-01 — #67 v1-27-reporter-sarif
 
 - **Hecho:**
@@ -245,22 +266,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Durante la sesión, el shim `pnpm` de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid"; la persona actualizó corepack y ya funciona.
   - `extract-file-index.declarations.test.ts` (test de especificación) tiene 470 líneas: aviso `max-lines`, no error.
 - **Siguiente paso:** que la persona revise y mergee #153 y decida el `overrides` de `cross-spawn`; después, la siguiente tarea de V1 (v1-30 usa este índice).
-
-### 2026-11-13 — #62 v1-22-lint-fingerprint
-
-- **Hecho:**
-  - Rama `feat/62-lint-fingerprint`, creada desde `origin/main` (`7a29001`) y actualizada con merge de `origin/main` tras #149, #151 y #150. PR #152 con `Closes #62`. Plan aprobado por la persona y comentado en #62 (etiqueta `plan:approved`). La persona aprobó en #62 que el PR pase de 400 líneas (issuecomment-6869870789): son unas 612, de ellas 513 de tests.
-  - `8cb4df3` `test(core): specify lint fingerprint`: stubs, tests `AC-n` en `packages/core/src/findings/lint-fingerprint.test.ts` y §11.5 de `docs/design/03-linter.md`. Rojo verificado: los 25 tests fallaban por el stub.
-  - `c9eb214` `feat(core)`: `lintFingerprint`, `lintFingerprints` (ocurrencias por posición) y `normalizeNodeCode` en `packages/core/src/findings/lint-fingerprint.ts`, exportadas (salvo `normalizeNodeCode`) desde `@atium/core` y `@atium/core/pure`.
-  - `16c1a52`: tests de casos límite de `test-writer` en `lint-fingerprint.edge.test.ts`.
-  - `7a5b2be` `fix(core)`: `lintFingerprints` delega en `lintFingerprint`; §11.5 compactado y con las referencias corregidas a §11.3.1.
-  - Puertas:
-    - `plan-reviewer` (opus): REQUIERE PERSONA por las dos decisiones abiertas; la persona decidió.
-    - `/verify`: PASS sobre `7a5b2be`.
-    - `/review`: sin bloqueantes. `design-auditor` conforme. `delivery-auditor` RECHAZADO en la ronda 1 solo por el tamaño; APROBADO en la ronda 2 con la excepción.
-- **En curso:** nada. PR #152 pendiente de CI y de revisión humana.
-- **Decisiones:** escritas en `docs/design/03-linter.md` §11.5 ("Decidido en #62") y en el comentario "## Plan aprobado" de #62:
-  - D1: `normalizeNodeCode` quita todo el espacio en blanco y cambia `'` por `"`; deja comentarios, backticks y Unicode.
-  - D2: fuera de un test, el `titlePath` son los títulos de los describes que contienen el nodo; `[]` a nivel de módulo.
-- **Problemas:** el `FileIndex` de #69 (§11.4) da `titlePath: null` para un locator fuera de un test. Con D2, los títulos de los describes los tiene que calcular v1-37 o añadirlos la segunda entrega de #69. No está escrito en esas tareas.
-- **Siguiente paso:** revisar y mergear #152; al hacer v1-37 o la entrega 2 de #69, resolver de dónde salen los describes de D2.
