@@ -4,7 +4,7 @@
  * ```js
  * import atium from "@atium/eslint-plugin";
  *
- * export default [{ plugins: { atium } }];
+ * export default [...atium.configs.recommended];
  * ```
  *
  * @packageDocumentation
