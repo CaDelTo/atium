@@ -105,8 +105,13 @@ describe("resolveSuite edges", () => {
       return `${specifier.slice(2)}.ts`;
     });
 
-    expect(asked).toHaveLength(3);
-    expect(sortedNames(asked)).toEqual(["a.spec.ts ./barrel", "barrel.ts ./a", "barrel.ts ./b"]);
+    expect(asked).toHaveLength(4);
+    expect(sortedNames(asked)).toEqual([
+      "a.spec.ts ./barrel",
+      "a.spec.ts @playwright/test",
+      "barrel.ts ./a",
+      "barrel.ts ./b",
+    ]);
   });
 
   it("does not change the indexes it is given", async () => {
