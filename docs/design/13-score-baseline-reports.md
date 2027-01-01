@@ -140,3 +140,12 @@ type SkippedAnalyzerEntry =
   - los textos se comparan por unidades de código UTF-16, sin locale, como en `compareFindings`.
 - `rules` puede describir reglas sin Findings (por ejemplo, todas las activas, para `tool.driver.rules` de SARIF); `createReport` no exige un descriptor por cada `ruleId`.
 - El JSON Schema no puede expresar la restricción de `docsUrl` a `http` o `https` (solo `format: "uri"`) ni las garantías de orden y resumen.
+
+#### Reporter JSON
+
+`createJsonReporter` (`@atium/reporter-json`, `id` `"json"`) devuelve el reporte como texto JSON:
+
+- Valida el reporte con `ReportSchema` antes de escribirlo. Si no es válido, la promesa se rechaza con `MODEL_INVALID` y no hay salida.
+- Sangría de 2 espacios y un salto de línea final, como `atium doctor --format json`.
+- Las claves de cada objeto, también dentro de `evidence`, van ordenadas por unidades de código UTF-16. Las claves que son índices enteros (`"0"`, `"12"`) van antes que las demás, en orden numérico, porque así las ordena JavaScript. Los arrays conservan su orden.
+- Los bytes no dependen del orden en que `createReport` recibe los Findings, salvo entre Findings con la misma ubicación, `ruleId` y `fingerprint`: `compareFindings` los considera iguales y conservan su orden de entrada.

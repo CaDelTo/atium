@@ -1,0 +1,152 @@
+{
+  "findings": [
+    {
+      "analyzer": "lint",
+      "baselineState": "new",
+      "category": "reliability",
+      "confidence": "high",
+      "docsUrl": "https://example.com/rules/E2E001",
+      "fingerprint": "00000000000000a1",
+      "location": {
+        "column": 3,
+        "file": "tests/cart.spec.ts",
+        "line": 7
+      },
+      "message": "Avoid fixed waits; wait for a condition instead.",
+      "owner": "@team-cart",
+      "ruleId": "E2E001",
+      "severity": "warning",
+      "source": "rule",
+      "suggestion": {
+        "description": "Wait for the total to be visible.",
+        "diff": "-await page.waitForTimeout(500);\n+await expect(page.getByText(\"Total\")).toBeVisible();\n"
+      }
+    },
+    {
+      "analyzer": "lint",
+      "baselineState": "unchanged",
+      "category": "reliability",
+      "confidence": "high",
+      "fingerprint": "00000000000000a2",
+      "location": {
+        "file": "tests/cart.spec.ts",
+        "line": 21
+      },
+      "message": "Avoid fixed waits; wait for a condition instead.",
+      "ruleId": "E2E001",
+      "severity": "warning",
+      "source": "rule"
+    },
+    {
+      "analyzer": "flaky",
+      "baselineState": "new",
+      "category": "reliability",
+      "confidence": "medium",
+      "evidence": {
+        "Window": 30,
+        "attempts": [
+          {
+            "error": null,
+            "status": "passed"
+          },
+          {
+            "error": "Timeout",
+            "status": "failed"
+          }
+        ],
+        "rate": {
+          "lower": 0.1,
+          "upper": 0.4
+        }
+      },
+      "fingerprint": "00000000000000b1",
+      "location": {
+        "column": 5,
+        "file": "tests/login.spec.ts",
+        "line": 12
+      },
+      "message": "“Inicia sesión” passes and fails on the same commit.",
+      "ruleId": "FLAKY001",
+      "severity": "error",
+      "source": "heuristic",
+      "testId": "00000000000000c1"
+    },
+    {
+      "analyzer": "gaps",
+      "baselineState": "unchanged",
+      "category": "coverage-gap",
+      "confidence": "low",
+      "fingerprint": "00000000000000d1",
+      "message": "No test covers the refund flow.",
+      "ruleId": "GAP002",
+      "severity": "info",
+      "source": "heuristic"
+    }
+  ],
+  "rules": [
+    {
+      "docsUrl": "https://example.com/rules/E2E001",
+      "id": "E2E001",
+      "name": "no-hard-wait",
+      "shortDescription": "Hard wait detected"
+    },
+    {
+      "id": "FLAKY001",
+      "name": "flaky-test",
+      "shortDescription": "Flaky test"
+    }
+  ],
+  "schemaVersion": 1,
+  "skippedAnalyzers": [
+    {
+      "analyzer": "network",
+      "missing": [
+        "history",
+        "network"
+      ],
+      "reason": "missing-capabilities"
+    },
+    {
+      "analyzer": "selectors",
+      "reason": "duplicate-id"
+    }
+  ],
+  "summary": {
+    "byRule": [
+      {
+        "new": 1,
+        "ruleId": "E2E001",
+        "total": 2
+      },
+      {
+        "new": 1,
+        "ruleId": "FLAKY001",
+        "total": 1
+      },
+      {
+        "new": 0,
+        "ruleId": "GAP002",
+        "total": 1
+      }
+    ],
+    "bySeverity": {
+      "error": {
+        "new": 1,
+        "total": 1
+      },
+      "info": {
+        "new": 0,
+        "total": 1
+      },
+      "warning": {
+        "new": 1,
+        "total": 2
+      }
+    },
+    "overall": {
+      "new": 2,
+      "total": 4
+    }
+  },
+  "toolVersion": "1.2.3"
+}

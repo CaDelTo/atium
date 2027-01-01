@@ -83,6 +83,16 @@ module.exports = {
       },
     },
     {
+      // 02-code-design.md: a reporter depends only on `core`, never on another reporter.
+      name: "reporters-only-core",
+      severity: "error",
+      from: { path: "^packages/reporters/([^/]+)/" },
+      to: {
+        path: "^packages/",
+        pathNot: ["^packages/core/dist/", "^packages/reporters/$1/"],
+      },
+    },
+    {
       name: "no-test-code-in-src",
       severity: "error",
       // Covers packages/<name>/src and nested ones such as packages/analyzers/<name>/src.
