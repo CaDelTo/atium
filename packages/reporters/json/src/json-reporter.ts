@@ -1,3 +1,4 @@
+import { AtiumError, describeIssues, ReportSchema } from "@atium/core";
 import type { Reporter } from "@atium/core";
 
 /**
@@ -20,6 +21,27 @@ import type { Reporter } from "@atium/core";
 export function createJsonReporter(): Reporter {
   return {
     id: "json",
-    render: () => Promise.reject(new Error("not implemented")),
+    render: (report) => {
+      const parsed = ReportSchema.safeParse(report);
+      if (!parsed.success) {
+        // Not the `ZodError` as `cause`: its message lists every issue, without a limit.
+        return Promise.reject(
+          new AtiumError(
+            "MODEL_INVALID",
+            `The report does not match the report schema (${describeIssues(parsed.error.issues)}).`,
+            { hint: "Build the report with createReport from @atium/core." },
+          ),
+        );
+      }
+      return Promise.resolve(`${JSON.stringify(parsed.data, sortKeys, 2)}\n`);
+    },
   };
+}
+
+/** `JSON.stringify` replacer that sorts the keys of every object by UTF-16 code units. */
+function sortKeys(_key: string, value: unknown): unknown {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return value;
+  }
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
