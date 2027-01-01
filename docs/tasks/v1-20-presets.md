@@ -22,7 +22,7 @@
   - cada preset aplica el bloque del framework que corresponde (`files` o detección).
 - Página `docs/rules/presets.md` con la **tabla de equivalencias** entre reglas propias y externas (03-linter.md §11.9). La misma tabla, en código, la usa `atium lint` para convertir los mensajes de las reglas externas (§11.10).
 - Añadir eslint-plugin-playwright y eslint-plugin-cypress a 17-tech-stack.md: §11.1 los usa, pero la tabla del stack no los lista.
-- README del paquete con el uso mínimo: `export default [atium.configs.recommended]`.
+- README del paquete con el uso mínimo: `export default [...atium.configs.recommended]` (cada preset es un array; decidido en #60).
 
 ## Decisiones abiertas en esta tarea
 

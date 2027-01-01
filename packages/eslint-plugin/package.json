@@ -44,8 +44,11 @@
   },
   "dependencies": {
     "@atium/core": "workspace:*",
+    "@typescript-eslint/parser": "8.70.1",
     "@typescript-eslint/types": "8.70.1",
     "@typescript-eslint/utils": "8.70.1",
+    "eslint-plugin-cypress": "^6.4.4",
+    "eslint-plugin-playwright": "^2.12.3",
     "parsel-js": "1.2.3",
     "picomatch": "4.0.7",
     "zod": "4.6.6"

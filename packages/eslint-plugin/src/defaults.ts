@@ -516,3 +516,47 @@ export const PLACEHOLDER_SECRET_WORDS = Object.freeze([
   "placeholder",
   "changeme",
 ] as const);
+
+/** Extensions of the files the presets lint. Source: 03-linter.md §11.1 (decided in #60). */
+const PRESET_EXTENSIONS = "{js,jsx,mjs,cjs,ts,tsx,mts,cts}";
+
+/**
+ * Globs of the presets: Cypress code is `*.cy.*` and everything inside a
+ * `cypress/` directory; any other file of {@link PRESET_EXTENSIONS} gets the
+ * Playwright block, so Page Objects and helpers are covered. Source:
+ * 03-linter.md §11.1 (decided in #60).
+ */
+export const PRESET_FILES = Object.freeze({
+  all: `**/*.${PRESET_EXTENSIONS}`,
+  cypress: Object.freeze([
+    `**/*.cy.${PRESET_EXTENSIONS}`,
+    `**/cypress/**/*.${PRESET_EXTENSIONS}`,
+  ] as const),
+});
+
+/**
+ * Rules of eslint-plugin-playwright and eslint-plugin-cypress that both presets
+ * turn on, with the level of their own `recommended` config. The equivalent of
+ * an Atium rule is not here: the rule declares it in `meta.docs.equivalents`.
+ * Source: 03-linter.md §11.1 (decided in #60).
+ */
+export const PRESET_EXTERNAL_RULES = Object.freeze({
+  playwright: Object.freeze({
+    "playwright/missing-playwright-await": "error",
+    "playwright/no-element-handle": "warn",
+    "playwright/no-eval": "warn",
+    "playwright/no-force-option": "warn",
+    "playwright/no-networkidle": "error",
+    "playwright/no-page-pause": "warn",
+    "playwright/no-unsafe-references": "error",
+    "playwright/no-unused-locators": "error",
+    "playwright/no-wait-for-navigation": "error",
+    "playwright/no-wait-for-selector": "warn",
+    "playwright/valid-expect-in-promise": "error",
+  }),
+  cypress: Object.freeze({
+    "cypress/no-assigning-return-values": "error",
+    "cypress/no-async-tests": "error",
+    "cypress/unsafe-to-chain-command": "error",
+  }),
+} satisfies Record<(typeof FRAMEWORKS)[number], Readonly<Record<string, "error" | "warn">>>);
