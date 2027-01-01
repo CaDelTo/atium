@@ -35,7 +35,7 @@ Opciones globales: `--config`, `--format`, `--output`, `--ci`, `--strict`, `--qu
 - `--quiet` fija el nivel de log en `error` y `--verbose` en `debug`. Juntas son un error de uso (código 2).
 - `--format`, `--output` y `--ci` llegan tipadas a cada comando, pero cada comando define qué valores acepta y qué hace con ellas, porque `--format` no significa lo mismo en todos (`junit|ctrf` en `ingest`, `playwright-args` en `affected`). `init` no las usa.
 - Los textos del CLI (ayuda, resultados, errores y `hint`) están en inglés y centralizados en `packages/cli/src/messages.ts` ([ADR-0019](../adr/0019-idioma-mensajes-cli-reglas.md)).
-- `atium --help` carga solo Commander y las definiciones de los comandos: `@atium/core` y la implementación de cada comando se importan cuando el comando se ejecuta ([05-performance.md](../engineering/05-performance.md#arranque-del-cli)).
+- `atium --help` carga solo Commander y las definiciones de los comandos, más `@atium/core/terminal`, que no importa nada y va incluida en el binario, para que arranque aunque falte `@atium/core` (§26.2): la raíz de `@atium/core` y la implementación de cada comando se importan cuando el comando se ejecuta ([05-performance.md](../engineering/05-performance.md#arranque-del-cli)).
 
 `atium init [--force]`:
 

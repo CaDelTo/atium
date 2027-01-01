@@ -8,6 +8,27 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #68 v1-28-baseline-core
+
+- **Hecho:**
+  - Rama `feat/68-baseline-core` desde `origin/main` (`e8bfcc4`), con merges hasta `f001429`. PR #168 con `Closes #68`, sin mergear.
+  - `582052b` `test(core)`: stubs y 22 tests de especificación, todos en rojo por el stub.
+  - `6dcb166` `feat(core)`: `packages/core/src/findings/baseline.ts` con `BaselineSchema`, `compareWithBaseline`, `updateBaseline`, `serializeBaseline` y `parseBaseline`, exportados desde `@atium/core`.
+  - `aaa3671` y `f693dde` `docs(core)`: formato en §21.3 de 13-score-baseline-reports.md, 07-public-api.md, README de core y tareas v1-28, v1-38 y v1-39.
+  - `1c94b63` `test(core)`: casos borde, de `test-writer`.
+  - `b7b8ac6` `fix(core)`: un archivo hostil de 16 MiB agotaba la memoria, porque Zod acumula los errores de todas las entradas. Ahora se validan una a una.
+  - Puertas: `/verify` PASS; `quality-scan` OK; `design-auditor` CONFORME; `security-reviewer`, dos importantes, corregidos; `code-reviewer` APROBADO; `delivery-auditor` RECHAZADO en la ronda 1 (solo porque `main` había avanzado) y APROBADO en la 2.
+- **En curso:** la CI del PR #168.
+- **Decisiones** (de la persona, en §21.3, en el comentario "Plan aprobado" de #68 y en los archivos de v1-38 y v1-39):
+  - El baseline congela todos los Findings que recibe; cada entrada guarda `fingerprint`, `ruleId` y `file` opcional.
+  - `updateBaseline` exige un análisis completo. `atium baseline` no acepta rutas y no escribe si el análisis quedó incompleto.
+  - v1-38: un `baseline.json` de más de 16 MiB no se lee y da `CONFIG_INVALID`.
+  - v1-39: `atium baseline` sale con 0 aunque haya Findings, y `--force` reemplaza un baseline inválido.
+- **Problemas** (ninguno bloquea #68):
+  - Sin decidir, anotado en v1-39: el código de salida de `atium baseline` cuando no escribe porque el análisis quedó incompleto.
+  - Sin escribir en otro sitio: un `baseline.json` con BOM UTF-8 se rechaza como JSON inválido; desactivar una regla o reducir `lint.include` cuenta como análisis completo y borra esas entradas; un analizador omitido por `missing-capabilities` impediría actualizar el baseline cuando haya analizadores con historial.
+- **Siguiente paso:** con la CI de #168 en verde, `gh pr ready 168`.
+
 ### 2027-01-01 — #66 v1-26-reporter-json
 
 - **Hecho:**
@@ -256,46 +277,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Con la máquina cargada (load average de 12 por los runners en paralelo), los tests de tiempo de `@atium/eslint-plugin` (presupuesto de 2000 ms en `selectors*.test.ts`) fallaron en un `pnpm verify` completo. En aislado y en la ejecución final pasan.
   - Sugerencias menores sin aplicar: la redacción de la `description` de `report.v1.json` ("…which this schema does not check"); `{ total, new }` repetido en `byRule`; solapes de los edge tests con la especificación.
 - **Siguiente paso:** con la CI de #150 en verde, `gh pr ready 150`. Después, una persona revisa y mergea. Desbloquea v1-25, v1-26 y v1-27 (#65, #66, #67).
-
-### 2026-11-13 — #57 v1-17-rule-e2e005-test-size
-
-- **Hecho:**
-  - Ejecutada por un `task-runner` de `/task`, en paralelo con #69 y #64, en el worktree `.claude/worktrees/agent-af3cda936c054a45c`. Rama `feat/57-rule-e2e005-test-size`, creada desde `origin/main` (`7a29001`). PR #151 en borrador con `Closes #57`, sin mergear. Plan aprobado por la persona y comentado en #57 (etiqueta `plan:approved`).
-  - `aca78c2` `test(eslint-plugin): specify max-test-size`:
-    - stub de `max-test-size.ts` y `TEST_SIZE_DEFAULTS` (25/150) en `defaults.ts`;
-    - tests `AC-1` en `max-test-size.test.ts` y `AC-2` en `max-test-size.limits.test.ts`, con builders en `packages/eslint-plugin/test/test-size.ts`;
-    - decisiones D1–D4 en 03-linter.md §11.3 y §11.3.1;
-    - rojo verificado: 54 de 56 fallaban por el stub.
-  - `6e53ecd` `feat(eslint-plugin): add max-test-size (E2E005)`:
-    - cuenta con `actionOf` y atribuye cada acción al test más interno con `testContextOf`;
-    - en `CallExpression:exit` de cada test compara acciones y líneas del callback con `>`;
-    - un hallazgo `tooLarge` con `loc` en la cabecera del callback;
-    - regla registrada en `rules/index.ts`, página `docs/rules/e2e005.md` y README actualizado.
-  - `259bcdf`: tests de borde de `test-writer` (`max-test-size.edge.test.ts`). No encontró bugs.
-  - `b5a4ffd`: aclaraciones de la página (`/review`).
-  - `595038f`: las cuatro ambigüedades de `design-auditor`, documentadas en §11.3.1.
-  - **Puertas:**
-    - `plan-reviewer` (opus): REQUIERE PERSONA por D1–D4.
-    - `/verify`: PASS sobre `595038f`.
-    - `code-reviewer`: APROBADO en la segunda pasada.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: RECHAZADO en la ronda 1 solo por el tamaño; APROBADO en la ronda 2, tras la excepción.
-    - Push con `open-pr.mjs`.
-- **En curso:** PR #151 en borrador. Al crearlo, la CI aún no había registrado checks. Falta `gh pr ready 151` cuando los `verify (…)` estén en verde.
-- **Decisiones** (de la persona, en 03-linter.md §11.3 y §11.3.1 como "Decidido en #57"):
-  - Las líneas son las físicas del callback, con blancos y comentarios. Las del título anteriores a la cabecera no cuentan.
-  - Opciones: `maxActions` (entero ≥ 0, por defecto 25) y `maxLines` (entero ≥ 1, por defecto 150).
-  - Un solo hallazgo por test, en la cabecera del callback, para que el `titlePath` del fingerprint incluya el test.
-  - En un test anidado, el más interno se queda sus acciones.
-  - Las funciones locales del callback cuentan.
-  - Un hook o describe dentro de un test suma al test exterior.
-  - Toda llamada `cy` salvo `.should`/`.and` es una acción.
-  - Excepción de tamaño del PR (823 líneas, unas 650 de tests) publicada por la persona en #57. Las cuatro últimas decisiones solo constan en el diseño y en el PR, no en un comentario del issue.
-- **Problemas:**
-  - Hallazgos menores de `duplication-auditor` sin corregir:
-    - el helper de offset a posición de `test/test-size.ts` duplica 4 líneas de `prefer-web-first-assertion.test.ts`;
-    - `pw` frente a `playwrightTest` e `indexOf` sin comprobar -1 en `test/test-size.ts`.
-    No se tocaron porque son tests de especificación o el test de otra regla.
-  - Sin test propio de E2E005: hook dentro de un test, función local en el callback, y `cy.wrap`/`cy.log`/`cy.its`.
-  - Siguen los avisos preexistentes: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
-- **Siguiente paso:** con la CI de #151 en verde, `gh pr ready 151`. Después, una persona revisa y mergea.

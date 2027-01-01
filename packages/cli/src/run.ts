@@ -10,7 +10,7 @@ import { ERRORS, HELP } from "./messages.js";
 import { terminalText } from "./terminal-text.js";
 
 // Loaded by every invocation, `--help` included: everything else, and
-// `@atium/core` above all, is imported once a command runs
+// the root of `@atium/core` above all, is imported once a command runs
 // (05-performance.md, "Arranque del CLI").
 
 /** Options for {@link run}. */

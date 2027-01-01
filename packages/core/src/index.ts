@@ -4,8 +4,9 @@
  * and the error, logging and time helpers every other package builds on.
  *
  * Other entry points: `@atium/core/pure` re-exports only the modules without
- * I/O, and `@atium/core/testing` and `@atium/core/test-contracts` hold test
- * helpers. The three are internal to Atium's own packages.
+ * I/O, `@atium/core/terminal` escapes text for a terminal, and
+ * `@atium/core/testing` and `@atium/core/test-contracts` hold test helpers.
+ * The four are internal to Atium's own packages.
  *
  * @packageDocumentation
  */
@@ -28,6 +29,16 @@ export { AtiumError, ERROR_CODES, isAtiumError } from "./errors.js";
 export type { ErrorCode } from "./errors.js";
 export { failOpen } from "./fail-open.js";
 export type { FailOpenOptions } from "./fail-open.js";
+export {
+  BASELINE_SCHEMA_VERSION,
+  BaselineSchema,
+  compareWithBaseline,
+  EMPTY_BASELINE,
+  parseBaseline,
+  serializeBaseline,
+  updateBaseline,
+} from "./findings/baseline.js";
+export type { Baseline, BaselineComparison, BaselineEntry } from "./findings/baseline.js";
 export { compareFindings } from "./findings/compare.js";
 export { ruleDocsUrl } from "./findings/docs-url.js";
 export {

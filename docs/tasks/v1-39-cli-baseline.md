@@ -20,10 +20,18 @@
 - No reemplaza un baseline inválido sin `--force` (error de uso). La forma sigue la de `init` en §26.1.
 - Textos en `messages.ts`. Actualizar §26.1.
 
+## Decisiones
+
+Tomadas en #68; el detalle está en [13-score-baseline-reports.md §21.3](../design/13-score-baseline-reports.md#213-baseline-clean-as-you-code):
+
+- `atium baseline` no acepta rutas. Si el análisis quedó incompleto (un analizador omitido o un archivo que no se pudo leer o parsear), no escribe el archivo y avisa.
+- Sale con 0 aunque haya Findings, porque congelarlos es su propósito.
+- `--force` reemplaza un baseline inválido.
+- El baseline existente se lee como en v1-38, con el mismo límite de 16 MiB.
+
 ## Decisiones abiertas en esta tarea
 
-- Si `atium baseline` sale con 0 aunque haya Findings: lo esperable, porque congelarlos es su propósito.
-- Si `--force` es el nombre adecuado para reemplazar un baseline inválido.
+- Con qué código sale `atium baseline` cuando no escribe porque el análisis quedó incompleto.
 
 ## Criterios de aceptación
 
@@ -31,7 +39,11 @@
   - crear un baseline;
   - volver a ejecutar sin cambios no modifica el archivo (mismos bytes);
   - corregir un problema lo elimina del baseline;
-  - después de `atium baseline`, `atium lint` sale con 0.
+  - después de `atium baseline`, `atium lint` sale con 0;
+  - sale con 0 aunque haya Findings;
+  - rechaza rutas;
+  - con un análisis incompleto, no cambia el archivo y avisa;
+  - no reemplaza un baseline inválido sin `--force`, y con él sí.
 - Test de que una escritura fallida no deja un baseline parcial.
 - `pnpm verify` pasa
 - `/review` sin hallazgos bloqueantes

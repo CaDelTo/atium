@@ -7,6 +7,9 @@ export default defineConfig({
   entry: { bin: "src/bin.ts" },
   format: ["esm"],
   splitting: true,
+  // Every invocation loads it, so it is bundled: the binary must start and report
+  // an internal error even if `@atium/core` is missing (18-cli-config.md §26.2).
+  noExternal: ["@atium/core/terminal"],
   sourcemap: true,
   clean: true,
   target: "node22",

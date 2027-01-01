@@ -224,6 +224,25 @@ const finding = FindingSchema.parse({
 const ordered = findings.toSorted(compareFindings);
 ```
 
+The baseline (`.atium/baseline.json`) holds the findings a project accepted.
+These functions do no I/O: the caller reads and writes the file.
+`updateBaseline` needs every finding of a complete analysis, because it removes
+the entries without one:
+
+```ts
+import {
+  compareWithBaseline,
+  EMPTY_BASELINE,
+  parseBaseline,
+  serializeBaseline,
+  updateBaseline,
+} from "@atium/core";
+
+const baseline = text === undefined ? EMPTY_BASELINE : parseBaseline(text, ".atium/baseline.json");
+const { new: added, unchanged, absent } = compareWithBaseline(findings, baseline);
+const nextText = serializeBaseline(updateBaseline(baseline, findings));
+```
+
 Secrets are redacted before anything is persisted or logged. `createRedactor`
 takes the `redact` section of the config (validated with `RedactConfigSchema`,
 which fills in the defaults) and replaces each secret with `[REDACTED]`. The
@@ -470,6 +489,11 @@ documentation page), redaction, `computeTestId`, paths, `AtiumError`,
 `Result`, `assertNever` and `describeIssues`. The ESLint plugin imports it
 instead of the root, which also loads configuration, CI detection and
 storage. It is internal like `@atium/core/testing`.
+
+The `@atium/core/terminal` entry point exports only `terminalText`, which
+escapes the control and bidirectional characters of a text before it is
+written to a terminal. It imports nothing, so the CLI can load it on every
+invocation. It is internal like `@atium/core/testing`.
 
 The `@atium/core/test-contracts` entry point exposes that suite as
 `storageContract` to the tests of other packages. It is ESM only, because it
