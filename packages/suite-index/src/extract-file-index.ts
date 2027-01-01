@@ -330,5 +330,6 @@ export function extractFileIndex(
     fixtures: collected.fixtures,
     imports: importsOf(program),
     exports,
+    helperCalls: [],
   };
 }

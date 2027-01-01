@@ -152,6 +152,10 @@ const checkoutIndex: FileIndex = {
     },
   ],
   exports: [],
+  helperCalls: [
+    { target: "login", member: null, kind: "helper", test: 0, helper: null },
+    { target: "login", member: null, kind: "helper", test: 0, helper: null },
+  ],
 };
 
 describe("extractFileIndex", () => {
@@ -247,6 +251,7 @@ describe("extractFileIndex", () => {
         },
       ],
       exports: [{ exported: "LoginPage", local: "LoginPage", source: null, typeOnly: false }],
+      helperCalls: [],
     } satisfies FileIndex);
   });
 
@@ -324,6 +329,7 @@ describe("extractFileIndex", () => {
         },
       ],
       exports: [],
+      helperCalls: [],
     } satisfies FileIndex);
   });
 
@@ -409,6 +415,7 @@ describe("extractFileIndex", () => {
       tests: [],
       locators: [],
       ...declarations,
+      helperCalls: [],
     } satisfies FileIndex);
   });
 });
