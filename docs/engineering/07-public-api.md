@@ -18,7 +18,7 @@ Cambiar cualquiera de estos elementos afecta a usuarios:
 
 Todo lo que no está en esta lista es interno y puede cambiar sin aviso; por ejemplo, el JSON de `atium doctor --format json` en V0.
 
-Excepción: los subpaths `@atium/core/testing` (builders y fakes) y `@atium/core/test-contracts` (suites de contrato) son internos aunque estén en `exports`. Solo los usan los tests de los paquetes de Atium y pueden cambiar sin aviso ni changeset. Lo mismo vale para `@atium/core/pure` y `@atium/eslint-plugin/syntax` ([ADR-0023](../adr/0023-arquitectura-linter.md)): solo los usan otros paquetes de Atium, que se publican con versiones coherentes. `test-contracts` es solo ESM porque importa Vitest, y `attw` lo excluye.
+Excepción: los subpaths `@atium/core/testing` (builders y fakes) y `@atium/core/test-contracts` (suites de contrato) son internos aunque estén en `exports`. Solo los usan los tests de los paquetes de Atium y pueden cambiar sin aviso ni changeset. Lo mismo vale para `@atium/core/pure` y `@atium/eslint-plugin/syntax` ([ADR-0023](../adr/0023-arquitectura-linter.md)): solo los usan otros paquetes de Atium, que se publican con versiones coherentes. Y para `@atium/core/terminal` (`terminalText`), que usan el CLI y los reporters (decidido en #65). `test-contracts` es solo ESM porque importa Vitest, y `attw` lo excluye.
 
 ## Versionado
 

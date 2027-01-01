@@ -60,7 +60,7 @@ export const MIN_NODE_VERSION = "22.12.0";
  *
  * Same value as `ATIUM_DIRECTORY` of `@atium/core`, kept here on purpose:
  * messages.ts uses it in the help, which `atium --help` loads without
- * `@atium/core` (05-performance.md, "Arranque del CLI"). defaults.test.ts
+ * the root of `@atium/core` (05-performance.md, "Arranque del CLI"). defaults.test.ts
  * keeps both equal.
  */
 export const ATIUM_DIRECTORY = ".atium";

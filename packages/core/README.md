@@ -471,6 +471,11 @@ documentation page), redaction, `computeTestId`, paths, `AtiumError`,
 instead of the root, which also loads configuration, CI detection and
 storage. It is internal like `@atium/core/testing`.
 
+The `@atium/core/terminal` entry point exports only `terminalText`, which
+escapes the control and bidirectional characters of a text before it is
+written to a terminal. It imports nothing, so the CLI can load it on every
+invocation. It is internal like `@atium/core/testing`.
+
 The `@atium/core/test-contracts` entry point exposes that suite as
 `storageContract` to the tests of other packages. It is ESM only, because it
 imports Vitest, and internal like `@atium/core/testing`:
