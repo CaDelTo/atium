@@ -17,6 +17,7 @@ export type {
   IndexedExport,
   IndexedFixture,
   IndexedHelper,
+  IndexedHelperCall,
   IndexedImport,
   IndexedLocator,
   IndexedTest,

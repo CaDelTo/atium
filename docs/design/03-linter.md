@@ -214,7 +214,7 @@ ESLint analiza archivo por archivo. El CLI construye un **índice de la suite** 
 | E2E011 | Código de test sin usar | Fixtures, helpers o miembros de Page Objects exportados sin referencias | — |
 | E2E013 | Tests casi duplicados | Secuencia de acciones normalizada (acción + tipo de selector) comparada con shingles de 3 y similitud de Jaccard | ≥ 0.9 |
 
-**Índice por archivo (`FileIndex`):** `extractFileIndex(ast, source, options)` de `@atium/suite-index` extrae de cada archivo lo que necesitan las reglas cross-file. Es pura: recibe el AST de typescript-eslint con el `parent` de cada nodo (como lo deja ESLint), no lo modifica, no lanza y da el mismo índice para la misma fuente y opciones. Usa los helpers de §11.3.1, así que reconoce por nombres, sin información de tipos. Las opciones son los `settings.atium` del archivo que cambian el índice: `framework`, `assertFunctionNames` e `i18n`; `pageObjectDirs` depende de la ruta y lo aplica quien construye el índice. El esquema Zod `FileIndexSchema` es interno y lleva `schemaVersion`, que cambia con cada cambio de forma porque el índice se cachea; la versión 1 es la forma al cerrar #69, y el versionado empieza con la caché. Posiciones con línea y columna desde 1, como `Finding.location`.
+**Índice por archivo (`FileIndex`):** `extractFileIndex(ast, source, options)` de `@atium/suite-index` extrae de cada archivo lo que necesitan las reglas cross-file. Es pura: recibe el AST de typescript-eslint con el `parent` de cada nodo (como lo deja ESLint), no lo modifica, no lanza y da el mismo índice para la misma fuente y opciones. Usa los helpers de §11.3.1, así que reconoce por nombres, sin información de tipos. Las opciones son los `settings.atium` del archivo que cambian el índice: `framework`, `assertFunctionNames` e `i18n`; `pageObjectDirs` depende de la ruta y lo aplica quien construye el índice. El esquema Zod `FileIndexSchema` es interno y lleva `schemaVersion`, que cambia con cada cambio de forma porque el índice se cachea; la versión 1 es la forma al cerrar #69 y la 2 añade `helperCalls` (#70); el versionado empieza con la caché. Posiciones con línea y columna desde 1, como `Finding.location`.
 
 - `framework`: el configurado o el que revelan los imports; `null` si no se conoce.
 - `tests`, en orden de fuente:
@@ -232,7 +232,26 @@ ESLint analiza archivo por archivo. El CLI construye un **índice de la suite** 
 - `imports`: cada declaración `import`, con el módulo, si es solo de tipos y sus enlaces: el nombre importado (`default` para el import por defecto y `*` para el de espacio de nombres), el nombre local, que difiere con un alias (`import { a as b }`), y si es solo de tipos.
 - `exports`: el nombre exportado, el local (`null` en `export * from`), el módulo de origen (`null` si no es un re-export) y si es solo de tipos, para cada declaración exportada, cada `export { a as b }`, `export default` (nombre `default`) y cada `export * from` (nombre `*`, o el del espacio de nombres en `export * as ns from`). De una variable exportada solo cuentan los identificadores simples, no los patrones de desestructuración.
 
-Quedan fuera del índice v1, y los añade la tarea que los necesite con una nueva versión: el modo `serial` de los describes, los fixtures que usa cada test, las lecturas y escrituras en los hooks, `require()` e `import()` dinámico. Decidido en #69.
+- `helperCalls` (versión 2, #70): las llamadas a helpers de todo el archivo, también de hooks y fixtures, en orden de fuente (en una cadena, primero la interior) y sin quitar las repetidas. Usan la clasificación de E2E006 (§11.3.1, `helperTargetOf` de `@atium/eslint-plugin/syntax`), con los nombres resueltos por ámbitos, y guardan el nombre de nivel de módulo al que van (`target`) y lo que se llama sobre él (`member`):
+
+  | Forma | `target` | `member` |
+  | --- | --- | --- |
+  | `login()`, con `login` importado o función de nivel de módulo | `login` | `null` |
+  | `ns.login()`, `LoginPage.create()`, con la raíz importada o una clase de nivel de módulo | `ns`, `LoginPage` | `login`, `create` |
+  | `p.open()`, con `p` una variable de cualquier ámbito cuyo `init` es `new X(...)`, y `X` importada (también `pages.X`) o clase de nivel de módulo | `X` | `open` |
+  | `new X(...).open()`, con el mismo criterio | `X` | `open` |
+  | `this.open()` en un miembro de una clase de nivel de módulo; una función flecha no cambia `this` | la clase | `open` |
+  | `this.header.open()`, con `header = new X(...)` como propiedad de la clase o `this.header = new X(...)` en una sentencia directa de su constructor; cuenta el primer `new X(...)` | `X` | `open` |
+  | Un miembro calculado (`helpers[name]()`) o una llamada encadenada (`f().g()`) sobre una de las raíces anteriores | `null` | `null` |
+  | `f()`, con `f` una función declarada fuera de un test, helper o hook pero no a nivel de módulo, como en un describe | `null` | `null` |
+
+  - `target: null` es un helper que los nombres no permiten identificar. Las propiedades encadenadas se unen con puntos: `p.header.open()` da `member: "header.open"`. Los miembros privados conservan su `#`: `this.#close()` da `#close`.
+  - `kind` es `action` o `assertion` si la llamada lo es según §11.3.1 (`loginPage.goto()`, `cart.verifyTotal()` con `assertFunctionNames: ["verify*"]`), y solo entra si tiene `target`; E2E011 la necesita como referencia. En los demás casos, también en los locators (`login.locator("#a")`), es `helper`. E2E006b solo sigue las `helper`.
+  - `test` y `helper` son las posiciones en `tests` y `helpers` del test más interno cuyo callback contiene la llamada y del helper cuyo cuerpo la contiene, o `null`. `titleFor` en `test(titleFor("x"), …)` no está en el callback, así que no es del test.
+  - No entran las declaraciones, lo que §11.3.1 excluye de los helpers importados (raíces como `test` o `expect`, módulos de los frameworks, fixtures y parámetros, variables sin `init` o con otro valor, desestructuraciones), un nombre con varias definiciones (salvo las sobrecargas, §11.3.1), `this.page.goto()` si `page` no es un `new X(...)`, ni la llamada a una función declarada dentro de un test, un helper, un hook o un fixture, que es código suyo. Un callback sin nombre, como el de `forEach` en un describe, no es un helper.
+  - Los métodos de las clases del propio archivo son una ampliación del índice: E2E006 no los sigue.
+
+Quedan fuera del índice, y los añade la tarea que los necesite con una nueva versión: el modo `serial` de los describes, los fixtures que usa cada test, las lecturas y escrituras en los hooks, `require()` e `import()` dinámico. Decidido en #69.
 
 **Índice de la suite (`SuiteIndex`):** `buildSuiteIndex({ root, include, exclude, settingsOf, logger, signal })` de `@atium/suite-index` busca los archivos, los lee, los parsea y reúne sus `FileIndex`, ordenados por ruta. La ruta es POSIX y relativa a la raíz. El resultado no depende del orden en que aparecen los archivos en disco. Decidido en #70:
 

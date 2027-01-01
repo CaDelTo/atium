@@ -12,13 +12,26 @@ export type { Action } from "./actions.js";
 export { actionOf } from "./actions.js";
 export type { Assertion, AssertionKind, NameMatcher } from "./assertions.js";
 export { assertionOf, createNameMatcher } from "./assertions.js";
-export { calleeName, calleePath, isFunctionNode, isStringLiteral, literalText } from "./ast.js";
+export {
+  calleeName,
+  calleePath,
+  isFunctionNode,
+  isStringLiteral,
+  literalText,
+  unwrap,
+} from "./ast.js";
 export type { TestContext, TitlePath } from "./context.js";
 export { enclosingBlocks, testContextOf, titlePathOf } from "./context.js";
 export type { Framework } from "./framework.js";
 export { detectFramework, FRAMEWORKS } from "./framework.js";
 export type { DefinitionsOf, LocalTarget, ModuleTarget, NameDefinition } from "./helpers.js";
-export { helperTargetOf } from "./helpers.js";
+export {
+  chainStart,
+  helperTargetOf,
+  instanceTargetOf,
+  isModuleLevel,
+  memberOf,
+} from "./helpers.js";
 export type { LocatorCall, LocatorQuery, LocatorRefinement } from "./locators.js";
 export { baseQuery, isGetByMethod, locatorOf } from "./locators.js";
 export type {

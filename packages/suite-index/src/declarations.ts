@@ -25,8 +25,14 @@ function nameOf(node: TSESTree.Identifier | TSESTree.StringLiteral): string {
   return node.type === AST_NODE_TYPES.Identifier ? node.name : node.value;
 }
 
-/** The name of a property or class member key; `undefined` when computed or private. */
-function keyName(key: TSESTree.Node, computed: boolean): string | undefined {
+/**
+ * The name of a property or class member key.
+ *
+ * @param key - The key.
+ * @param computed - Whether it is written between brackets.
+ * @returns The name, or `undefined` when computed or private.
+ */
+export function keyName(key: TSESTree.Node, computed: boolean): string | undefined {
   if (computed) {
     return undefined;
   }
