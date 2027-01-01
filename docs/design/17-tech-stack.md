@@ -56,6 +56,7 @@ Herramientas que hacen cumplir los estándares de [`docs/engineering/`](../engin
 | Commits | commitlint + `@commitlint/config-conventional` | Conventional Commits |
 | Hooks de Git | lefthook | Rápido, sin dependencias de Node en el hook |
 | Property-based testing | fast-check | Normalizadores, fingerprints y fórmulas |
+| Validación contra un JSON Schema externo | ajv, solo en los tests de `@atium/reporter-sarif` | Valida el SARIF contra el esquema oficial; `z.fromJSONSchema` no comprueba sus `anyOf` y rechaza rutas relativas (decidido en #67) |
 | Cobertura | @vitest/coverage-v8 | Umbrales por paquete |
 | Mutation testing | Stryker | Nocturno sobre `core` y analizadores |
 | Dependencias | Renovate | Actualizaciones con espera mínima de 14 días |
