@@ -6,6 +6,7 @@ import type {
   FindingSource,
 } from "@atium/core/pure";
 import { ESLintUtils } from "@typescript-eslint/utils";
+import type { Framework } from "./syntax/framework.js";
 
 /** Fields that every Atium rule adds to `meta.docs`. */
 export interface AtiumRuleDocs {
@@ -36,6 +37,13 @@ export interface AtiumCatalogDocs extends AtiumRuleDocs {
   readonly source: FindingSource;
   /** Whether the `recommended` preset includes it. */
   readonly recommended: boolean;
+  /**
+   * The external rule that reports the same cases in a framework, by its full
+   * ESLint name. Together they are the table of equivalents of
+   * `docs/rules/presets.md`: `recommended` turns on the external rule instead
+   * of this one, and `strict` the opposite (03-linter.md §11.1, ADR-0029).
+   */
+  readonly equivalents?: Readonly<Partial<Record<Framework, string>>>;
 }
 
 /** A registered rule of the plugin, with its catalogue entry in `meta.docs`. */
