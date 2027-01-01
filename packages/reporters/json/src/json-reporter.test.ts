@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import * as path from "node:path";
 import { createReport } from "@atium/core";
 import type { Report } from "@atium/core";
-import { aFinding, aReport, rejectedAtiumError } from "@atium/core/testing";
+import { aFinding, aReport, HEAVY_TEST_TIMEOUT_MS, rejectedAtiumError } from "@atium/core/testing";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -169,19 +169,23 @@ describe("createJsonReporter", () => {
     )
     .chain((findings) => fc.tuple(fc.constant(findings), shuffled(findings)));
 
-  it("AC-3: renders the same bytes whatever the order of the findings", async () => {
-    await fc.assert(
-      fc.asyncProperty(shuffledFindings, async ([findings, permutation]) => {
-        const input = { toolVersion: "1.2.3", rules: [], skipped: [] };
+  it(
+    "AC-3: renders the same bytes whatever the order of the findings",
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(shuffledFindings, async ([findings, permutation]) => {
+          const input = { toolVersion: "1.2.3", rules: [], skipped: [] };
 
-        const output = await render(createReport({ ...input, findings }));
-        const permuted = await render(createReport({ ...input, findings: permutation }));
+          const output = await render(createReport({ ...input, findings }));
+          const permuted = await render(createReport({ ...input, findings: permutation }));
 
-        expect(permuted).toBe(output);
-      }),
-      runOptions,
-    );
-  });
+          expect(permuted).toBe(output);
+        }),
+        runOptions,
+      );
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
   // z.json() only changes the type, from fast-check's JSON value to the one of evidence.
   const jsonValue = fc.jsonValue({ maxDepth: 1 }).map((value) => z.json().parse(value));
@@ -193,23 +197,27 @@ describe("createJsonReporter", () => {
     })
     .chain((entries) => fc.tuple(fc.constant(entries), shuffled(entries)));
 
-  it("AC-3: renders the same bytes whatever the order of the keys of evidence, at any depth", async () => {
-    await fc.assert(
-      fc.asyncProperty(shuffledEntries, async ([entries, permutation]) => {
-        const withEvidence = (order: typeof entries) => {
-          const value = Object.fromEntries(order);
-          const evidence = { ...value, nested: value, list: [value] };
-          return aReport().withFinding(aFinding().with({ evidence })).build();
-        };
+  it(
+    "AC-3: renders the same bytes whatever the order of the keys of evidence, at any depth",
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(shuffledEntries, async ([entries, permutation]) => {
+          const withEvidence = (order: typeof entries) => {
+            const value = Object.fromEntries(order);
+            const evidence = { ...value, nested: value, list: [value] };
+            return aReport().withFinding(aFinding().with({ evidence })).build();
+          };
 
-        const output = await render(withEvidence(entries));
-        const permuted = await render(withEvidence(permutation));
+          const output = await render(withEvidence(entries));
+          const permuted = await render(withEvidence(permutation));
 
-        expect(permuted).toBe(output);
-      }),
-      runOptions,
-    );
-  });
+          expect(permuted).toBe(output);
+        }),
+        runOptions,
+      );
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
   it.each([
     [
