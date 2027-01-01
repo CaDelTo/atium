@@ -71,8 +71,8 @@ Este es el formato de `createConsoleReporter` (`@atium/reporter-console`, `id` `
 - **Orden y baseline:** los hallazgos van en el orden del reporte (`compareFindings`). Los `unchanged` ([13-score-baseline-reports.md §21.5](13-score-baseline-reports.md#215-reportes)) no se muestran, solo se cuentan en el resumen, y un archivo sin hallazgos `new` no tiene cabecera.
 - **Título:** `<código> <severidad> <shortDescription>`; sin descriptor de la regla, solo código y severidad. Después, `archivo:línea`, o `archivo` si no hay línea, a partir de la columna 51 (50 caracteres antes, `LOCATION_COLUMN`) y con al menos dos espacios de separación. El ancho se cuenta en unidades UTF-16 sobre el texto ya escapado y sin códigos de color. Sin `location`, la línea acaba en el título.
 - **Fragmento:** el código del nodo no está en el Finding: llega por la opción `readSnippet`. Se redacta (§28.1), `\r\n` pasa a `\n`, se toma la primera línea, se recortan sus extremos y se escapa. Va con sangría de 2 y se omite si queda vacío. E2E012 nunca lleva fragmento, porque su nodo es el propio secreto.
-- **Mensaje:** sin sangría y sin sus saltos de línea finales.
-- **Sugerencia:** `description` y, si hay, `diff` en las líneas siguientes. Cada línea no vacía lleva sangría de 2; se quitan los saltos de línea finales.
+- **Mensaje:** sin sangría y sin sus saltos de línea finales; si no queda nada, se omite.
+- **Sugerencia:** `description` y, si hay, `diff` en las líneas siguientes. Cada línea no vacía lleva sangría de 2; se quitan los saltos de línea finales de ambos textos.
 - **Documentación:** `docsUrl` del Finding o, si falta, la del descriptor.
 - **Resumen:** cuenta los hallazgos `new`. Con 1, `finding`, `error` y `warning` van en singular; `info` no cambia.
   - Sin hallazgos: `No findings.`
