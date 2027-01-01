@@ -88,7 +88,7 @@ function createProgram(options: RunOptions, invocation: Invocation): Command {
       invocation.name = `atium ${definition.name}`;
       invocation.globals = readGlobalOptions(command.optsWithGlobals());
       const { createCommandContext } = await import("./command-context.js");
-      await definition.run(createCommandContext(options, invocation.globals), command.opts());
+      await definition.run(createCommandContext(options, invocation.globals), command.opts(), []);
     });
   }
   return program;

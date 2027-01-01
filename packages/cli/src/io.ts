@@ -4,6 +4,8 @@ import type { EnvVars, LogStream } from "@atium/core";
 export interface OutputStream {
   /** Writes one chunk of text. Its return value is ignored. */
   write(chunk: string): unknown;
+  /** Whether it is a terminal; `undefined` or `false` when it is redirected. */
+  readonly isTTY?: boolean;
 }
 
 /** The process as the CLI sees it, injected so tests can run it in memory. */
