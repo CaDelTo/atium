@@ -21,20 +21,26 @@ Requires Node.js 22 or later and ESLint 9 with a flat config
 
 ## Usage
 
-Register the plugin in `eslint.config.js` and turn on its rules by their
-`atium/` name:
+Extend a preset in `eslint.config.js`:
 
 ```js
 import atium from "@atium/eslint-plugin";
 
-export default [
-  {
-    plugins: { atium },
-    rules: {
-      // "atium/<rule-name>": "warn", one entry per rule (see docs/rules/)
-    },
-  },
-];
+export default [...atium.configs.recommended];
+```
+
+`recommended` has the rules with few false positives and `strict` has all of
+them. Both include the relevant rules of eslint-plugin-playwright and
+eslint-plugin-cypress, and parse TypeScript. Each preset is an array: spread it,
+or pass it to ESLint's `defineConfig`. Put the preset before any config that
+sets its own parser. [Presets](../../docs/rules/presets.md) lists what each one
+turns on and which files it covers, with two known limits: Cypress specs outside
+`*.cy.*` and `cypress/`, and unit tests with jest-dom.
+
+To turn on single rules instead, register the plugin yourself:
+
+```js
+export default [{ plugins: { atium }, rules: { "atium/no-hard-wait": "warn" } }];
 ```
 
 From a CommonJS config, `require("@atium/eslint-plugin")` returns the same
@@ -46,8 +52,8 @@ Options shared by several rules go in `settings.atium`:
 
 ```js
 export default [
+  ...atium.configs.recommended,
   {
-    plugins: { atium },
     settings: {
       atium: {
         framework: "playwright",
