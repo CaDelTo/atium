@@ -20,6 +20,7 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     "pure/index": "src/pure/index.ts",
+    terminal: "src/terminal.ts",
     "testing/index": "src/testing/index.ts",
   },
   format: ["esm", "cjs"],

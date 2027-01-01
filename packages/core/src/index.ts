@@ -4,8 +4,9 @@
  * and the error, logging and time helpers every other package builds on.
  *
  * Other entry points: `@atium/core/pure` re-exports only the modules without
- * I/O, and `@atium/core/testing` and `@atium/core/test-contracts` hold test
- * helpers. The three are internal to Atium's own packages.
+ * I/O, `@atium/core/terminal` escapes text for a terminal, and
+ * `@atium/core/testing` and `@atium/core/test-contracts` hold test helpers.
+ * The four are internal to Atium's own packages.
  *
  * @packageDocumentation
  */

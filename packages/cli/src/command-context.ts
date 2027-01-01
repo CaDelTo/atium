@@ -20,7 +20,7 @@ export interface CommandContext {
 
 /**
  * Builds the context of a command. Loaded only once a command runs, so
- * `atium --help` does not load `@atium/core`.
+ * `atium --help` does not load the root of `@atium/core`.
  *
  * @param io - The process streams, working directory and environment.
  * @param globals - The global options given.

@@ -2,7 +2,7 @@
 
 - ID: v1-61-terminal-text-invisibles
 - Fase: V1
-- Paquete: packages/cli
+- Paquete: packages/core
 - Depende de: ninguna
 - Origen: auditoría del repositorio del 2026-11-06, hallazgo 16
 
@@ -12,7 +12,7 @@ Diseño: docs/design/20-security-privacy.md
 ADRs: ninguno
 Estándares: docs/engineering/06-security.md
 
-- `terminalText` (`terminal-text.ts:8`) escapa los caracteres de control y los de dirección bidi, pero deja pasar:
+- `terminalText` (`packages/core/src/terminal.ts`, `@atium/core/terminal`) escapa los caracteres de control y los de dirección bidi, pero deja pasar:
   - las marcas LRM, RLM y ALM (U+200E, U+200F, U+061C);
   - los caracteres de ancho cero (U+200B a U+200D) y U+FEFF;
   - las etiquetas Unicode (U+E0000 a U+E007F).

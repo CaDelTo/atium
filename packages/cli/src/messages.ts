@@ -11,7 +11,7 @@ import { EXIT_CODES } from "./exit-codes.js";
 // Every text the CLI shows the user: help, results, errors and their hints.
 // In English (ADR-0019). Paths and values that come from the user or the
 // project arrive already quoted with `quoteForMessage`. Loaded by `--help`,
-// so it must not import `@atium/core`.
+// so it must not import the root of `@atium/core`.
 
 /** Help of the program, its global options and its commands. */
 export const HELP = Object.freeze({
