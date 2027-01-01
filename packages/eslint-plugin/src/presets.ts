@@ -1,5 +1,10 @@
+import * as typescriptParser from "@typescript-eslint/parser";
 import type { ESLint, Linter } from "eslint";
+import cypress from "eslint-plugin-cypress";
+import playwright from "eslint-plugin-playwright";
 import type { AtiumCatalogRuleModule } from "./create-rule.js";
+import { PRESET_EXTERNAL_RULES, PRESET_FILES } from "./defaults.js";
+import type { Framework } from "./syntax/framework.js";
 
 /**
  * The presets: `recommended` has the Atium rules with few false positives and
@@ -21,10 +26,45 @@ export type AtiumPresets = Readonly<Record<"recommended" | "strict", Linter.Conf
  * @returns The `recommended` and `strict` presets.
  */
 export function createPresets(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub
-  _plugin: ESLint.Plugin,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub
-  _rules: Readonly<Record<string, AtiumCatalogRuleModule>>,
+  plugin: ESLint.Plugin,
+  rules: Readonly<Record<string, AtiumCatalogRuleModule>>,
 ): AtiumPresets {
-  return { recommended: [], strict: [] };
+  const createPreset = (preset: keyof AtiumPresets): Linter.Config[] => [
+    {
+      name: `atium/${preset}/playwright`,
+      files: [PRESET_FILES.all],
+      ignores: [...PRESET_FILES.cypress],
+      plugins: { atium: plugin, playwright },
+      languageOptions: { parser: typescriptParser },
+      rules: presetRules(rules, preset, "playwright"),
+    },
+    {
+      name: `atium/${preset}/cypress`,
+      files: [...PRESET_FILES.cypress],
+      plugins: { atium: plugin, cypress },
+      languageOptions: { parser: typescriptParser },
+      rules: presetRules(rules, preset, "cypress"),
+    },
+  ];
+  return Object.freeze({
+    recommended: createPreset("recommended"),
+    strict: createPreset("strict"),
+  });
+}
+
+/** The rules a preset turns on in the files of a framework, with their level. */
+function presetRules(
+  rules: Readonly<Record<string, AtiumCatalogRuleModule>>,
+  preset: keyof AtiumPresets,
+  framework: Framework,
+): Linter.RulesRecord {
+  const isRecommended = preset === "recommended";
+  const own = Object.entries(rules)
+    .filter(([, { meta }]) => !isRecommended || meta.docs?.recommended === true)
+    .map(([name, { meta }]) => {
+      const equivalent = isRecommended ? meta.docs?.equivalents?.[framework] : undefined;
+      const level = meta.docs?.severity === "error" ? "error" : "warn";
+      return [equivalent ?? `atium/${name}`, level] as const;
+    });
+  return { ...PRESET_EXTERNAL_RULES[framework], ...Object.fromEntries(own) };
 }
