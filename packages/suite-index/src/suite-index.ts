@@ -1,5 +1,11 @@
 import type { ExtractFileIndexOptions } from "./extract-file-index.js";
-import type { FileIndex, IndexedHelper, IndexedHelperCall, IndexedTest } from "./file-index.js";
+import type {
+  FileIndex,
+  IndexedExport,
+  IndexedHelper,
+  IndexedHelperCall,
+  IndexedTest,
+} from "./file-index.js";
 
 /** An indexed file. */
 export interface SuiteFile {
@@ -41,12 +47,32 @@ export interface SuiteTest {
   readonly hasUnknownCalls: boolean;
 }
 
+/** A use of an export from another file. */
+export interface ExportReference {
+  /** Path of the file that uses it, as in {@link SuiteFile}. */
+  readonly file: string;
+  /** Whether that file imports it or exports it again. */
+  readonly kind: "import" | "re-export";
+  /** Whether it uses only its type. */
+  readonly typeOnly: boolean;
+}
+
+/** An export and its uses. */
+export interface SuiteExport {
+  /** The entry of the `exports` of the file. */
+  readonly export: IndexedExport;
+  /** Its uses, by file and in source order. */
+  readonly references: readonly ExportReference[];
+}
+
 /** A file of a {@link SuiteIndex} with what the other files tell about it. */
 export interface ResolvedSuiteFile extends SuiteFile {
   /** Its tests, in source order. */
   readonly tests: readonly SuiteTest[];
   /** Its calls to helpers, in source order. */
   readonly calls: readonly ResolvedCall[];
+  /** Its exports, in source order. */
+  readonly exports: readonly SuiteExport[];
 }
 
 /** The index of a whole test suite (03-linter.md §11.4). */

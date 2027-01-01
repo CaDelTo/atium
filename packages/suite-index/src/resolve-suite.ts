@@ -118,5 +118,6 @@ export function resolveSuite(
     ...file,
     tests: file.index.tests.map((test) => suiteTestOf(test, callsByOwner)),
     calls: calls.get(file) ?? [],
+    exports: file.index.exports.map((entry) => ({ export: entry, references: [] })),
   }));
 }
