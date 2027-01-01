@@ -71,8 +71,8 @@ export function createCliLogger(
 
 /**
  * The redactor of the CLI's own output: the default patterns of
- * 20-security-privacy.md §28.1. A command that loads the config builds its own
- * from the `redact` section.
+ * 20-security-privacy.md §28.1. It ignores the `redact` section of the
+ * config, which a command that prints project content must load and apply.
  *
  * @returns A new redactor.
  */
