@@ -6,6 +6,7 @@ import {
   isFunctionNode,
   isModuleLevel,
   memberOf,
+  unwrap,
 } from "@atium/eslint-plugin/syntax";
 import type { DefinitionsOf, LocalTarget, ModuleTarget } from "@atium/eslint-plugin/syntax";
 import { AST_NODE_TYPES } from "@typescript-eslint/types";
@@ -42,31 +43,47 @@ function thisMemberOf(
   return undefined;
 }
 
-/** The value `name = …` or, in the constructor, `this.name = …` gives to a property of a class. */
-function propertyValueOf(body: TSESTree.ClassBody, name: string): TSESTree.Node | undefined {
-  for (const member of body.body) {
-    if (
-      member.type === AST_NODE_TYPES.PropertyDefinition &&
-      member.value !== null &&
-      !member.computed &&
-      member.key.type === AST_NODE_TYPES.Identifier &&
-      member.key.name === name
-    ) {
-      return member.value;
+/** The value a statement `this.name = …` assigns. */
+function assignedValueOf(statement: TSESTree.Statement, name: string): TSESTree.Node | undefined {
+  const assignment =
+    statement.type === AST_NODE_TYPES.ExpressionStatement ? statement.expression : undefined;
+  return assignment?.type === AST_NODE_TYPES.AssignmentExpression &&
+    chainStart(assignment.left).type === AST_NODE_TYPES.ThisExpression &&
+    memberOf(assignment.left) === name
+    ? assignment.right
+    : undefined;
+}
+
+/** The value a member of a class gives to a property: `name = …` or, in the constructor, `this.name = …`. */
+function propertyValueOf(member: TSESTree.ClassElement, name: string): TSESTree.Node | undefined {
+  if (member.type === AST_NODE_TYPES.PropertyDefinition) {
+    const { key } = member;
+    const isNamed = !member.computed && key.type === AST_NODE_TYPES.Identifier && key.name === name;
+    return isNamed ? (member.value ?? undefined) : undefined;
+  }
+  return member.type === AST_NODE_TYPES.MethodDefinition && member.kind === "constructor"
+    ? member.value.body?.body
+        .map((statement) => assignedValueOf(statement, name))
+        .find((value) => value !== undefined)
+    : undefined;
+}
+
+/** The name of `header` in `this.header.open()`, where `header` is an object and not what is called. */
+function componentOf(callee: TSESTree.Node): string | undefined {
+  let outer: TSESTree.Node | undefined;
+  let link = unwrap(callee);
+  while (
+    link.type === AST_NODE_TYPES.MemberExpression ||
+    link.type === AST_NODE_TYPES.CallExpression
+  ) {
+    const inner = unwrap(link.type === AST_NODE_TYPES.MemberExpression ? link.object : link.callee);
+    if (inner.type === AST_NODE_TYPES.ThisExpression) {
+      return outer?.type === AST_NODE_TYPES.MemberExpression
+        ? (memberOf(link) ?? undefined)
+        : undefined;
     }
-    if (member.type === AST_NODE_TYPES.MethodDefinition && member.kind === "constructor") {
-      for (const statement of member.value.body?.body ?? []) {
-        const assignment =
-          statement.type === AST_NODE_TYPES.ExpressionStatement ? statement.expression : undefined;
-        if (
-          assignment?.type === AST_NODE_TYPES.AssignmentExpression &&
-          chainStart(assignment.left).type === AST_NODE_TYPES.ThisExpression &&
-          memberOf(assignment.left) === name
-        ) {
-          return assignment.right;
-        }
-      }
-    }
+    outer = link;
+    link = inner;
   }
   return undefined;
 }
@@ -85,12 +102,16 @@ function thisTargetOf(
     return undefined;
   }
   const member = memberOf(call.callee);
-  const [property, ...rest] = member?.split(".") ?? [];
-  if (body === undefined || property === undefined || rest.length === 0) {
+  const component = componentOf(call.callee);
+  if (component === undefined) {
     return { kind: "own-class", target: owner.id.name, member };
   }
-  const value = propertyValueOf(body, property);
-  return value && instanceTargetOf(value, rest.join("."), definitionsOf);
+  const value = owner.body.body
+    .map((element) => propertyValueOf(element, component))
+    .find((candidate) => candidate !== undefined);
+  // What follows the component: `open` in `header.open`.
+  const rest = member?.slice(component.length + 1);
+  return value && instanceTargetOf(unwrap(value), rest, definitionsOf);
 }
 
 function isDescribeCallback({ parent }: TSESTree.Node): boolean {
