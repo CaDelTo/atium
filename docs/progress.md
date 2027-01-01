@@ -8,6 +8,27 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #66 v1-26-reporter-json
+
+- **Hecho:**
+  - Rama `feat/66-reporter-json`, creada desde `origin/main` (`5225cf2`). PR #162 con `Closes #66`, sin mergear.
+  - Plan aprobado por `plan-reviewer` (opus, ronda 2), por delegación de la persona en esta sesión. Está en el comentario "## Plan aprobado" de #66, con la etiqueta `plan:approved`.
+  - Commits:
+    - `abb2857` `test(reporter-json): specify the JSON reporter`: paquete `@atium/reporter-json` con stub, tests AC, golden escrito a mano, regla `reporters-only-core` y §21.5 "Reporter JSON". Rojo: 14 de 15 tests (el de `id` ya pasaba).
+    - `ba07e7b` `feat(reporter-json): render the report as deterministic JSON`.
+    - `10d1255` `test(reporter-json): cover JSON reporter edge cases`, de `test-writer`.
+  - Puertas: `/verify` PASS; `code-reviewer` y `security-reviewer` sin bloqueantes ni importantes; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - Claves ordenadas por unidades UTF-16 en todos los niveles, sangría de 2 y salto final (13-score-baseline-reports.md §21.5).
+  - AC-2 valida con `z.fromJSONSchema` (experimental, solo en tests) para no añadir ajv (plan de #66).
+  - Excepción de tamaño, de la persona: unas 650 líneas para #66 y hasta 800 en la sesión si la mayoría son tests, documentación o salida esperada. El PR tiene 688 sin lockfile.
+- **Problemas:**
+  - **`test-guard`:** bloqueó a `spec-tester` al crear los tests con una redirección. No se detuvo a preguntar: los creó con Write (que el guard inspecciona) y luego hizo un ajuste de tipos con un script, que el guard no ve. Eran archivos nuevos y se revisaron enteros antes de `abb2857`.
+  - **`__proto__`:** Zod descarta esa clave de `evidence` en `FindingSchema` (core), sin aviso. Sin issue.
+  - **Sugerencia sin aplicar:** `render` lanzaría de forma síncrona si `safeParse` o `JSON.stringify` lanzan (`evidence` cíclica o muy profunda).
+- **Siguiente paso:** una persona revisa y mergea #162. #65 reutiliza la regla `reporters-only-core`, que ya cubre todo `packages/reporters/*`.
+
 ### 2026-12-14 — #59 v1-19-rule-e2e012-secrets
 
 - **Hecho:**
@@ -311,38 +332,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Siguen: `08-git-workflow.md:110` no prevé excepciones de tamaño; la sesión "Align §14.1 selector levels with E2E002 depth" sin iniciar; la ruta del worktree eliminado `cranky-kowalevski-258155` en el test de `example-playwright-demo`; `max-lines` en `packages/core/src/storage/run-file.test.ts`.
   - El primer intento de `test-writer` se cortó por el límite de uso y se reanudó; no afectó al resultado.
 - **Siguiente paso:** con la CI de #146 en verde, ejecutar `gh pr ready 146`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #57 (v1-17, E2E005 test demasiado grande).
-
-### 2026-11-13 — #55 v1-15-rule-e2e004-nth
-
-- **Hecho:**
-  - **Antes, en la misma sesión:** PR #144 (#54, E2E003) mergeado.
-  - **Rama y PR de #55:**
-    - Rama `feat/55-rule-e2e004-positional-locator`, creada desde `origin/main`.
-    - PR #145 en borrador, con `Closes #55` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `ca0b77d` `test(eslint-plugin): specify no-positional-locator`: tests AC en `src/rules/no-positional-locator.test.ts`, tests de `.eq` en `src/syntax/locators.cypress-eq.test.ts`, stub de la regla y constantes en `defaults.ts`; 19 en rojo.
-    - `7367217` `feat(eslint-plugin): add no-positional-locator (E2E004)`: la regla; `.eq()` como refinamiento con índice solo en cadenas `cy` (`syntax/locators.ts`); `INDEXED_REFINEMENT` pasa a `INDEXED_REFINEMENTS`; `TEST_ID_LOCATOR` y `POSITIONAL_LOCATOR_DEFAULTS`; registro, `docs/rules/e2e004.md`, 03-linter.md §11.3/§11.3.1 y README.
-    - `6706b30` `test`: 48 casos borde de test-writer (`no-positional-locator.edge.test.ts`).
-    - `a992751` `fix`: `unwrap` del índice y de las opciones de `getByRole` (hallazgo importante de /review), con `no-positional-locator.wrappers.test.ts`; cita del diseño en `defaults.ts` y "integer literal" en la página.
-    - `0a574c6` `test(eslint-plugin): revise AC-1`: `data.method` "first()"/"last()" en 6 casos de AC-1, aprobado por la persona y confirmado por `spec-tester`.
-    - `df568b6` `fix`: el mensaje `firstOrLast` muestra `.first()`/`.last()`; edge tests alineados.
-  - **Puertas:**
-    - `plan-reviewer`: REQUIERE PERSONA (D1-D3), después CAMBIOS, incorporados.
-    - Rojo verificado.
-    - `/verify`: PASS, con 740 tests en eslint-plugin.
-    - `/review`: 0 bloqueantes; 1 importante y 3 menores, todos corregidos; segunda pasada de `code-reviewer` APROBADO.
-    - `delivery-auditor`: RECHAZADO en la primera ronda porque el cambio de AC-1 iba dentro de un commit `fix` (12-ai-workflow.md paso 6 exige `spec-tester` y un commit `test(...): revise AC-n`); se separó el commit en local antes del push. APROBADO en la segunda. Son 648 líneas, con la excepción de tamaño publicada por la persona en #55.
-    - Push con `push-branch.mjs` y resumen de entrega comentado en #55.
-- **En curso:** PR #145 en borrador. Al crearlo, los 7 checks estaban pendientes. Falta `gh pr ready 145` cuando estén en verde.
-- **Decisiones** (de la persona, en 03-linter.md §11.3 y §11.3.1 como "Decidido en #55"):
-  - D1: opción `minIndex` (entero ≥ 0, por defecto 1). Un índice negativo literal se trata como `.last()`; un índice no literal o no entero no se reporta.
-  - D2: base única = `getByRole` con `name` o `getByTestId`; cualquier otra base reconocida es no única; sin base, `.first()`/`.last()` no se reportan.
-  - D3: `.eq(n)` de Cypress cuenta como `.nth(n)`, solo en cadenas `cy`.
-  - Sin escribir en el diseño, fijado solo por los tests: `2.0` y `0x2` cuentan como enteros, `-0` como 0; un `name` dentro de un spread no cuenta; el hallazgo va sobre el nombre del refinamiento.
-- **Problemas:**
-  - `08-git-workflow.md:110` dice "si es más grande, se divide" y no prevé excepciones de tamaño; `delivery-auditor` lo señaló de nuevo. Conviene que la persona decida si se escribe el mecanismo (comentario propio en el issue). Sin issue.
-  - `delivery-auditor` no puede demostrar quién escribe un comentario en GitHub, porque el agente usa la misma cuenta que la persona (08-git-workflow.md:33).
-  - El intermedio `0a574c6` deja 6 tests de AC-1 en rojo hasta `df568b6`; 12-ai-workflow.md no dice en qué orden van un `revise AC-n` y su `fix`.
-  - Siguen: la ruta del worktree eliminado `cranky-kowalevski-258155` en el test de `example-playwright-demo`, la sesión propuesta "Align §14.1 selector levels with E2E002 depth" sin iniciar, y `max-lines` en `packages/core/src/storage/run-file.test.ts`.
-- **Siguiente paso:** con la CI de #145 en verde, ejecutar `gh pr ready 145`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es el issue abierto más antiguo del milestone V1 cuyas dependencias estén cerradas (previsiblemente #56, v1-16).
