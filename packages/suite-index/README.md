@@ -7,10 +7,15 @@ which ESLint cannot check one file at a time.
 > Atium is a provisional codename and this package is not published to npm yet.
 > It is internal: only Atium's own packages use it.
 
-It provides `extractFileIndex`, which extracts the `FileIndex` of one file,
-and `FileIndexSchema` with `FILE_INDEX_SCHEMA_VERSION`. Building the index of
-a whole suite, resolving references between files and the cache arrive with
-the next tasks of the V1 phase.
+It provides:
+
+- `buildSuiteIndex`, which finds, reads and parses the files of a suite and
+  gives its `SuiteIndex`;
+- `extractFileIndex`, which extracts the `FileIndex` of one parsed file;
+- `FileIndexSchema` with `FILE_INDEX_SCHEMA_VERSION`.
+
+Resolving references between files and the cache arrive with the next changes
+of the V1 phase.
 
 ## Installation
 
@@ -31,6 +36,26 @@ manager may still warn about the plugin's ESLint peer dependency.
 ## Usage
 
 ```ts
+import { buildSuiteIndex } from "@atium/suite-index";
+
+const suite = await buildSuiteIndex({
+  root: process.cwd(),
+  include: ["tests"],
+  exclude: ["tests/legacy/**"],
+  settingsOf: (file) => ({ assertFunctionNames: ["verify*"], i18n: false }),
+  logger,
+});
+for (const { path, index } of suite.files) {
+  console.log(path, index.tests.length);
+}
+```
+
+It never reads a file whose real path is outside `root`. A file that cannot be
+read or parsed is left out with a warning.
+
+To index a file that is already parsed:
+
+```ts
 import { extractFileIndex } from "@atium/suite-index";
 
 // `program` is the AST of the file from the parser of typescript-eslint,
@@ -49,11 +74,24 @@ gives the same index for the same source and options.
 
 ## Configuration
 
-| Option | Default | Meaning |
-|---|---|---|
-| `framework` | detected from the imports | `settings.atium.framework` of the file. |
-| `assertFunctionNames` | (required) | `settings.atium.assertFunctionNames`: helpers that count as an assertion. |
-| `i18n` | (required) | `settings.atium.i18n`: whether selectors by visible text drop a level. |
+`buildSuiteIndex`:
+
+| Option       | Default    | Meaning                                                                                  |
+| ------------ | ---------- | ---------------------------------------------------------------------------------------- |
+| `root`       | (required) | Directory that holds the suite.                                                          |
+| `include`    | (required) | Paths or globs relative to `root`; a directory covers its contents.                      |
+| `exclude`    | (required) | Paths or globs to leave out. `node_modules` and the `.git` of `root` always are.                       |
+| `settingsOf` | (required) | Gives the settings below for a file, also as a promise; `undefined` leaves the file out. |
+| `logger`     | (required) | Receives the warnings.                                                                   |
+| `signal`     | none       | Cancels the build between files.                                                         |
+
+Settings of each file, also the options of `extractFileIndex`:
+
+| Option                | Default                   | Meaning                                                                   |
+| --------------------- | ------------------------- | ------------------------------------------------------------------------- |
+| `framework`           | detected from the imports | `settings.atium.framework` of the file.                                   |
+| `assertFunctionNames` | (required)                | `settings.atium.assertFunctionNames`: helpers that count as an assertion. |
+| `i18n`                | (required)                | `settings.atium.i18n`: whether selectors by visible text drop a level.    |
 
 ## Documentation
 

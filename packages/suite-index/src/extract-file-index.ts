@@ -39,6 +39,7 @@ import type {
 } from "./file-index.js";
 import { fileAccessOf, moduleReferencesOf } from "./module-state.js";
 import { positionOf } from "./position.js";
+import { sortedNames } from "./sorted-names.js";
 
 /** The `settings.atium` of the file that change its index (03-linter.md §11.1). */
 export interface ExtractFileIndexOptions {
@@ -221,12 +222,6 @@ function addToHelper(
     helper.assertions += 1;
   }
   addCall(helper.calls, other);
-}
-
-/** Sorted and once each. */
-function sortedNames(names: readonly string[]): string[] {
-  // Code-unit order, the same on every machine, unlike `localeCompare`.
-  return [...new Set(names)].sort((a, b) => (a < b ? -1 : Number(a > b)));
 }
 
 type Tests = Map<TSESTree.CallExpression, Mutable<IndexedTest>>;
