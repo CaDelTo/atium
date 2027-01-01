@@ -54,6 +54,13 @@ describe("the lint section of the config", () => {
     expect(error.message).toMatch(/^Invalid config in "atium\.config\.ts": "lint\.include": /);
   });
 
+  it.each(["include", "exclude"])("rejects an empty string in %s", (key) => {
+    const error = invalidLintError({ [key]: ["tests", ""] });
+
+    expect(error.code).toBe("CONFIG_INVALID");
+    expect(error.message).toContain(`"lint.${key}`);
+  });
+
   it("accepts an empty exclude", () => {
     const { config } = resolveLint({ include: ["tests"], exclude: [] });
 

@@ -49,6 +49,30 @@ describe("the positional arguments of a command", () => {
 
     expect(received).toEqual([paths]);
   });
+
+  it.each([
+    [
+      "without the options mixed in",
+      ["a.spec.ts", "--format", "json", "b.spec.ts", "--quiet", "c.spec.ts"],
+      ["a.spec.ts", "b.spec.ts", "c.spec.ts"],
+    ],
+    ["when they start with a dash after --", ["--", "-draft.spec.ts"], ["-draft.spec.ts"]],
+  ])("reach it %s", async (_case, argv, paths) => {
+    const received: (readonly string[])[] = [];
+    const command: CliCommand = {
+      ...probe((_context, _options, args) => {
+        received.push(args);
+        return Promise.resolve();
+      }),
+      configure: (definition) => {
+        definition.argument("[paths...]").option("--format <format>");
+      },
+    };
+
+    await run(fakeRun(["probe", ...argv], { commands: [command] }));
+
+    expect(received).toEqual([paths]);
+  });
 });
 
 describe("createCliLogger with what a command resolved", () => {
