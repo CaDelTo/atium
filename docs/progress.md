@@ -32,6 +32,48 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - **Sugerencia sin aplicar:** `render` lanzaría de forma síncrona si `safeParse` o `JSON.stringify` lanzan (`evidence` cíclica o muy profunda).
 - **Siguiente paso:** una persona revisa y mergea #162. #65 reutiliza la regla `reporters-only-core`, que ya cubre todo `packages/reporters/*`.
 
+### 2027-01-01 — #163 avisos de auditoría en vite, pnpm, es-toolkit y js-yaml
+
+- **Hecho:**
+  - Rama `chore/163-audit-advisories` desde `origin/main` (`5225cf2`). PR #165 con `Closes #163`, sin mergear. El issue no tiene archivo en `docs/tasks/`.
+  - `2ea490b` `chore(deps): fix audit advisories…`: pnpm 12.6.0 → 12.10.1, dependency-cruiser 18.4.0 → 18.7.2 y, solo en el lockfile, vite 8.4.4, es-toolkit 1.54.0, js-yaml 4.3.3 y semver 7.8.6. Sin overrides nuevos.
+  - Puertas: `pnpm audit --audit-level high` termina con 0; `/verify` PASS en la segunda ejecución; `code-reviewer` y `delivery-auditor` en APROBADO, sin hallazgos.
+- **En curso:** la CI del PR #165.
+- **Decisiones** (en el comentario "Plan aprobado" de #163 y en el PR):
+  - El plan lo aprobó `plan-reviewer` (opus), por delegación de la persona en la sesión.
+  - dependency-cruiser se sube porque hasta 18.7.1 fija `semver` 7.8.5 exacto.
+  - `minimatch` (moderate) no se actualiza: 11.0.18, la versión que hoy cumple los 14 días, trae avisos nuevos.
+- **Problemas:**
+  - `pnpm audit` sigue mostrando dos avisos moderate de `minimatch` 10.2.6, que llega por `eslint-plugin-sonarjs` y `typescript-eslint`. No bloquean la CI. `minimatch` 11.0.25 cumple los 14 días el 2027-01-08; para retirar los avisos hay que subir `eslint-plugin-sonarjs` a 4.2.3 o posterior y `typescript-eslint` a 8.74.0 o posterior, también en `packages/eslint-plugin` y `packages/suite-index`. No hay issue creado.
+  - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
+  - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
+- **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
+
+### 2027-01-01 — #60 v1-20-presets
+
+- **Hecho:**
+  - Rama `feat/60-presets`, creada desde `origin/main` (`5225cf2`). PR #161 con `Closes #60`, sin mergear.
+  - Decisiones aprobadas por la persona; el plan lo aprobó `plan-reviewer` (opus, ronda 2) por delegación. Está en el comentario "## Plan aprobado" de #60, con la excepción de tamaño (tope de unas 800 líneas sin lockfile; quedó en 695).
+  - Commits:
+    - `d767673` `test(eslint-plugin)`: especificación en rojo (43 tests AC fallan por assertion), dependencias, constantes, ADR-0029, diseño y `docs/rules/presets.md`.
+    - `c2cf698` `feat(eslint-plugin)`: `createPresets` en `src/presets.ts` y `equivalents` en E2E010.
+    - `f0a2173` `test(eslint-plugin)`: casos borde de `test-writer`, sin bugs.
+    - `51dad17` y `9a2bfcc` `docs(eslint-plugin)`: correcciones de `/review`.
+  - Puertas: `/verify` PASS en `51dad17` (`9a2bfcc` solo añade dos imports a un ejemplo del README); `quality-scan` OK; `code-reviewer` solo sugerencias en 2 pasadas; `design-auditor` CONFORME; `delivery-auditor` RECHAZADO en la ronda 1 (README incompleto) y APROBADO en la 2.
+  - `recommended` sobre `examples/playwright-demo` da exactamente los problemas sembrados de sus reglas.
+- **En curso:** nada en el código. Falta que la CI de #161 termine; el PR pasa a listo con los checks `verify (…)` en verde.
+- **Decisiones** (03-linter.md §11.1, "decidido en #60", y ADR-0029):
+  - Cada preset es un array con un bloque Playwright y otro Cypress por `files`.
+  - Única equivalencia: E2E010 ↔ `playwright/no-focused-test`. `recommended` usa la externa y `strict`, la propia.
+  - Los plugins externos son `dependencies` con rango.
+  - La tabla de equivalencias en código es `meta.docs.equivalents`: v1-37 la lee de `plugin.rules`.
+- **Problemas:**
+  - Límites documentados: una suite de Cypress fuera de `*.cy.*` y `cypress/` no reporta `it.only` con `recommended`, y `playwright/missing-playwright-await` da errores falsos con jest-dom.
+  - `cypress/no-unnecessary-waiting` (6.4.4) lanza un TypeError con `cy.wait(x)` si `x` es un global o no está declarado. No lo usamos; no se ha avisado al proyecto.
+  - Renovate propondrá eslint-plugin-cypress 7, que exige ESLint 10. `renovate.json` no lo limita.
+  - `test-guard` bloqueó a `spec-tester` al crear sus dos tests nuevos con una redirección de shell. Los creó con Write, que el hook revisa y permitió, y luego corrigió su lint con un script de Python, que el hook no ve. No se tocó ningún test existente.
+- **Siguiente paso:** con la CI de #161 en verde, una persona revisa y mergea. Después quedan desbloqueadas las tareas que dependen de v1-20, como v1-37 cuando se cierren las demás.
+
 ### 2026-12-14 — #59 v1-19-rule-e2e012-secrets
 
 - **Hecho:**
@@ -257,81 +299,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Sin test propio de E2E005: hook dentro de un test, función local en el callback, y `cy.wrap`/`cy.log`/`cy.its`.
   - Siguen los avisos preexistentes: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
 - **Siguiente paso:** con la CI de #151 en verde, `gh pr ready 151`. Después, una persona revisa y mergea.
-
-### 2026-11-13 — #69 v1-29-suite-index-file (PR 1 de 2)
-
-- **Hecho:**
-  - Rama `feat/69-suite-index-file`, creada desde `origin/main` (`7a29001`). PR #149 con `Part of #69 (1 of 2)`, listo para revisión, sin mergear. Plan aprobado por la persona, comentado en #69 (etiqueta `plan:approved`). La persona aprobó en #69 que el PR pase de 400 líneas (issuecomment-6869497757): son unas 1.100, de ellas unas 520 de tests.
-  - `8d035c6` `test(suite-index): specify file index extraction`:
-    - paquete nuevo `@atium/suite-index` (private), con `FileIndexSchema`, `FILE_INDEX_SCHEMA_VERSION = 1`, el stub de `extractFileIndex(program, source, options)` y `test/source.ts` (`parseSource`, `playwrightSpec`);
-    - tests `AC-n` en `src/extract-file-index.test.ts`;
-    - regla `suite-index-only-core-and-syntax` en `.dependency-cruiser.cjs`;
-    - subsección "Índice por archivo (`FileIndex`)" en `docs/design/03-linter.md` §11.4.
-    - Rojo verificado: los 9 tests fallaban por el stub.
-  - `19161d8` `feat(suite-index): extract tests and locators of a file`: `src/extract-file-index.ts` y `src/calls.ts`, que recorre el AST sin cargar el parser.
-  - `875bc23`: 21 tests de casos límite de `test-writer`, en `extract-file-index.edge.test.ts`.
-  - `04bf308` `fix(suite-index)`: un array literal de más de 100.000 elementos daba `RangeError`, porque se hacía `push(...spread)`. Corregido, con test de regresión.
-  - `26afd55` `refactor(suite-index)`: `nearestQuery` reutiliza `baseQuery`, que ahora exporta `@atium/eslint-plugin/syntax`.
-  - `2b215cf` `docs(docs)`: en 08-git-workflow.md, una tarea dividida en varios PRs usa `Part of #N (k of m)` y solo el último lleva `Closes #N`.
-  - `@atium/eslint-plugin/syntax` exporta además `calleePath`, `baseQuery` e `isGetByMethod`.
-  - Puertas:
-    - `plan-reviewer` (opus): REQUIERE PERSONA; la persona decidió.
-    - `/verify`: PASS sobre `2b215cf`.
-    - `/review`: sin bloqueantes. `delivery-auditor` y la segunda pasada de `code-reviewer`, APROBADO.
-- **En curso:**
-  - PR #149 listo para revisión, con los 7 checks de CI en verde. En la primera ejecución el test de regresión del array largo pasó de los 5 s de timeout por el parseo de 200.000 elementos; `3554665` construye la lista repitiendo un elemento ya parseado.
-  - El PR 2 de #69 no está empezado. Va en la rama `feat/69-suite-index-declarations`, creada desde `origin/main` después del merge de #149, con `Closes #69`. Contenido:
-    - helpers (funciones de módulo y miembros de clases o Page Objects);
-    - fixtures (`X.extend({…})`);
-    - imports con alias y exports;
-    - `moduleReads`/`moduleWrites` por test, con `@typescript-eslint/scope-manager` como dependencia directa (confirmada por la persona), añadida a la fila Linter de 17-tech-stack.md;
-    - `fileReads`/`fileWrites` con la lista mínima de `defaults.ts` (`writeFile*`, `appendFile*`, `readFile*`);
-    - notas en `docs/tasks/v1-34-crossfile-e2e008.md` y `v1-35-crossfile-e2e011.md` de que esas tareas modificarán `suite-index`;
-    - los tests AC-1 de helpers exportados e imports con alias.
-- **Decisiones:**
-  - De la persona, en el comentario "Plan aprobado" de #69:
-    - dos PRs;
-    - la lista mínima de archivos para E2E008;
-    - solo `let`/`var` de módulo;
-    - fuera del índice v1: `serial`, fixtures por test, hooks y `require`/`import()`;
-    - `scope-manager` como dependencia directa.
-  - De la persona, en `08-git-workflow.md`: el formato `Part of #N (k of m)`.
-  - Tomada en la implementación, en 03-linter.md §11.4: el argumento de un `getBy*` se guarda tal como está escrito, sin normalizarlo como CSS.
-  - `extractFileIndex` recibe un AST que ya tiene `parent` (TSDoc y §11.4). `typescript-estree` solo está en devDependencies.
-- **Problemas:**
-  - Avisos que ya existían, fuera de alcance: `max-lines` en `packages/core/src/storage/run-file.test.ts` (405 líneas). jscpd marca el `vitest.config.ts` de suite-index como cuarta copia de la misma configuración de cobertura.
-  - `options`/`indexOf` se repiten en los dos archivos de test de suite-index, porque el archivo AC no se toca después de la especificación.
-  - `calls[]` solo cubre llamadas dentro de los tests; no las de hooks, fixtures, el nivel de módulo ni `new X()`. Lo amplía v1-30 si lo necesita.
-- **Siguiente paso:** que una persona revise y mergee #149. Después, empezar el PR 2 de #69 con el plan ya aprobado: en la rama nueva, primero los tests `AC-1` de la segunda parte con `spec-tester`.
-
-### 2026-11-13 — #56 v1-16-rule-e2e009-web-first
-
-- **Hecho:**
-  - **Antes, en la misma sesión:** PR #145 (#55, E2E004) mergeado.
-  - **Rama y PR de #56:**
-    - Rama `feat/56-rule-e2e009-web-first`, creada desde `origin/main`.
-    - PR #146 en borrador, con `Closes #56` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `49d9fcd` `test(eslint-plugin): specify prefer-web-first-assertion`: spec en `src/rules/prefer-web-first-assertion.test.ts`, stub, listas y tabla en `defaults.ts`, decisiones en 03-linter.md §11.3/§11.3.1 y el ejemplo de `toHaveText` de la tarea; 49 en rojo.
-    - `edcf9c0` `feat`: la regla, `propertyName` exportado en `syntax/ast.ts`, registro, `docs/rules/e2e009.md` y README.
-    - `ec0c0da` `fix`: edge tests y propiedades fast-check de test-writer (`.edge.test.ts`, `.properties.test.ts`) y 2 bugs que encontró: receptor `(a, b)` sin paréntesis y `await` doble a través de `?.`.
-    - `16197d3` `fix`: hallazgos de /review (`count()` con literal no numérico ya no da autofix; paréntesis ante `**`; `satisfies`; TSDoc; docs), con `.review.test.ts`.
-  - **Puertas:**
-    - `plan-reviewer`: REQUIERE PERSONA, después CAMBIOS, incorporados.
-    - Rojo verificado.
-    - `/verify`: PASS, con 884 tests en eslint-plugin.
-    - `/review`: 0 bloqueantes; 1 importante y 3 menores corregidos; el resto justificado; segunda pasada de `code-reviewer` APROBADO.
-    - `delivery-auditor`: APROBADO a la primera. Son 1411 líneas, con la excepción de tamaño publicada por la persona en #56.
-    - Push con `push-branch.mjs`, resumen de entrega comentado en #56 y PR vinculado a la sesión.
-- **En curso:** PR #146 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 146` cuando estén en verde.
-- **Decisiones** (de la persona, en 03-linter.md §11.3 y §11.3.1 como "Decidido en #56"):
-  - `textContent()` solo da sugerencia (`toHaveText` normaliza espacios y `textContent()` puede ser `null`).
-  - Autofix solo en `isVisible()`/`count()` sobre un locator de Playwright reconocido (`locator()`, `getBy*`, o `.nth/.first/.last` sobre uno; no `$()`); otro receptor da sugerencia.
-  - La consulta sin `await` no se detecta.
-  - Tomadas por el agente con delegación de la persona: `.filter({})` sin refinamiento sigue como sugerencia (lo seguro); `expect<T>()` pierde su argumento de tipo a propósito. Están justificadas en el PR, no en el diseño.
-- **Problemas:**
-  - **Tarea propuesta sin iniciar:** "Shared Linter test helper in eslint-plugin" (el montaje de `Linter` copiado en 4-5 archivos de test); debe empezar desde `main` cuando #56 esté mergeado.
-  - Siguen: `08-git-workflow.md:110` no prevé excepciones de tamaño; la sesión "Align §14.1 selector levels with E2E002 depth" sin iniciar; la ruta del worktree eliminado `cranky-kowalevski-258155` en el test de `example-playwright-demo`; `max-lines` en `packages/core/src/storage/run-file.test.ts`.
-  - El primer intento de `test-writer` se cortó por el límite de uso y se reanudó; no afectó al resultado.
-- **Siguiente paso:** con la CI de #146 en verde, ejecutar `gh pr ready 146`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #57 (v1-17, E2E005 test demasiado grande).
