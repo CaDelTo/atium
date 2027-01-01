@@ -96,6 +96,31 @@ describe("extractFileIndex helperCalls edge cases", () => {
       "class Menu { constructor() { this.header = new CartPage() as CartPage; } open() { this.header.open(); } }",
       call("CartPage", "open", inHelper(0)),
     ],
+    [
+      "a component that is null until the constructor creates it",
+      "class Menu { header: CartPage | null = null; constructor() { this.header = new CartPage(); } open() { this.header.open(); } }",
+      call("CartPage", "open", inHelper(0)),
+    ],
+    [
+      "a component under a string key",
+      'class Menu { "header" = new CartPage(); open() { this.header.open(); } }',
+      call("CartPage", "open", inHelper(0)),
+    ],
+    [
+      "a private component",
+      "class Menu { #header = new CartPage(); open() { this.#header.open(); } }",
+      call("CartPage", "open", inHelper(0)),
+    ],
+    [
+      "a private method",
+      "class Menu { #close() {} open() { this.#close(); } }",
+      call("Menu", "#close", inHelper(0)),
+    ],
+    [
+      "a function of a loop inside a describe",
+      `describe("d", () => { [1].forEach(() => { const fill = () => {}; ${inTest("fill();")} }); });`,
+      call(null, null),
+    ],
   ])("indexes the call to %s", (_name, code, expected) => {
     expect(helperCallsOf(code)).toEqual([expected]);
   });
@@ -116,6 +141,14 @@ describe("extractFileIndex helperCalls edge cases", () => {
     [
       "a chain on a property that is not a component",
       'class Menu { constructor(page) { this.page = page; } open() { this.page.locator("a").count(); } }',
+    ],
+    [
+      "a private property that is not a component",
+      'class Menu { #page; constructor(page) { this.#page = page; } open() { this.#page.locator("a"); } }',
+    ],
+    [
+      "a function of a loop inside a test",
+      inTest("[1].forEach(() => { const f = () => {}; f(); });"),
     ],
   ])("leaves out the calls to %s", (_name, code) => {
     expect(helperCallsOf(code)).toEqual([]);

@@ -11,6 +11,7 @@ import {
 import type { DefinitionsOf, LocalTarget, ModuleTarget } from "@atium/eslint-plugin/syntax";
 import { AST_NODE_TYPES } from "@typescript-eslint/types";
 import type { TSESTree } from "@typescript-eslint/types";
+import { keyName } from "./declarations.js";
 import type { IndexedHelperCall } from "./file-index.js";
 
 /** Where a call goes; see {@link IndexedHelperCall}. */
@@ -54,18 +55,21 @@ function assignedValueOf(statement: TSESTree.Statement, name: string): TSESTree.
     : undefined;
 }
 
-/** The value a member of a class gives to a property: `name = …` or, in the constructor, `this.name = …`. */
-function propertyValueOf(member: TSESTree.ClassElement, name: string): TSESTree.Node | undefined {
+/** The values a member of a class gives to a property: `name = …` or, in the constructor, `this.name = …`. */
+function propertyValuesOf(member: TSESTree.ClassElement, name: string): readonly TSESTree.Node[] {
   if (member.type === AST_NODE_TYPES.PropertyDefinition) {
-    const { key } = member;
-    const isNamed = !member.computed && key.type === AST_NODE_TYPES.Identifier && key.name === name;
-    return isNamed ? (member.value ?? undefined) : undefined;
+    const { key, value } = member;
+    const own =
+      key.type === AST_NODE_TYPES.PrivateIdentifier
+        ? `#${key.name}`
+        : keyName(key, member.computed);
+    return own === name && value !== null ? [value] : [];
   }
   return member.type === AST_NODE_TYPES.MethodDefinition && member.kind === "constructor"
-    ? member.value.body?.body
+    ? (member.value.body?.body ?? [])
         .map((statement) => assignedValueOf(statement, name))
-        .find((value) => value !== undefined)
-    : undefined;
+        .filter((value) => value !== undefined)
+    : [];
 }
 
 /** The name of `header` in `this.header.open()`, where `header` is an object and not what is called. */
@@ -106,18 +110,22 @@ function thisTargetOf(
   if (component === undefined) {
     return { kind: "own-class", target: owner.id.name, member };
   }
-  const value = owner.body.body
-    .map((element) => propertyValueOf(element, component))
-    .find((candidate) => candidate !== undefined);
   // What follows the component: `open` in `header.open`.
   const rest = member?.slice(component.length + 1);
-  return value && instanceTargetOf(unwrap(value), rest, definitionsOf);
+  // `header = null` may come before the `new`.
+  return owner.body.body
+    .flatMap((element) => propertyValuesOf(element, component))
+    .map((value) => instanceTargetOf(unwrap(value), rest, definitionsOf))
+    .find((target) => target !== undefined);
 }
 
-function isDescribeCallback({ parent }: TSESTree.Node): boolean {
-  return (
-    parent?.type === AST_NODE_TYPES.CallExpression && classifyBlock(parent)?.kind === "describe"
-  );
+/** Whether a function runs where it is written, as the callback of a describe or of `forEach`. */
+function isInlineCallback({ parent }: TSESTree.Node): boolean {
+  if (parent?.type !== AST_NODE_TYPES.CallExpression) {
+    return false;
+  }
+  const kind = classifyBlock(parent)?.kind;
+  return kind === undefined || kind === "describe";
 }
 
 /** A named function of the file is a helper, unless it is code of the test, helper or hook that declares it. */
@@ -128,7 +136,7 @@ function localDestinationOf({ target, fn }: LocalTarget): Destination | undefine
   }
   for (let node = declaration.parent; node; node = node.parent) {
     const isFunction = node.type === AST_NODE_TYPES.FunctionDeclaration || isFunctionNode(node);
-    if (isFunction && !isDescribeCallback(node)) {
+    if (isFunction && !isInlineCallback(node)) {
       return undefined;
     }
   }

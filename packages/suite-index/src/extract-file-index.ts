@@ -238,7 +238,8 @@ function testOf(node: TSESTree.Node, tests: Tests): Mutable<IndexedTest> | undef
 
 /** Adds to each test the module variables it reads and writes, and sorts its module and file state. */
 function completeState(scopes: ScopeManager, tests: Tests): void {
-  for (const reference of moduleReferencesOf(scopes)) {
+  // Without tests no reference can count.
+  for (const reference of tests.size === 0 ? [] : moduleReferencesOf(scopes)) {
     const test = testOf(reference.node, tests);
     if (test !== undefined) {
       if (reference.isRead) {
@@ -296,6 +297,22 @@ function positionsIn<T>(items: Iterable<T>): (item: T | undefined) => number | n
   return (item) => positions.get(item) ?? null;
 }
 
+/** Adds a call to a helper, if it is one. */
+function addHelperCall(
+  { helperCalls }: Collected,
+  { facts, ...owner }: Pick<HelperCall, "test" | "helper"> & { readonly facts: CallFacts },
+  reader: Reader,
+): void {
+  const destination = facts.isDeclaration
+    ? undefined
+    : helperDestinationOf(facts.call, reader.definitionsOf);
+  const kind = kindOf(facts);
+  // An action or assertion matters only as a reference to its target.
+  if (destination !== undefined && (kind === "helper" || destination.target !== null)) {
+    helperCalls.push({ ...destination, kind, ...owner });
+  }
+}
+
 /** Adds what one call of the file tells: a test, a describe, fixtures, a locator, a test or helper step. */
 function indexCall(call: TSESTree.CallExpression, collected: Collected, reader: Reader): void {
   const block = classifyBlock(call);
@@ -318,14 +335,7 @@ function indexCall(call: TSESTree.CallExpression, collected: Collected, reader: 
   if (helper !== undefined) {
     addToHelper(helper, facts);
   }
-  const destination = facts.isDeclaration
-    ? undefined
-    : helperDestinationOf(call, reader.definitionsOf);
-  const kind = kindOf(facts);
-  // An action or assertion matters only as a reference to its target.
-  if (destination !== undefined && (kind === "helper" || destination.target !== null)) {
-    collected.helperCalls.push({ ...destination, kind, test, helper });
-  }
+  addHelperCall(collected, { facts, test, helper }, reader);
 }
 
 /**

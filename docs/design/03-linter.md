@@ -217,14 +217,14 @@ ESLint analiza archivo por archivo. El CLI construye un **índice de la suite** 
   | `p.open()`, con `p` una variable de cualquier ámbito cuyo `init` es `new X(...)`, y `X` importada (también `pages.X`) o clase de nivel de módulo | `X` | `open` |
   | `new X(...).open()`, con el mismo criterio | `X` | `open` |
   | `this.open()` en un miembro de una clase de nivel de módulo; una función flecha no cambia `this` | la clase | `open` |
-  | `this.header.open()`, con `header = new X(...)` como propiedad de la clase o `this.header = new X(...)` en su constructor | `X` | `open` |
+  | `this.header.open()`, con `header = new X(...)` como propiedad de la clase o `this.header = new X(...)` en una sentencia directa de su constructor; cuenta el primer `new X(...)` | `X` | `open` |
   | Un miembro calculado (`helpers[name]()`) o una llamada encadenada (`f().g()`) sobre una de las raíces anteriores | `null` | `null` |
   | `f()`, con `f` una función declarada fuera de un test, helper o hook pero no a nivel de módulo, como en un describe | `null` | `null` |
 
-  - `target: null` es un helper que los nombres no permiten identificar. Las propiedades encadenadas se unen con puntos: `p.header.open()` da `member: "header.open"`.
+  - `target: null` es un helper que los nombres no permiten identificar. Las propiedades encadenadas se unen con puntos: `p.header.open()` da `member: "header.open"`. Los miembros privados conservan su `#`: `this.#close()` da `#close`.
   - `kind` es `action` o `assertion` si la llamada lo es según §11.3.1 (`loginPage.goto()`, `cart.verifyTotal()` con `assertFunctionNames: ["verify*"]`), y solo entra si tiene `target`; E2E011 la necesita como referencia. En los demás casos, también en los locators (`login.locator("#a")`), es `helper`. E2E006b solo sigue las `helper`.
   - `test` y `helper` son las posiciones en `tests` y `helpers` del test más interno cuyo callback contiene la llamada y del helper cuyo cuerpo la contiene, o `null`. `titleFor` en `test(titleFor("x"), …)` no está en el callback, así que no es del test.
-  - No entran las declaraciones, lo que §11.3.1 excluye de los helpers importados (raíces como `test` o `expect`, módulos de los frameworks, fixtures y parámetros, variables sin `init` o con otro valor, desestructuraciones), un nombre con varias definiciones (salvo las sobrecargas, §11.3.1), `this.page.goto()` si `page` no es un `new X(...)`, ni la llamada a una función declarada dentro de un test, un helper o un hook, que es código suyo.
+  - No entran las declaraciones, lo que §11.3.1 excluye de los helpers importados (raíces como `test` o `expect`, módulos de los frameworks, fixtures y parámetros, variables sin `init` o con otro valor, desestructuraciones), un nombre con varias definiciones (salvo las sobrecargas, §11.3.1), `this.page.goto()` si `page` no es un `new X(...)`, ni la llamada a una función declarada dentro de un test, un helper, un hook o un fixture, que es código suyo. Un callback sin nombre, como el de `forEach` en un describe, no es un helper.
   - Los métodos de las clases del propio archivo son una ampliación del índice: E2E006 no los sigue.
 
 Quedan fuera del índice, y los añade la tarea que los necesite con una nueva versión: el modo `serial` de los describes, los fixtures que usa cada test, las lecturas y escrituras en los hooks, `require()` e `import()` dinámico. Decidido en #69.
