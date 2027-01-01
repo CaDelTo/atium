@@ -8,6 +8,31 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #67 v1-27-reporter-sarif
+
+- **Hecho:**
+  - Rama `feat/67-reporter-sarif`, creada sobre `feat/66-reporter-json` (ya mergeada) y con `origin/main` (`f001429`) incorporado. PR #169 con `Closes #67`, sin mergear.
+  - Plan aprobado por `plan-reviewer` (opus, ronda 2), por delegación de la persona. Está en "## Plan aprobado" y "## Actualización del plan aprobado" de #67, con la etiqueta `plan:approved`.
+  - Commits propios:
+    - `95486a4` `test(reporter-sarif): specify the SARIF reporter`: stub, tests AC, golden a mano, esquema oficial y §11.6. Rojo: 23 de 24 tests (el de `id` ya pasaba).
+    - `fb02aef` `feat(reporter-sarif): render the report as SARIF 2.1.0`.
+    - `6153fb1` `test(reporter-sarif): cover SARIF reporter edge cases`, de `test-writer`, que no encontró bugs.
+  - Puertas: `/verify` PASS sobre `5aea1cf`; `code-reviewer`, `security-reviewer` y `design-auditor` sin bloqueantes ni importantes; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (de la persona, en 03-linter.md §11.6 y en #67):
+  - Clave `findingFingerprint/v1`, sin `primaryLocationLineHash`. Un Finding sin `location` se omite. Info→`note`. `%SRCROOT%`. Sin `line` no hay `region`.
+  - `ajv` solo en los tests de este paquete (17-tech-stack.md).
+  - Hasta 1.000 líneas por PR en la sesión, sin lockfile ni esquema oficial. El PR tiene 870. Solo está escrito en #67.
+  - El esquema oficial está en `packages/reporters/sarif/schemas/`, porque los permisos deniegan al agente escribir en cualquier carpeta `fixtures`.
+- **Problemas:**
+  - **Para v1-41, sin comprobar en GitHub:** cómo muestra las llaves duplicadas; si acepta reglas sin `fullDescription` ni `help.text` y resultados sin `region`, que su documentación da por obligatorios; y los límites de tamaño y de número de resultados. También, si conviene `primaryLocationLineHash`: es el único fingerprint que usa, y `upload-sarif` intenta calcularlo si falta.
+  - **Enlaces:** un `[texto](url)` literal en un mensaje se lee como enlace en SARIF. Los mensajes pueden llevar texto del código analizado.
+  - **§11.6** no nombra `docsUrl`, `analyzer`, `category`, `source` ni `confidence` entre los campos del Finding que no salen en el SARIF.
+  - **Rutas:** `FindingSchema` (core) solo exige que `file` no esté vacío; una ruta absoluta de un plugin llegaría al SARIF. Sin issue.
+  - **`z.fromJSONSchema`** ignora un `anyOf` sin `type` y rechaza `uri-reference` relativas. #66 lo usa con el esquema propio, que no se revisó por esto.
+  - **`test-guard`** bloqueó un comando de shell que creaba un README bajo `test/` y una reescritura que acortaba el test nuevo. Ninguno se aplicó; la persona decidió conservar todos los tests.
+- **Siguiente paso:** una persona revisa y mergea #169. v1-37 (`atium lint --format sarif`) ya puede usar el reporter.
+
 ### 2027-01-01 — #68 v1-28-baseline-core
 
 - **Hecho:**
@@ -239,41 +264,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - D2: fuera de un test, el `titlePath` son los títulos de los describes que contienen el nodo; `[]` a nivel de módulo.
 - **Problemas:** el `FileIndex` de #69 (§11.4) da `titlePath: null` para un locator fuera de un test. Con D2, los títulos de los describes los tiene que calcular v1-37 o añadirlos la segunda entrega de #69. No está escrito en esas tareas.
 - **Siguiente paso:** revisar y mergear #152; al hacer v1-37 o la entrega 2 de #69, resolver de dónde salen los describes de D2.
-
-### 2026-11-13 — #64 v1-24-report-model
-
-- **Hecho:**
-  - **Contexto:** la ejecutó un `task-runner` de `/task` en su worktree, en paralelo con #69 y #57.
-  - **Rama y PR:**
-    - Rama `feat/64-report-model`, creada desde `origin/main`.
-    - PR #150 en borrador, con `Closes #64` y sin mergear.
-    - Plan aprobado por la persona, comentado en #64 bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-    - Excepción de tamaño aprobada por la persona en #64 (unas 1580 líneas, la mayoría tests).
-  - **Commits:**
-    - `760854c` `docs(core)`: ADR-0027, la subsección "Modelo del reporte" de §21.5 (13-score-baseline-reports.md) y `Reporter` en §22.4.
-    - `ed5333f` `test(core): specify the report model`: el esquema `model/report.ts`, stubs y 85 tests en rojo.
-    - `289cf5f` `feat(core)`:
-      - `createReport` (`report/create-report.ts`) y la interfaz `Reporter` (`report/reporter.ts`);
-      - `reportJsonSchema` y `schemas/report.v1.json`;
-      - los builders `aFinding` y `aReport`;
-      - `SKIP_REASON_KINDS` en `pipeline/analyzer.ts`;
-      - `compareStrings` exportada dentro de core.
-    - `2ec79d5` y `3af52a9` `test(core)`: casos borde de test-writer (`create-report.edge.test.ts`).
-    - `8622fd1` `fix(core)`: sugerencias de code-reviewer.
-  - **Puertas:**
-    - `plan-reviewer` (opus): REQUIERE PERSONA (D1-D6 y el ADR), resuelto por la persona.
-    - Rojo verificado.
-    - `/verify`: PASS en la ejecución completa final.
-    - `/review`: 0 bloqueantes. `delivery-auditor` dio RECHAZADO solo por tamaño y APROBADO tras la excepción. `code-reviewer` aprobó las dos pasadas.
-- **En curso:** PR #150 en borrador. Falta `gh pr ready 150` cuando la CI esté en verde.
-- **Decisiones:** las tomó la persona y están en ADR-0027 y en §21.5:
-  - Findings planos con `baselineState: "new" | "unchanged"`.
-  - Sin fecha.
-  - `render` asíncrono.
-  - Omitidos sin el texto del error.
-  - `RuleDescriptor.name` legible y obligatorio, y `shortDescription` con el título de §11.2.
-  - Las tomó el agente y están en §21.5: los omitidos se ordenan por `reason` como texto; `missing` no puede estar vacío; un `id` de regla repetido lanza `Error`, porque es un bug del llamador.
-- **Problemas:**
-  - Con la máquina cargada (load average de 12 por los runners en paralelo), los tests de tiempo de `@atium/eslint-plugin` (presupuesto de 2000 ms en `selectors*.test.ts`) fallaron en un `pnpm verify` completo. En aislado y en la ejecución final pasan.
-  - Sugerencias menores sin aplicar: la redacción de la `description` de `report.v1.json` ("…which this schema does not check"); `{ total, new }` repetido en `byRule`; solapes de los edge tests con la especificación.
-- **Siguiente paso:** con la CI de #150 en verde, `gh pr ready 150`. Después, una persona revisa y mergea. Desbloquea v1-25, v1-26 y v1-27 (#65, #66, #67).

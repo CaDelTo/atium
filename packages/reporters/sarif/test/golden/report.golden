@@ -1,0 +1,137 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Atium",
+          "version": "1.2.3",
+          "rules": [
+            {
+              "id": "E2E001",
+              "name": "no-hard-wait",
+              "shortDescription": {
+                "text": "Hard wait detected"
+              },
+              "helpUri": "https://example.com/rules/E2E001"
+            },
+            {
+              "id": "E2E005",
+              "name": "max-test-size",
+              "shortDescription": {
+                "text": "Test over {{max}} lines"
+              },
+              "helpUri": "https://example.com/rules/E2E005"
+            },
+            {
+              "id": "FLAKY001",
+              "name": "flaky-test",
+              "shortDescription": {
+                "text": "Flaky test"
+              }
+            }
+          ]
+        }
+      },
+      "columnKind": "utf16CodeUnits",
+      "results": [
+        {
+          "ruleId": "E2E001",
+          "level": "warning",
+          "message": {
+            "text": "Avoid fixed waits; wait for a condition instead."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/cart.spec.ts",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "findingFingerprint/v1": "00000000000000a1"
+          },
+          "baselineState": "new"
+        },
+        {
+          "ruleId": "E2E001",
+          "level": "warning",
+          "message": {
+            "text": "Avoid fixed waits; wait for a condition instead."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/cart.spec.ts",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "findingFingerprint/v1": "00000000000000a2"
+          },
+          "baselineState": "unchanged"
+        },
+        {
+          "ruleId": "E2E005",
+          "level": "note",
+          "message": {
+            "text": "The tests of this file are too long."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/cart.spec.ts",
+                  "uriBaseId": "%SRCROOT%"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "findingFingerprint/v1": "00000000000000e1"
+          },
+          "baselineState": "unchanged"
+        },
+        {
+          "ruleId": "FLAKY001",
+          "level": "error",
+          "message": {
+            "text": "“Inicia sesión” fails for the user {{id: 7}}."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/inicio%20de%20sesi%C3%B3n.spec.ts",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12,
+                  "startColumn": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "findingFingerprint/v1": "00000000000000b1"
+          },
+          "baselineState": "new"
+        }
+      ]
+    }
+  ]
+}

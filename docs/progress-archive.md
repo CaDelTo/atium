@@ -4,6 +4,44 @@ Entradas antiguas de [progress.md](progress.md), de la más reciente a la más a
 
 ## Entradas
 
+### 2026-11-13 — #64 v1-24-report-model
+
+- **Hecho:**
+  - **Contexto:** la ejecutó un `task-runner` de `/task` en su worktree, en paralelo con #69 y #57.
+  - **Rama y PR:**
+    - Rama `feat/64-report-model`, creada desde `origin/main`.
+    - PR #150 en borrador, con `Closes #64` y sin mergear.
+    - Plan aprobado por la persona, comentado en #64 bajo "## Plan aprobado", con la etiqueta `plan:approved`.
+    - Excepción de tamaño aprobada por la persona en #64 (unas 1580 líneas, la mayoría tests).
+  - **Commits:**
+    - `760854c` `docs(core)`: ADR-0027, la subsección "Modelo del reporte" de §21.5 (13-score-baseline-reports.md) y `Reporter` en §22.4.
+    - `ed5333f` `test(core): specify the report model`: el esquema `model/report.ts`, stubs y 85 tests en rojo.
+    - `289cf5f` `feat(core)`:
+      - `createReport` (`report/create-report.ts`) y la interfaz `Reporter` (`report/reporter.ts`);
+      - `reportJsonSchema` y `schemas/report.v1.json`;
+      - los builders `aFinding` y `aReport`;
+      - `SKIP_REASON_KINDS` en `pipeline/analyzer.ts`;
+      - `compareStrings` exportada dentro de core.
+    - `2ec79d5` y `3af52a9` `test(core)`: casos borde de test-writer (`create-report.edge.test.ts`).
+    - `8622fd1` `fix(core)`: sugerencias de code-reviewer.
+  - **Puertas:**
+    - `plan-reviewer` (opus): REQUIERE PERSONA (D1-D6 y el ADR), resuelto por la persona.
+    - Rojo verificado.
+    - `/verify`: PASS en la ejecución completa final.
+    - `/review`: 0 bloqueantes. `delivery-auditor` dio RECHAZADO solo por tamaño y APROBADO tras la excepción. `code-reviewer` aprobó las dos pasadas.
+- **En curso:** PR #150 en borrador. Falta `gh pr ready 150` cuando la CI esté en verde.
+- **Decisiones:** las tomó la persona y están en ADR-0027 y en §21.5:
+  - Findings planos con `baselineState: "new" | "unchanged"`.
+  - Sin fecha.
+  - `render` asíncrono.
+  - Omitidos sin el texto del error.
+  - `RuleDescriptor.name` legible y obligatorio, y `shortDescription` con el título de §11.2.
+  - Las tomó el agente y están en §21.5: los omitidos se ordenan por `reason` como texto; `missing` no puede estar vacío; un `id` de regla repetido lanza `Error`, porque es un bug del llamador.
+- **Problemas:**
+  - Con la máquina cargada (load average de 12 por los runners en paralelo), los tests de tiempo de `@atium/eslint-plugin` (presupuesto de 2000 ms en `selectors*.test.ts`) fallaron en un `pnpm verify` completo. En aislado y en la ejecución final pasan.
+  - Sugerencias menores sin aplicar: la redacción de la `description` de `report.v1.json` ("…which this schema does not check"); `{ total, new }` repetido en `byRule`; solapes de los edge tests con la especificación.
+- **Siguiente paso:** con la CI de #150 en verde, `gh pr ready 150`. Después, una persona revisa y mergea. Desbloquea v1-25, v1-26 y v1-27 (#65, #66, #67).
+
 ### 2026-11-13 — #57 v1-17-rule-e2e005-test-size
 
 - **Hecho:**
