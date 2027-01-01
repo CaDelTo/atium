@@ -20,8 +20,15 @@ function compareNumbers(a: number, b: number): number {
   return a - b;
 }
 
-/** Compares optional values with `compare`; a missing value goes after any present one. */
-function compareMissingLast<T>(
+/**
+ * Compares optional values; a missing value goes after any present one.
+ *
+ * @param a - First value.
+ * @param b - Second value.
+ * @param compare - Order of two present values.
+ * @returns A negative number, zero or a positive number, as `Array.prototype.sort` expects.
+ */
+export function compareMissingLast<T>(
   a: T | undefined,
   b: T | undefined,
   compare: (a: T, b: T) => number,
