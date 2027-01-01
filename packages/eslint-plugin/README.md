@@ -36,6 +36,9 @@ or pass it to ESLint's `defineConfig` (ESLint 9.22 or later), which can also
 limit it to your end-to-end tests:
 
 ```js
+import atium from "@atium/eslint-plugin";
+import { defineConfig } from "eslint/config";
+
 export default defineConfig([{ files: ["e2e/**"], extends: [atium.configs.recommended] }]);
 ```
 
