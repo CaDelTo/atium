@@ -8,6 +8,23 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #163 avisos de auditoría en vite, pnpm, es-toolkit y js-yaml
+
+- **Hecho:**
+  - Rama `chore/163-audit-advisories` desde `origin/main` (`5225cf2`). PR #165 con `Closes #163`, sin mergear. El issue no tiene archivo en `docs/tasks/`.
+  - `2ea490b` `chore(deps): fix audit advisories…`: pnpm 12.6.0 → 12.10.1, dependency-cruiser 18.4.0 → 18.7.2 y, solo en el lockfile, vite 8.4.4, es-toolkit 1.54.0, js-yaml 4.3.3 y semver 7.8.6. Sin overrides nuevos.
+  - Puertas: `pnpm audit --audit-level high` termina con 0; `/verify` PASS en la segunda ejecución; `code-reviewer` y `delivery-auditor` en APROBADO, sin hallazgos.
+- **En curso:** la CI del PR #165.
+- **Decisiones** (en el comentario "Plan aprobado" de #163 y en el PR):
+  - El plan lo aprobó `plan-reviewer` (opus), por delegación de la persona en la sesión.
+  - dependency-cruiser se sube porque hasta 18.7.1 fija `semver` 7.8.5 exacto.
+  - `minimatch` (moderate) no se actualiza: 11.0.18, la versión que hoy cumple los 14 días, trae avisos nuevos.
+- **Problemas:**
+  - `pnpm audit` sigue mostrando dos avisos moderate de `minimatch` 10.2.6, que llega por `eslint-plugin-sonarjs` y `typescript-eslint`. No bloquean la CI. `minimatch` 11.0.25 cumple los 14 días el 2027-01-08; para retirar los avisos hay que subir `eslint-plugin-sonarjs` a 4.2.3 o posterior y `typescript-eslint` a 8.74.0 o posterior, también en `packages/eslint-plugin` y `packages/suite-index`. No hay issue creado.
+  - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
+  - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
+- **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
+
 ### 2027-01-01 — #60 v1-20-presets
 
 - **Hecho:**
@@ -304,35 +321,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - `options`/`indexOf` se repiten en los dos archivos de test de suite-index, porque el archivo AC no se toca después de la especificación.
   - `calls[]` solo cubre llamadas dentro de los tests; no las de hooks, fixtures, el nivel de módulo ni `new X()`. Lo amplía v1-30 si lo necesita.
 - **Siguiente paso:** que una persona revise y mergee #149. Después, empezar el PR 2 de #69 con el plan ya aprobado: en la rama nueva, primero los tests `AC-1` de la segunda parte con `spec-tester`.
-
-### 2026-11-13 — #56 v1-16-rule-e2e009-web-first
-
-- **Hecho:**
-  - **Antes, en la misma sesión:** PR #145 (#55, E2E004) mergeado.
-  - **Rama y PR de #56:**
-    - Rama `feat/56-rule-e2e009-web-first`, creada desde `origin/main`.
-    - PR #146 en borrador, con `Closes #56` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `49d9fcd` `test(eslint-plugin): specify prefer-web-first-assertion`: spec en `src/rules/prefer-web-first-assertion.test.ts`, stub, listas y tabla en `defaults.ts`, decisiones en 03-linter.md §11.3/§11.3.1 y el ejemplo de `toHaveText` de la tarea; 49 en rojo.
-    - `edcf9c0` `feat`: la regla, `propertyName` exportado en `syntax/ast.ts`, registro, `docs/rules/e2e009.md` y README.
-    - `ec0c0da` `fix`: edge tests y propiedades fast-check de test-writer (`.edge.test.ts`, `.properties.test.ts`) y 2 bugs que encontró: receptor `(a, b)` sin paréntesis y `await` doble a través de `?.`.
-    - `16197d3` `fix`: hallazgos de /review (`count()` con literal no numérico ya no da autofix; paréntesis ante `**`; `satisfies`; TSDoc; docs), con `.review.test.ts`.
-  - **Puertas:**
-    - `plan-reviewer`: REQUIERE PERSONA, después CAMBIOS, incorporados.
-    - Rojo verificado.
-    - `/verify`: PASS, con 884 tests en eslint-plugin.
-    - `/review`: 0 bloqueantes; 1 importante y 3 menores corregidos; el resto justificado; segunda pasada de `code-reviewer` APROBADO.
-    - `delivery-auditor`: APROBADO a la primera. Son 1411 líneas, con la excepción de tamaño publicada por la persona en #56.
-    - Push con `push-branch.mjs`, resumen de entrega comentado en #56 y PR vinculado a la sesión.
-- **En curso:** PR #146 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 146` cuando estén en verde.
-- **Decisiones** (de la persona, en 03-linter.md §11.3 y §11.3.1 como "Decidido en #56"):
-  - `textContent()` solo da sugerencia (`toHaveText` normaliza espacios y `textContent()` puede ser `null`).
-  - Autofix solo en `isVisible()`/`count()` sobre un locator de Playwright reconocido (`locator()`, `getBy*`, o `.nth/.first/.last` sobre uno; no `$()`); otro receptor da sugerencia.
-  - La consulta sin `await` no se detecta.
-  - Tomadas por el agente con delegación de la persona: `.filter({})` sin refinamiento sigue como sugerencia (lo seguro); `expect<T>()` pierde su argumento de tipo a propósito. Están justificadas en el PR, no en el diseño.
-- **Problemas:**
-  - **Tarea propuesta sin iniciar:** "Shared Linter test helper in eslint-plugin" (el montaje de `Linter` copiado en 4-5 archivos de test); debe empezar desde `main` cuando #56 esté mergeado.
-  - Siguen: `08-git-workflow.md:110` no prevé excepciones de tamaño; la sesión "Align §14.1 selector levels with E2E002 depth" sin iniciar; la ruta del worktree eliminado `cranky-kowalevski-258155` en el test de `example-playwright-demo`; `max-lines` en `packages/core/src/storage/run-file.test.ts`.
-  - El primer intento de `test-writer` se cortó por el límite de uso y se reanudó; no afectó al resultado.
-- **Siguiente paso:** con la CI de #146 en verde, ejecutar `gh pr ready 146`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #57 (v1-17, E2E005 test demasiado grande).
