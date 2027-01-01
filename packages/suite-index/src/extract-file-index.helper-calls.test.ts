@@ -103,9 +103,9 @@ describe("extractFileIndex helperCalls", () => {
     // Act
     const { helperCalls } = indexOf(testWith("login(page).submit();"));
 
-    // Assert: both start at the same position, so §11.4 does not order them.
+    // Assert: §11.4 puts the inner call of a chain first.
     expect(helperCalls).toHaveLength(2);
-    expect(helperCalls).toEqual(expect.arrayContaining([loginCall, unknownCall]));
+    expect(helperCalls).toEqual([loginCall, unknownCall]);
   });
 
   it.each<[string, string, string, string]>([
