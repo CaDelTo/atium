@@ -11,6 +11,7 @@ Cambiar cualquiera de estos elementos afecta a usuarios:
 | Esquema de configuración | `atium.config.ts` |
 | Esquema de archivos de run | `schemaVersion` |
 | Esquema del reporte JSON y de `Finding` | JSON Schema publicado |
+| Esquema de `.atium/baseline.json` | `schemaVersion` ([13-score-baseline-reports.md §21.3](../design/13-score-baseline-reports.md#213-baseline-clean-as-you-code)) |
 | IDs de reglas | `E2E001`, `BDD001`, etc. |
 | Nombres de reglas en ESLint | `atium/no-hard-wait`, etc. ([03-linter.md §11.8](../design/03-linter.md#118-catálogo-de-reglas)) |
 | Códigos de error | `ErrorCode` |
@@ -18,7 +19,7 @@ Cambiar cualquiera de estos elementos afecta a usuarios:
 
 Todo lo que no está en esta lista es interno y puede cambiar sin aviso; por ejemplo, el JSON de `atium doctor --format json` en V0.
 
-Excepción: los subpaths `@atium/core/testing` (builders y fakes) y `@atium/core/test-contracts` (suites de contrato) son internos aunque estén en `exports`. Solo los usan los tests de los paquetes de Atium y pueden cambiar sin aviso ni changeset. Lo mismo vale para `@atium/core/pure` y `@atium/eslint-plugin/syntax` ([ADR-0023](../adr/0023-arquitectura-linter.md)): solo los usan otros paquetes de Atium, que se publican con versiones coherentes. `test-contracts` es solo ESM porque importa Vitest, y `attw` lo excluye.
+Excepción: los subpaths `@atium/core/testing` (builders y fakes) y `@atium/core/test-contracts` (suites de contrato) son internos aunque estén en `exports`. Solo los usan los tests de los paquetes de Atium y pueden cambiar sin aviso ni changeset. Lo mismo vale para `@atium/core/pure` y `@atium/eslint-plugin/syntax` ([ADR-0023](../adr/0023-arquitectura-linter.md)): solo los usan otros paquetes de Atium, que se publican con versiones coherentes. Y para `@atium/core/terminal` (`terminalText`), que usan el CLI y los reporters (decidido en #65). `test-contracts` es solo ESM porque importa Vitest, y `attw` lo excluye.
 
 ## Versionado
 

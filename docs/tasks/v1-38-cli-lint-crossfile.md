@@ -19,7 +19,8 @@
   - unir sus Findings con los de ESLint, sin duplicados entre E2E006 y E2E006b (v1-33).
 - Leer `.atium/baseline.json` si existe:
   - marcar cada Finding como nuevo o en baseline (v1-28);
-  - un baseline inválido da `CONFIG_INVALID` con `hint`.
+  - un baseline inválido da `CONFIG_INVALID` con `hint`;
+  - si el archivo supera 16 MiB, no se lee y da el mismo error ([13-score-baseline-reports.md §21.3](../design/13-score-baseline-reports.md#213-baseline-clean-as-you-code), decidido en #68). La constante va en el `defaults.ts` del CLI.
 - El reporte y el código de salida tienen en cuenta solo los Findings nuevos, según ADR-0023.
 - Los analizadores omitidos aparecen en el reporte con su motivo.
 - **Test de integración sobre `examples/playwright-demo`:** los Findings de `atium lint --format json` coinciden exactamente con `expected-findings.json` (recall del 100 % y sin hallazgos inesperados, §29).
@@ -33,7 +34,8 @@
 - Tests con baseline:
   - un Finding en baseline no cuenta para el código de salida;
   - uno nuevo sí;
-  - un baseline corrupto da código 2.
+  - un baseline corrupto da código 2;
+  - uno de más de 16 MiB da código 2 sin leerse.
 - Test de fail-open: si `lint-crossfile` lanza, los Findings de ESLint se siguen reportando, con aviso.
 - `pnpm verify` pasa
 - `/review` sin hallazgos bloqueantes

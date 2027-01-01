@@ -22,10 +22,13 @@
 - Serialización determinista con un salto de línea final. La lectura y la escritura del archivo las hace el CLI (v1-39).
 - Documentar el formato en §21.3.
 
-## Decisiones abiertas en esta tarea
+## Decisiones
 
-- Si `atium baseline` solo congela Findings de lint o todos los que haya; en V1 solo hay de lint.
-- Qué campos además del fingerprint guarda cada entrada.
+Tomadas en #68; el detalle está en [13-score-baseline-reports.md §21.3](../design/13-score-baseline-reports.md#213-baseline-clean-as-you-code):
+
+- El baseline congela todos los Findings que recibe, no solo los de lint.
+- Cada entrada guarda `fingerprint`, `ruleId` y `file`, este último opcional.
+- `updateBaseline` exige el resultado de un análisis completo.
 
 ## Criterios de aceptación
 

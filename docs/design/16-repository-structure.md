@@ -24,6 +24,7 @@ atium/
 │   │       ├── storage/         interfaz, layout, compactación
 │   │       ├── plugins/         carga de plugins
 │   │       ├── pure/            reexporta los módulos sin I/O (`@atium/core/pure`, ADR-0023)
+│   │       ├── terminal.ts      `terminalText`, sin imports (`@atium/core/terminal`)
 │   │       └── testing/         builders y fakes (`@atium/core/testing`)
 │   │
 │   ├── cli/                     @atium/cli (bin: atium)

@@ -52,6 +52,14 @@ module.exports = {
       },
     },
     {
+      // The CLI loads `@atium/core/terminal` on every invocation, `--help` included, so it
+      // imports nothing. npm packages are excluded from the graph: this rule misses them.
+      name: "core-terminal-has-no-imports",
+      severity: "error",
+      from: { path: "^packages/core/src/terminal\\.ts$" },
+      to: {},
+    },
+    {
       // ADR-0023: the plugin imports only `@atium/core/pure` from other packages;
       // its tests may also use `@atium/core/testing`.
       name: "eslint-plugin-only-core-pure",
