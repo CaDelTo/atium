@@ -210,6 +210,14 @@ ESLint analiza archivo por archivo. El CLI construye un **índice de la suite** 
 
 Quedan fuera del índice v1, y los añade la tarea que los necesite con una nueva versión: el modo `serial` de los describes, los fixtures que usa cada test, las lecturas y escrituras en los hooks, `require()` e `import()` dinámico. Decidido en #69.
 
+**Índice de la suite (`SuiteIndex`):** `buildSuiteIndex({ root, include, exclude, settingsOf, logger, signal })` de `@atium/suite-index` busca los archivos, los lee, los parsea y reúne sus `FileIndex`, ordenados por ruta. La ruta es POSIX y relativa a la raíz. El resultado no depende del orden en que aparecen los archivos en disco. Decidido en #70:
+
+- **Archivos:** los de `include` menos los de `exclude`, rutas o globs relativos a la raíz; un directorio cubre todo su contenido, también los nombres que empiezan por punto. Solo cuentan las extensiones que TypeScript reconoce como código (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs` y `.cjs`). Siempre se excluyen `**/node_modules/**` y `.git/**`, los `ignores` por defecto de ESLint, para analizar los mismos archivos que las reglas (§11.10).
+- **Ajustes:** `settingsOf(ruta)` da los `settings.atium` de cada archivo, también de forma asíncrona. Con `undefined`, el archivo queda fuera del índice sin leerlo y sin aviso: es lo que responde ESLint para un archivo ignorado.
+- **Raíz y symlinks:** nunca se lee un archivo cuya ruta real quede fuera de la raíz, llegue por un glob (`../x`) o a través de un symlink; un solo aviso da cuántos son y un ejemplo. Un archivo al que se llega por dos rutas cuenta una vez, con su ruta real. Los symlinks que aparecen al recorrer un directorio se omiten sin aviso. Límites conocidos, que v1-38 debe tener en cuenta: un `include` que nombra directamente un symlink (`tests`, si es un enlace) no aporta archivos, aunque apunte dentro de la raíz; ESLint sí entra en él. Un glob que entra por un symlink (`link/**/*.ts`) se compara con `exclude` por la ruta del enlace, no por la real. Los patrones son POSIX: `\` escapa, así que una ruta de Windows o con `[`, `(` o `{` literales hay que escaparla antes. Un directorio sin permiso de lectura se omite sin aviso.
+- **Errores:** un archivo que no se puede leer o parsear se omite con un aviso que lleva su ruta y el error, y no detiene el índice. La construcción solo falla si la raíz no existe, si se cancela con `signal` o si `settingsOf` lanza.
+- **Sin `tsconfig`:** el índice se construye igual, porque cada `FileIndex` sale solo de la sintaxis.
+
 **Caché:** resultados por archivo indexados por hash de contenido + hash de configuración de reglas, en `.atium/cache/`. Las reglas cross-file se recalculan solo para archivos afectados por un cambio en el índice.
 
 ### 11.5 Fingerprint de un hallazgo de lint
