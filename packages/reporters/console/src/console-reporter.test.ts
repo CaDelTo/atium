@@ -180,14 +180,14 @@ describe("createConsoleReporter", () => {
       [
         "URL of the finding",
         aReport().withFinding(finding.with({ docsUrl: url })),
-        "\n\nDocs: https://example.com/a\\u001b\\u000ab\n\n",
+        "\n\nDocs: https://example.com/a\\u001bb\n\n",
       ],
       [
         "URL of the rule",
         aReport()
           .withFinding(finding)
           .withRule({ ...hardWait, docsUrl: url }),
-        "\n\nDocs: https://example.com/a\\u001b\\u000ab\n\n",
+        "\n\nDocs: https://example.com/a\\u001bb\n\n",
       ],
       [
         "name of a skipped analyzer",
