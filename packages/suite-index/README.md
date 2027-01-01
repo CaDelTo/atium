@@ -80,7 +80,7 @@ gives the same index for the same source and options.
 | ------------ | ---------- | ---------------------------------------------------------------------------------------- |
 | `root`       | (required) | Directory that holds the suite.                                                          |
 | `include`    | (required) | Paths or globs relative to `root`; a directory covers its contents.                      |
-| `exclude`    | (required) | Paths or globs to leave out. `node_modules` and `.git` always are.                       |
+| `exclude`    | (required) | Paths or globs to leave out. `node_modules` and the `.git` of `root` always are.                       |
 | `settingsOf` | (required) | Gives the settings below for a file, also as a promise; `undefined` leaves the file out. |
 | `logger`     | (required) | Receives the warnings.                                                                   |
 | `signal`     | none       | Cancels the build between files.                                                         |

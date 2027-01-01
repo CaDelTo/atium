@@ -114,5 +114,7 @@ export async function indexFiles(options: IndexFilesOptions): Promise<readonly S
     }
     indexed.push({ path: file, index: extractFileIndex(program, source, settings) });
   }
+  // An abort while the files were searched leaves a short list, which is not the suite.
+  signal?.throwIfAborted();
   return indexed;
 }

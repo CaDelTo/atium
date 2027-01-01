@@ -119,6 +119,34 @@ describe("indexFiles at the edges", () => {
     await expect(result).rejects.toBe(reason);
   });
 
+  // The search stops early on an abort and gives no files, which must not pass for an empty suite.
+  it("rejects when the signal aborts before any file is found", async () => {
+    const reason = new Error("cancelled");
+
+    const result = index([], AbortSignal.abort(reason));
+
+    await expect(result).rejects.toBe(reason);
+  });
+
+  it("rejects when the signal aborts during the last file", async () => {
+    await writeFiles(root, { "a.spec.ts": specWith("pays") });
+    const controller = new AbortController();
+    const reason = new Error("cancelled");
+
+    const result = indexFiles({
+      root,
+      files: [path.join(root, "a.spec.ts")],
+      settingsOf: () => {
+        controller.abort(reason);
+        return settingsOf();
+      },
+      logger,
+      signal: controller.signal,
+    });
+
+    await expect(result).rejects.toBe(reason);
+  });
+
   it("gives an empty index without warnings for no files", async () => {
     const indexed = await index([]);
 
