@@ -19,3 +19,28 @@ export const FILE_WRITE_CALLS = Object.freeze([
  * Source: 03-linter.md §11.4 (decided in #69; v1-34 extends the list).
  */
 export const FILE_READ_CALLS = Object.freeze(["readFile", "readFileSync"] as const);
+
+/**
+ * Extensions of the files the suite index covers: every extension TypeScript
+ * parses as code, because Atium supports TypeScript and JavaScript projects.
+ *
+ * Source: 03-linter.md §11.4 and 01-requirements.md §8 (#70).
+ */
+export const INDEXED_EXTENSIONS = Object.freeze([
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+] as const);
+
+/**
+ * Globs the suite index always excludes: the default `ignores` of ESLint 9,
+ * so the index covers the same files as the rules that run in ESLint.
+ *
+ * Source: 03-linter.md §11.4 and §11.10 (#70).
+ */
+export const IGNORED_PATHS = Object.freeze(["**/node_modules/**", ".git/**"] as const);
