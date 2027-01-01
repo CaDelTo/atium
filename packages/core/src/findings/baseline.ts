@@ -1,10 +1,18 @@
 import { z } from "zod";
+import { AtiumError } from "../errors.js";
 import type { ReportFinding } from "../model/report.js";
+import { quoteForMessage } from "../quote.js";
+import { SchemaVersionProbe } from "../storage/run-file-format.js";
+import { describeIssues } from "../zod-issues.js";
+import { compareMissingLast, compareStrings } from "./compare.js";
 import { FindingFingerprintSchema } from "./finding.js";
-import type { Finding } from "./finding.js";
+import type { Finding, FindingFingerprint } from "./finding.js";
 
 /** Version of the baseline file written today (13-score-baseline-reports.md §21.3). */
 export const BASELINE_SCHEMA_VERSION = 1;
+
+const DAMAGED_FILE_HINT =
+  "The file is damaged or has an unresolved merge conflict. Restore it from Git.";
 
 /** Text that must say something. */
 const NonEmptyTextSchema = z.string().min(1);
@@ -71,7 +79,17 @@ export function compareWithBaseline(
   findings: readonly Finding[],
   baseline: Baseline,
 ): BaselineComparison {
-  return notImplemented(findings, baseline);
+  const known = fingerprintsOf(baseline.findings);
+  const current = fingerprintsOf(findings);
+  return {
+    new: findings
+      .filter((finding) => !known.has(finding.fingerprint))
+      .map((finding) => ({ ...finding, baselineState: "new" })),
+    unchanged: findings
+      .filter((finding) => known.has(finding.fingerprint))
+      .map((finding) => ({ ...finding, baselineState: "unchanged" })),
+    absent: baseline.findings.filter((entry) => !current.has(entry.fingerprint)),
+  };
 }
 
 /**
@@ -90,7 +108,19 @@ export function compareWithBaseline(
  * fingerprint, the first in that order stays. It never throws.
  */
 export function updateBaseline(baseline: Baseline, findings: readonly Finding[]): Baseline {
-  return notImplemented(baseline, findings);
+  const known = fingerprintsOf(baseline.findings);
+  const current = fingerprintsOf(findings);
+  const entries = [
+    ...baseline.findings.filter((entry) => current.has(entry.fingerprint)),
+    ...findings.filter((finding) => !known.has(finding.fingerprint)).map(toEntry),
+  ];
+  const byFingerprint = new Map<FindingFingerprint, BaselineEntry>();
+  for (const entry of entries.toSorted(compareEntries)) {
+    if (!byFingerprint.has(entry.fingerprint)) {
+      byFingerprint.set(entry.fingerprint, entry);
+    }
+  }
+  return { schemaVersion: BASELINE_SCHEMA_VERSION, findings: [...byFingerprint.values()] };
 }
 
 /**
@@ -102,7 +132,14 @@ export function updateBaseline(baseline: Baseline, findings: readonly Finding[])
  * @returns The text to write.
  */
 export function serializeBaseline(baseline: Baseline): string {
-  return notImplemented(baseline);
+  // Rebuilt field by field, so the keys always come in this order.
+  const content = {
+    schemaVersion: baseline.schemaVersion,
+    findings: baseline.findings
+      .toSorted(compareEntries)
+      .map(({ fingerprint, ruleId, file }) => ({ fingerprint, ruleId, file })),
+  };
+  return `${JSON.stringify(content, null, 2)}\n`;
 }
 
 /**
@@ -116,10 +153,61 @@ export function serializeBaseline(baseline: Baseline): string {
  * {@link BaselineSchema}.
  */
 export function parseBaseline(text: string, source: string): Baseline {
-  return notImplemented(text, source);
+  const value = parseJson(text, source);
+  const probe = SchemaVersionProbe.safeParse(value);
+  if (!probe.success || probe.data.schemaVersion !== BASELINE_SCHEMA_VERSION) {
+    const found = probe.success
+      ? `schemaVersion ${String(probe.data.schemaVersion)}`
+      : "no valid schemaVersion";
+    throw new AtiumError(
+      "CONFIG_INVALID",
+      `Baseline file ${quoteForMessage(source)} has ${found}; this version of Atium reads ${String(BASELINE_SCHEMA_VERSION)}.`,
+      { hint: "Update Atium or, if the file is damaged, restore it from Git." },
+    );
+  }
+  const parsed = BaselineSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new AtiumError(
+      "CONFIG_INVALID",
+      `Baseline file ${quoteForMessage(source)} does not match the baseline schema (${describeIssues(parsed.error.issues)}).`,
+      { hint: DAMAGED_FILE_HINT },
+    );
+  }
+  return parsed.data;
 }
 
-/** Stub of the red phase; the implementation removes it. */
-function notImplemented(...args: readonly unknown[]): never {
-  throw new Error(`not implemented (${String(args.length)} arguments)`);
+function parseJson(text: string, source: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    // Only the error name, and not the error as `cause`: the parser's message
+    // quotes part of the file, which is not redacted (as in run-file-reader.ts).
+    const reason = error instanceof Error ? error.name : typeof error;
+    throw new AtiumError(
+      "CONFIG_INVALID",
+      `Baseline file ${quoteForMessage(source)} is not valid JSON (${reason}).`,
+      { hint: DAMAGED_FILE_HINT },
+    );
+  }
+}
+
+function fingerprintsOf(
+  items: readonly { readonly fingerprint: FindingFingerprint }[],
+): ReadonlySet<FindingFingerprint> {
+  return new Set(items.map((item) => item.fingerprint));
+}
+
+function toEntry({ fingerprint, ruleId, location }: Finding): BaselineEntry {
+  return location === undefined
+    ? { fingerprint, ruleId }
+    : { fingerprint, ruleId, file: location.file };
+}
+
+/** The order of `compareFindings`, without the position. */
+function compareEntries(a: BaselineEntry, b: BaselineEntry): number {
+  return (
+    compareMissingLast(a.file, b.file, compareStrings) ||
+    compareStrings(a.ruleId, b.ruleId) ||
+    compareStrings(a.fingerprint, b.fingerprint)
+  );
 }

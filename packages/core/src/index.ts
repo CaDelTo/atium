@@ -28,6 +28,16 @@ export { AtiumError, ERROR_CODES, isAtiumError } from "./errors.js";
 export type { ErrorCode } from "./errors.js";
 export { failOpen } from "./fail-open.js";
 export type { FailOpenOptions } from "./fail-open.js";
+export {
+  BASELINE_SCHEMA_VERSION,
+  BaselineSchema,
+  compareWithBaseline,
+  EMPTY_BASELINE,
+  parseBaseline,
+  serializeBaseline,
+  updateBaseline,
+} from "./findings/baseline.js";
+export type { Baseline, BaselineComparison, BaselineEntry } from "./findings/baseline.js";
 export { compareFindings } from "./findings/compare.js";
 export { ruleDocsUrl } from "./findings/docs-url.js";
 export {
