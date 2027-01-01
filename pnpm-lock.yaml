@@ -472,6 +472,9 @@ importers:
 
   packages/suite-index:
     dependencies:
+      '@atium/core':
+        specifier: workspace:*
+        version: link:../core
       '@atium/eslint-plugin':
         specifier: workspace:*
         version: link:../eslint-plugin
@@ -481,6 +484,12 @@ importers:
       '@typescript-eslint/types':
         specifier: 8.70.1
         version: 8.70.1
+      '@typescript-eslint/typescript-estree':
+        specifier: 8.70.1
+        version: 8.70.1(supports-color@7.2.0)(typescript@6.0.3)
+      tinyglobby:
+        specifier: 0.2.17
+        version: 0.2.17
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -491,12 +500,12 @@ importers:
       '@types/node':
         specifier: 22.20.4
         version: 22.20.4
-      '@typescript-eslint/typescript-estree':
-        specifier: 8.70.1
-        version: 8.70.1(supports-color@7.2.0)(typescript@6.0.3)
       '@vitest/coverage-v8':
         specifier: 5.0.3
         version: 5.0.3(vitest@5.0.3)
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
       publint:
         specifier: 0.3.24
         version: 0.3.24
