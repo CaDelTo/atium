@@ -1,24 +1,17 @@
 import { AST_NODE_TYPES } from "@typescript-eslint/types";
 import type { TSESTree } from "@typescript-eslint/types";
-import { ASTUtils, TSESLint } from "@typescript-eslint/utils";
+import { ASTUtils } from "@typescript-eslint/utils";
 import { createRule } from "../create-rule.js";
 import type { AtiumCatalogDocs } from "../create-rule.js";
-import {
-  DESCRIBE_DECLARATIONS,
-  EXPECT_CALLS,
-  FRAMEWORK_MODULES,
-  HOOK_DECLARATIONS,
-  REQUIRE_ASSERTION_DEFAULTS,
-  STEP_DECLARATIONS,
-  TEST_DECLARATIONS,
-} from "../defaults.js";
+import { REQUIRE_ASSERTION_DEFAULTS } from "../defaults.js";
 import { readSettings } from "../settings.js";
 import { actionOf } from "../syntax/actions.js";
 import { assertionOf, createNameMatcher } from "../syntax/assertions.js";
 import type { FunctionNode } from "../syntax/ast.js";
-import { isFunctionNode, memberPath, unwrap } from "../syntax/ast.js";
+import { isFunctionNode } from "../syntax/ast.js";
 import { testContextOf } from "../syntax/context.js";
-import { importsModule } from "../syntax/framework.js";
+import type { DefinitionsOf } from "../syntax/helpers.js";
+import { helperTargetOf } from "../syntax/helpers.js";
 import { classifyBlock } from "../syntax/structure.js";
 
 /** Code of the rule that reports a test without enough assertions (03-linter.md §11.3, E2E006). */
@@ -30,20 +23,6 @@ export interface RequireAssertionOptions {
   readonly minAssertions: number;
 }
 
-/** Imports of the frameworks themselves, which are not helpers (03-linter.md §11.3.1, E2E006). */
-const FRAMEWORK_SPECIFIERS = Object.values(FRAMEWORK_MODULES).flat();
-
-/** Roots that are never helpers, even when imported from a fixtures file: `test`, `it`, `expect`… */
-const NON_HELPER_ROOTS = new Set(
-  [
-    ...TEST_DECLARATIONS,
-    ...DESCRIBE_DECLARATIONS,
-    ...HOOK_DECLARATIONS,
-    ...STEP_DECLARATIONS,
-    ...EXPECT_CALLS,
-  ].map((name) => name.split(".")[0]),
-);
-
 /** What the rule counts in one test. */
 interface TestCounts {
   readonly callback: FunctionNode;
@@ -53,112 +32,9 @@ interface TestCounts {
   readonly calls: TSESTree.CallExpression[];
 }
 
-/** Where a call goes, for E2E006: a helper of the same file, an imported helper or neither. */
-type CallTarget =
-  | { readonly kind: "local"; readonly fn: TSESTree.Node }
-  | { readonly kind: "imported" }
-  | undefined;
-
-type ScopeOf = (node: TSESTree.Node) => TSESLint.Scope.Scope;
-
 /** A function of any form, helpers declared with `function f` included. */
 function isAnyFunction(node: TSESTree.Node): boolean {
   return isFunctionNode(node) || node.type === AST_NODE_TYPES.FunctionDeclaration;
-}
-
-/** The node a chain of calls and properties starts with: `login` in `login.page().open()`. */
-function chainStart(node: TSESTree.Node): TSESTree.Node {
-  let current = unwrap(node);
-  while (
-    current.type === AST_NODE_TYPES.MemberExpression ||
-    current.type === AST_NODE_TYPES.CallExpression
-  ) {
-    current = unwrap(
-      current.type === AST_NODE_TYPES.MemberExpression ? current.object : current.callee,
-    );
-  }
-  return current;
-}
-
-/** The only definition of the variable an identifier refers to, if any. */
-function definitionOf(
-  identifier: TSESTree.Identifier,
-  scopeOf: ScopeOf,
-): TSESLint.Scope.Definition | undefined {
-  const variable = ASTUtils.findVariable(scopeOf(identifier), identifier);
-  // Overload signatures have no body: the implementation is the definition.
-  const defs = variable?.defs.filter((def) => def.node.type !== AST_NODE_TYPES.TSDeclareFunction);
-  return defs?.length === 1 ? defs[0] : undefined;
-}
-
-/** Whether a definition is an `import` of a module other than the frameworks. */
-function isImportDefinition(def: TSESLint.Scope.Definition): boolean {
-  return (
-    def.type === TSESLint.Scope.DefinitionType.ImportBinding &&
-    def.parent.type === AST_NODE_TYPES.ImportDeclaration &&
-    !importsModule(def.parent.source.value, FRAMEWORK_SPECIFIERS)
-  );
-}
-
-/** The function of `function f` or the unwrapped `init` of `const f = …`; only the `init` counts. */
-function initOf(def: TSESLint.Scope.Definition): TSESTree.Node | undefined {
-  if (def.type === TSESLint.Scope.DefinitionType.FunctionName) {
-    return def.node;
-  }
-  if (
-    def.type !== TSESLint.Scope.DefinitionType.Variable ||
-    def.node.id.type !== AST_NODE_TYPES.Identifier ||
-    def.node.init === null
-  ) {
-    return undefined;
-  }
-  return unwrap(def.node.init);
-}
-
-/** Whether the class of a `new` is an imported name, or starts with one (`new pages.LoginPage()`). */
-function isImportedName(callee: TSESTree.Node, scopeOf: ScopeOf): boolean {
-  const start = chainStart(callee);
-  if (start.type !== AST_NODE_TYPES.Identifier || memberPath(callee) === undefined) {
-    return false;
-  }
-  const def = definitionOf(start, scopeOf);
-  return def !== undefined && isImportDefinition(def);
-}
-
-/** What an identifier is bound to: an import, the value of its definition, or nothing known. */
-function bindingOf(
-  identifier: TSESTree.Identifier,
-  scopeOf: ScopeOf,
-): TSESTree.Node | "imported" | undefined {
-  if (NON_HELPER_ROOTS.has(identifier.name)) {
-    return undefined;
-  }
-  const def = definitionOf(identifier, scopeOf);
-  if (def === undefined) {
-    return undefined;
-  }
-  return isImportDefinition(def) ? "imported" : initOf(def);
-}
-
-/**
- * Classifies a call by the start of its chain (03-linter.md §11.3.1, E2E006):
- * a same-file helper is a plain call to a named function; an imported helper
- * starts with a name imported from a module other than the frameworks, with
- * a variable whose `init` is `new X(...)` of such a name, or with that `new`.
- */
-function targetOf(call: TSESTree.CallExpression, scopeOf: ScopeOf): CallTarget {
-  const start = chainStart(call.callee);
-  const value = start.type === AST_NODE_TYPES.Identifier ? bindingOf(start, scopeOf) : start;
-  if (value === "imported") {
-    return { kind: "imported" };
-  }
-  if (value?.type === AST_NODE_TYPES.NewExpression) {
-    return isImportedName(value.callee, scopeOf) ? { kind: "imported" } : undefined;
-  }
-  // A plain call `f()` to a named function; an IIFE is already the test's own code.
-  const isLocal =
-    value !== undefined && value !== start && isAnyFunction(value) && unwrap(call.callee) === start;
-  return isLocal ? { kind: "local", fn: value } : undefined;
 }
 
 /** Marks every function that contains an assertion, up to the first one already marked. */
@@ -182,11 +58,11 @@ function markAsserting(assertion: TSESTree.Node, asserting: Set<TSESTree.Node>):
 function assertionsOf(
   counts: TestCounts,
   asserting: ReadonlySet<TSESTree.Node>,
-  scopeOf: ScopeOf,
+  definitionsOf: DefinitionsOf,
 ): number | undefined {
   let assertions = counts.assertions;
   for (const call of counts.calls) {
-    const target = targetOf(call, scopeOf);
+    const target = helperTargetOf(call, definitionsOf);
     if (target?.kind === "imported") {
       return undefined;
     }
@@ -247,7 +123,8 @@ export const requireAssertion = createRule<
   defaultOptions: [REQUIRE_ASSERTION_DEFAULTS],
   create(context, [{ minAssertions }]) {
     const isAssertFunction = createNameMatcher(readSettings(context.settings).assertFunctionNames);
-    const scopeOf: ScopeOf = (node) => context.sourceCode.getScope(node);
+    const definitionsOf: DefinitionsOf = (identifier) =>
+      ASTUtils.findVariable(context.sourceCode.getScope(identifier), identifier)?.defs ?? [];
     const tests = new Map<TSESTree.CallExpression, TestCounts>();
     // Functions whose body contains an assertion, at any depth: helpers one level deep.
     const asserting = new Set<TSESTree.Node>();
@@ -281,7 +158,7 @@ export const requireAssertion = createRule<
       "Program:exit"() {
         for (const counts of tests.values()) {
           const assertions =
-            counts.actions === 0 ? undefined : assertionsOf(counts, asserting, scopeOf);
+            counts.actions === 0 ? undefined : assertionsOf(counts, asserting, definitionsOf);
           if (assertions === undefined || assertions >= minAssertions) {
             continue;
           }

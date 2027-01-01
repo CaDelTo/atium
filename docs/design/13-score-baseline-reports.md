@@ -54,6 +54,34 @@ Lo importante es la **tendencia y el delta por PR**, no el número absoluto.
 - El gate evalúa solo Findings **nuevos**.
 - Los Findings del baseline que desaparecen se eliminan del archivo en la siguiente actualización, para que no vuelvan a entrar sin aviso.
 
+#### Formato de `.atium/baseline.json`
+
+Su esquema Zod es `BaselineSchema` (`packages/core/src/findings/baseline.ts`). Es un esquema persistido, público y versionado (07-public-api.md). Decidido en #68.
+
+```json
+{
+  "schemaVersion": 1,
+  "findings": [
+    {
+      "fingerprint": "0123456789abcdef",
+      "ruleId": "E2E001",
+      "file": "tests/cart.spec.ts"
+    }
+  ]
+}
+```
+
+- **Entradas:** `fingerprint`, `ruleId` y `file` (`Finding.location.file`), que se omite si el Finding no tiene `location`. Los dos últimos solo sirven para que el diff en Git sea legible. Sin fechas, líneas ni mensajes: el archivo no cambia si no cambian los Findings. Se rechazan los campos desconocidos.
+- **Orden:** por `file` (sin `file`, al final), `ruleId` y `fingerprint`, por unidades de código UTF-16, como `compareFindings` sin la posición. El texto es JSON con sangría de 2 y un salto de línea final (`serializeBaseline`).
+- **Alcance:** todos los Findings que recibe, de cualquier analizador. En V1 solo hay de lint.
+- **Comparación** (`compareWithBaseline`): solo por `fingerprint`. Da los Findings con su `baselineState` (§21.5), `new` o `unchanged`, y las entradas desaparecidas, `absent`.
+- **Actualización** (`updateBaseline`): conserva las entradas que siguen teniendo un Finding, añade una por cada Finding nuevo y elimina las desaparecidas. Queda una entrada por fingerprint; si varias lo comparten (por ejemplo, tras un merge en Git), gana la primera en el orden anterior.
+- **Análisis completo:** `updateBaseline` exige todos los Findings de un análisis completo. Si falta un analizador o un archivo, sus entradas se borrarían como si estuvieran corregidas y volverían como nuevas. Por eso `atium baseline` no acepta rutas y, si el análisis quedó incompleto, no escribe y avisa.
+- **Lectura** (`parseBaseline`): JSON inválido, un `schemaVersion` desconocido o un contenido que no cumple el esquema dan `CONFIG_INVALID` con `hint`. El CLI no lee un archivo de más de 16 MiB: da el mismo error. Las entradas se validan una a una y el error describe solo la primera inválida: el archivo puede venir de un PR de terceros.
+- **Comando:** `atium baseline` sale con 0 aunque haya Findings. No reemplaza un baseline inválido sin `--force`.
+- **Confianza:** un PR puede editar el archivo, y añadir una entrada hace que su Finding deje de contar como nuevo. `ruleId` y `file` no se comprueban contra el `fingerprint`. Por eso sus cambios se revisan como los del código.
+- **Git:** el archivo tiene que estar versionado. Si el proyecto ignora `.atium/`, donde también hay runs y caché, necesita una excepción: `.atium/*` y `!.atium/baseline.json`.
+
 ### 21.4 Ownership
 
 Con `CODEOWNERS`, cada Finding se asigna al equipo dueño del archivo del test.

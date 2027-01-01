@@ -11,9 +11,9 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 ### 2027-01-01 — #65 v1-25-reporter-console
 
 - **Hecho:**
-  - Dos PRs apilados, sin mergear. Plan aprobado por `plan-reviewer` (opus, ronda 3), por delegación de la persona; está comentado en #65 con la etiqueta `plan:approved`.
-  - PR #166 (`refactor/65-terminal-text`, base `main`, listo para revisión): `terminalText` pasa a `@atium/core/terminal`, el CLI lo reexporta e incluye en su bundle, y hay una regla nueva, `core-terminal-has-no-imports`.
-  - PR #170 (`feat/65-reporter-console`, base `refactor/65-terminal-text`, `Closes #65`): paquete `@atium/reporter-console`. `fbf6355` especifica (rojo: 39 de 40 tests), `149c892` revisa AC-2, `d573614` implementa y `7511916` corrige el hallazgo de la revisión.
+  - Dos PRs. Plan aprobado por `plan-reviewer` (opus, ronda 3), por delegación de la persona; está comentado en #65 con la etiqueta `plan:approved`.
+  - PR #166 (`refactor/65-terminal-text`), mergeado (`7a676a9`): `terminalText` pasa a `@atium/core/terminal`, el CLI lo reexporta e incluye en su bundle, y hay una regla nueva, `core-terminal-has-no-imports`.
+  - PR #170 (`feat/65-reporter-console`, base `main`, `Closes #65`), sin mergear: paquete `@atium/reporter-console`. `fbf6355` especifica (rojo: 39 de 40 tests), `149c892` revisa AC-2, `d573614` implementa y `7511916` corrige el hallazgo de la revisión.
   - Puertas del PR #170: `/verify` PASS sobre `7511916`; `code-reviewer` y `design-auditor` conformes en la segunda ronda, `security-reviewer` sin bloqueantes ni importantes, `delivery-auditor` RECHAZADO en la ronda 1 (cabecera `Suggestion:` vacía) y APROBADO en la 2.
 - **En curso:** la CI del PR #170. Pasa a listo cuando los checks `verify (…)` estén en verde.
 - **Decisiones:**
@@ -27,7 +27,28 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - **Fragmento junto a un secreto:** si otra regla señala la misma línea que un E2E012, su fragmento se muestra, y un secreto que no coincida con ningún patrón de redacción quedaría visible. Cumple §11.2; cambiarlo es una decisión de diseño.
   - **`message` y `suggestion` se escapan, pero no se redactan:** §28.1 no dice quién debe hacerlo. Conviene decidirlo en #37.
   - **`test-guard`:** bloqueó a `spec-tester` una compactación prescindible de un test nuevo; se renunció a ella.
-- **Siguiente paso:** una persona mergea #166. Después, `gh pr edit 170 --base main`, incorporar `origin/main` a `feat/65-reporter-console`, `/verify` y mergear #170.
+- **Siguiente paso:** una persona revisa y mergea #170. Con él, `atium lint` (#37) ya puede usar el reporter de consola.
+
+### 2027-01-01 — #68 v1-28-baseline-core
+
+- **Hecho:**
+  - Rama `feat/68-baseline-core` desde `origin/main` (`e8bfcc4`), con merges hasta `f001429`. PR #168 con `Closes #68`, sin mergear.
+  - `582052b` `test(core)`: stubs y 22 tests de especificación, todos en rojo por el stub.
+  - `6dcb166` `feat(core)`: `packages/core/src/findings/baseline.ts` con `BaselineSchema`, `compareWithBaseline`, `updateBaseline`, `serializeBaseline` y `parseBaseline`, exportados desde `@atium/core`.
+  - `aaa3671` y `f693dde` `docs(core)`: formato en §21.3 de 13-score-baseline-reports.md, 07-public-api.md, README de core y tareas v1-28, v1-38 y v1-39.
+  - `1c94b63` `test(core)`: casos borde, de `test-writer`.
+  - `b7b8ac6` `fix(core)`: un archivo hostil de 16 MiB agotaba la memoria, porque Zod acumula los errores de todas las entradas. Ahora se validan una a una.
+  - Puertas: `/verify` PASS; `quality-scan` OK; `design-auditor` CONFORME; `security-reviewer`, dos importantes, corregidos; `code-reviewer` APROBADO; `delivery-auditor` RECHAZADO en la ronda 1 (solo porque `main` había avanzado) y APROBADO en la 2.
+- **En curso:** la CI del PR #168.
+- **Decisiones** (de la persona, en §21.3, en el comentario "Plan aprobado" de #68 y en los archivos de v1-38 y v1-39):
+  - El baseline congela todos los Findings que recibe; cada entrada guarda `fingerprint`, `ruleId` y `file` opcional.
+  - `updateBaseline` exige un análisis completo. `atium baseline` no acepta rutas y no escribe si el análisis quedó incompleto.
+  - v1-38: un `baseline.json` de más de 16 MiB no se lee y da `CONFIG_INVALID`.
+  - v1-39: `atium baseline` sale con 0 aunque haya Findings, y `--force` reemplaza un baseline inválido.
+- **Problemas** (ninguno bloquea #68):
+  - Sin decidir, anotado en v1-39: el código de salida de `atium baseline` cuando no escribe porque el análisis quedó incompleto.
+  - Sin escribir en otro sitio: un `baseline.json` con BOM UTF-8 se rechaza como JSON inválido; desactivar una regla o reducir `lint.include` cuenta como análisis completo y borra esas entradas; un analizador omitido por `missing-capabilities` impediría actualizar el baseline cuando haya analizadores con historial.
+- **Siguiente paso:** con la CI de #168 en verde, `gh pr ready 168`.
 
 ### 2027-01-01 — #66 v1-26-reporter-json
 
@@ -239,41 +260,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - D2: fuera de un test, el `titlePath` son los títulos de los describes que contienen el nodo; `[]` a nivel de módulo.
 - **Problemas:** el `FileIndex` de #69 (§11.4) da `titlePath: null` para un locator fuera de un test. Con D2, los títulos de los describes los tiene que calcular v1-37 o añadirlos la segunda entrega de #69. No está escrito en esas tareas.
 - **Siguiente paso:** revisar y mergear #152; al hacer v1-37 o la entrega 2 de #69, resolver de dónde salen los describes de D2.
-
-### 2026-11-13 — #64 v1-24-report-model
-
-- **Hecho:**
-  - **Contexto:** la ejecutó un `task-runner` de `/task` en su worktree, en paralelo con #69 y #57.
-  - **Rama y PR:**
-    - Rama `feat/64-report-model`, creada desde `origin/main`.
-    - PR #150 en borrador, con `Closes #64` y sin mergear.
-    - Plan aprobado por la persona, comentado en #64 bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-    - Excepción de tamaño aprobada por la persona en #64 (unas 1580 líneas, la mayoría tests).
-  - **Commits:**
-    - `760854c` `docs(core)`: ADR-0027, la subsección "Modelo del reporte" de §21.5 (13-score-baseline-reports.md) y `Reporter` en §22.4.
-    - `ed5333f` `test(core): specify the report model`: el esquema `model/report.ts`, stubs y 85 tests en rojo.
-    - `289cf5f` `feat(core)`:
-      - `createReport` (`report/create-report.ts`) y la interfaz `Reporter` (`report/reporter.ts`);
-      - `reportJsonSchema` y `schemas/report.v1.json`;
-      - los builders `aFinding` y `aReport`;
-      - `SKIP_REASON_KINDS` en `pipeline/analyzer.ts`;
-      - `compareStrings` exportada dentro de core.
-    - `2ec79d5` y `3af52a9` `test(core)`: casos borde de test-writer (`create-report.edge.test.ts`).
-    - `8622fd1` `fix(core)`: sugerencias de code-reviewer.
-  - **Puertas:**
-    - `plan-reviewer` (opus): REQUIERE PERSONA (D1-D6 y el ADR), resuelto por la persona.
-    - Rojo verificado.
-    - `/verify`: PASS en la ejecución completa final.
-    - `/review`: 0 bloqueantes. `delivery-auditor` dio RECHAZADO solo por tamaño y APROBADO tras la excepción. `code-reviewer` aprobó las dos pasadas.
-- **En curso:** PR #150 en borrador. Falta `gh pr ready 150` cuando la CI esté en verde.
-- **Decisiones:** las tomó la persona y están en ADR-0027 y en §21.5:
-  - Findings planos con `baselineState: "new" | "unchanged"`.
-  - Sin fecha.
-  - `render` asíncrono.
-  - Omitidos sin el texto del error.
-  - `RuleDescriptor.name` legible y obligatorio, y `shortDescription` con el título de §11.2.
-  - Las tomó el agente y están en §21.5: los omitidos se ordenan por `reason` como texto; `missing` no puede estar vacío; un `id` de regla repetido lanza `Error`, porque es un bug del llamador.
-- **Problemas:**
-  - Con la máquina cargada (load average de 12 por los runners en paralelo), los tests de tiempo de `@atium/eslint-plugin` (presupuesto de 2000 ms en `selectors*.test.ts`) fallaron en un `pnpm verify` completo. En aislado y en la ejecución final pasan.
-  - Sugerencias menores sin aplicar: la redacción de la `description` de `report.v1.json` ("…which this schema does not check"); `{ total, new }` repetido en `byRule`; solapes de los edge tests con la especificación.
-- **Siguiente paso:** con la CI de #150 en verde, `gh pr ready 150`. Después, una persona revisa y mergea. Desbloquea v1-25, v1-26 y v1-27 (#65, #66, #67).

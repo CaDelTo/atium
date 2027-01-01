@@ -224,6 +224,25 @@ const finding = FindingSchema.parse({
 const ordered = findings.toSorted(compareFindings);
 ```
 
+The baseline (`.atium/baseline.json`) holds the findings a project accepted.
+These functions do no I/O: the caller reads and writes the file.
+`updateBaseline` needs every finding of a complete analysis, because it removes
+the entries without one:
+
+```ts
+import {
+  compareWithBaseline,
+  EMPTY_BASELINE,
+  parseBaseline,
+  serializeBaseline,
+  updateBaseline,
+} from "@atium/core";
+
+const baseline = text === undefined ? EMPTY_BASELINE : parseBaseline(text, ".atium/baseline.json");
+const { new: added, unchanged, absent } = compareWithBaseline(findings, baseline);
+const nextText = serializeBaseline(updateBaseline(baseline, findings));
+```
+
 Secrets are redacted before anything is persisted or logged. `createRedactor`
 takes the `redact` section of the config (validated with `RedactConfigSchema`,
 which fills in the defaults) and replaces each secret with `[REDACTED]`. The
