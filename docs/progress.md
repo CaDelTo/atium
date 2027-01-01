@@ -8,6 +8,24 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #172 tests lentos que fallan en runners de CI cargados
+
+- **Hecho:**
+  - Rama `test/172-slow-test-timeouts` desde `origin/main` (`9f55b8f`). PR #174 con `Closes #172`, sin mergear.
+  - `fe67464` `test(eslint-plugin)` y `54a348f` `test(cli)`: `HEAVY_TEST_TIMEOUT_MS` como tercer argumento de once `it`: 2 en `entropy.edge.test.ts`, 1 en `selectors.edge.test.ts` y 8 en `run-doctor.test.ts`. El resto del diff es formato de Prettier.
+  - Plan aprobado por `plan-reviewer` (opus, ronda 1), por delegación de la persona; está comentado en #172 con la etiqueta `plan:approved`.
+  - Puertas: `/verify` PASS sobre `54a348f`; `code-reviewer` y `security-reviewer` sin hallazgos; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** la CI del PR #174. Pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (en "## Plan aprobado" de #172):
+  - La persona amplió los seis tests del issue a once, por tener el mismo coste. Los cuatro añadidos de `run-doctor` no habían fallado en los runs revisados y, en local, ninguno de los ocho llega a los 0,8 s de 04-testing.md.
+  - Sin tests nuevos, por indicación de la persona.
+- **Problemas:**
+  - **Causa en `entropy.edge`:** construir `fc.string({ unit: "binary" })` por primera vez en un proceso cuesta unos 0,3 s, y 5,3 s en una medida con la máquina cargada. Lo paga el primer test que la construye, y el orden es aleatorio. Un test nuevo que la construya dentro del `it` puede fallar igual; `entropy.test.ts` la construye a nivel de módulo, fuera del límite del test.
+  - **Presupuesto de rendimiento:** `stays fast on 1 MiB of many quoted attributes` (`selectors.edge.test.ts`) falló una vez en CI, con 2197 ms frente a 2000 ms. Quedó fuera de alcance y necesita su propia decisión. Sin issue.
+  - **`bench-compare.mjs`** sigue fallando con cualquier cambio en `packages/cli` (ver la entrada de #65). Aquí no se comparó; el cambio no toca producción.
+  - **Hook de formato:** Prettier no se ejecutó al editar en `.claude/worktrees/task-172`, creado a mano. No se investigó por qué.
+- **Siguiente paso:** una persona revisa y mergea #174. Cierra el problema "Timeouts de CI en tests ajenos" de la entrada de #65.
+
 ### 2027-01-01 — #65 v1-25-reporter-console
 
 - **Hecho:**
@@ -236,33 +254,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   1. La persona decide qué hacer con `audit`: un `overrides` de `cross-spawn` en un PR aparte, y si ajusta `deliver.md`.
   2. Después revisa y mergea #152 y #153.
   3. Luego, `/task` sin argumentos para la siguiente tarea de V1 (v1-30 usa el índice de #69).
-
-### 2026-12-11 — #69 v1-29-suite-index-file (PR 2 de 2)
-
-- **Hecho:**
-  - **Contexto:** la ejecutó un `task-runner` de `/task` en el worktree `agent-a21444ec566e2f6df`, sin tareas en paralelo.
-  - **Rama y PR:**
-    - Rama `feat/69-suite-index-declarations`, desde `origin/main` (`b9e2e7d`).
-    - PR #153 en borrador, con `Closes #69` y sin mergear.
-    - Plan: comentarios "## Plan aprobado" y "## Plan aprobado (PR 2, addendum)" de #69.
-    - Excepción de tamaño del PR 2 aprobada por la persona en #69 (issuecomment-7610588147): unas 780 líneas sin tests ni lockfile.
-  - **Commits:**
-    - `0da2b9d` `docs`: §11.4 de 03-linter.md con describes, helpers, fixtures, imports, exports y estado de módulo y de archivos.
-    - `815e3f9` `test`: revisión de AC-1, AC-2 y AC-3 del PR 1 (A2(a)); solo añade los valores esperados de los campos nuevos.
-    - `e1a4253` `test(suite-index): specify declarations and module state`: esquema, `defaults.ts`, stubs y tests AC en rojo (23 de 48).
-    - `636e994` `feat`: `declarations.ts`, `module-state.ts` (scope-manager), `position.ts`; `@typescript-eslint/scope-manager` como dependencia directa y fila de 17-tech-stack.md.
-    - `27b29b1` `test`: casos borde de test-writer.
-    - `b7a92c8` `refactor(eslint-plugin)`: `literalText` compartido en `syntax/ast.ts`; `syntax` exporta `calleeName`, `isFunctionNode`, `isStringLiteral` y `literalText`.
-    - `9959c85` `refactor(suite-index)`: reutiliza esos helpers; sin tests no ejecuta `analyze`.
-    - `ad4662a` `docs`: §11.4 aclara que un `const` no cuenta; notas en v1-34 y v1-35 de que ampliarán `suite-index`.
-  - **Verificación:** `pnpm verify` exit 0 sobre `ad4662a`. `/review` sin bloqueantes; `delivery-auditor` APROBADO en la segunda ronda (la primera rechazó por las notas de v1-34/v1-35 y por el tamaño).
-- **En curso:** PR #153 listo para revisión: los 6 jobs `verify` pasan. El job `audit` falla por `cross-spawn` <7.1.1 (vía `eslint`; GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f). Es preexistente: el lockfile de `origin/main` da los mismos 5 avisos con `pnpm audit --audit-level high`. Hace falta un `overrides` de seguridad (06-security.md) en un cambio aparte.
-- **Decisiones:**
-  - De la persona: excepción de tamaño del PR 2 (en #69); `expect.extend({ … })` cuenta como fixture, como dice §11.4, con una nota en #75 (v1-35).
-  - En la tarea, escritas en §11.4: la redacción de que asignar una propiedad es una lectura y un `const` no cuenta.
-  - Sin escribir en el diseño (detalles de implementación, en tests): las rutas de archivo se guardan como están escritas; una ruta `""` y una clave `""` se ignoran; el rango de un helper es el de la `FunctionDeclaration` o del declarador, sin `export`; `export default` anónimo da `local: null`; `export import A = B.C` cuenta como export `A`.
-- **Problemas:**
-  - `perf-benchmarker`: sin presupuesto para `extractFileIndex`; en un spec sintético de 2000 tests pasa de 88 a 112 ms (+27 %), unos 15 ms de `analyze`. Lo revisará v1-31 o v1-38 si el lint de 1000 archivos se acerca al presupuesto.
-  - Durante la sesión, el shim `pnpm` de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid"; la persona actualizó corepack y ya funciona.
-  - `extract-file-index.declarations.test.ts` (test de especificación) tiene 470 líneas: aviso `max-lines`, no error.
-- **Siguiente paso:** que la persona revise y mergee #153 y decida el `overrides` de `cross-spawn`; después, la siguiente tarea de V1 (v1-30 usa este índice).
