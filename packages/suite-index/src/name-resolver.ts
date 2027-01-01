@@ -1,0 +1,124 @@
+import type { IndexedExport } from "./file-index.js";
+import type { ResolveModule } from "./module-resolver.js";
+import type { SuiteFile } from "./suite-index.js";
+
+/** What a name stands for: a module, or a declaration of a file by its local name. */
+export type Definition =
+  | { readonly kind: "module"; readonly file: SuiteFile }
+  | { readonly kind: "local"; readonly file: SuiteFile; readonly name: string };
+
+/** Where a name leads. */
+export interface Resolution {
+  /** `undefined` when it cannot be followed to the end. */
+  readonly definition: Definition | undefined;
+}
+
+const UNRESOLVED: Resolution = { definition: undefined };
+
+/** Follows names through the imports and re-exports of a suite. */
+export class NameResolver {
+  readonly #files: ReadonlyMap<string, SuiteFile>;
+  readonly #resolveModule: ResolveModule;
+
+  /**
+   * @param files - The indexed files by path.
+   * @param resolveModule - Finds the file of an import.
+   */
+  constructor(files: ReadonlyMap<string, SuiteFile>, resolveModule: ResolveModule) {
+    this.#files = files;
+    this.#resolveModule = resolveModule;
+  }
+
+  /**
+   * The file a module specifier goes to.
+   *
+   * @param from - The importing file.
+   * @param specifier - The module specifier, as written.
+   * @returns The file, or `undefined` when it is not in the index.
+   */
+  moduleOf(from: SuiteFile, specifier: string): SuiteFile | undefined {
+    const target = this.#resolveModule(from.path, specifier);
+    return target === undefined ? undefined : this.#files.get(target);
+  }
+
+  /**
+   * Follows a name used in a file, imported or its own.
+   *
+   * @param file - The file.
+   * @param name - The name.
+   * @param visited - Exports already asked for: re-exports may form a cycle.
+   * @returns Where it leads.
+   */
+  resolveName(file: SuiteFile, name: string, visited = new Set<string>()): Resolution {
+    for (const { source, bindings } of file.index.imports) {
+      const binding = bindings.find(({ local }) => local === name);
+      if (binding !== undefined) {
+        const imported = binding.imported === "*" ? null : binding.imported;
+        return this.#follow(this.moduleOf(file, source), imported, visited);
+      }
+    }
+    return { definition: { kind: "local", file, name } };
+  }
+
+  /**
+   * Follows a name a file exports.
+   *
+   * @param file - The file.
+   * @param name - The exported name.
+   * @param visited - Exports already asked for: re-exports may form a cycle.
+   * @returns Where it leads, or `undefined` when the file does not export it.
+   */
+  resolveExport(
+    file: SuiteFile,
+    name: string,
+    visited = new Set<string>(),
+  ): Resolution | undefined {
+    const key = JSON.stringify([file.path, name]);
+    if (visited.has(key)) {
+      return undefined;
+    }
+    visited.add(key);
+    const own = file.index.exports.find(({ exported }) => exported === name);
+    if (own !== undefined) {
+      return this.#followExport(file, own, visited);
+    }
+    for (const target of name === "default" ? [] : this.#starsOf(file)) {
+      const found = this.resolveExport(target, name, visited);
+      if (found !== undefined) {
+        return found;
+      }
+    }
+    return undefined;
+  }
+
+  /** Follows a name of a module, or the whole module with `null`. */
+  #follow(target: SuiteFile | undefined, name: string | null, visited: Set<string>): Resolution {
+    if (target === undefined) {
+      return UNRESOLVED;
+    }
+    return name === null
+      ? { definition: { kind: "module", file: target } }
+      : (this.resolveExport(target, name, visited) ?? UNRESOLVED);
+  }
+
+  /** Follows what an export names. */
+  #followExport(
+    file: SuiteFile,
+    { local, source }: IndexedExport,
+    visited: Set<string>,
+  ): Resolution {
+    if (source !== null) {
+      // `export * as ns from` has no local name.
+      return this.#follow(this.moduleOf(file, source), local, visited);
+    }
+    return local === null ? UNRESOLVED : this.resolveName(file, local, visited);
+  }
+
+  /** The indexed files behind the `export * from` of a file, in source order. */
+  #starsOf(file: SuiteFile): SuiteFile[] {
+    return file.index.exports.flatMap(({ exported, source }) => {
+      const target = exported === "*" && source !== null ? this.moduleOf(file, source) : undefined;
+      return target ?? [];
+    });
+  }
+}
