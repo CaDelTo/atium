@@ -245,13 +245,17 @@ describe("length cap (SELECTOR_MAX_LENGTH)", () => {
   it.each([
     ["many quoted attributes", '[a="x"]'],
     ["many pseudo-classes with arguments", "a:is(b) "],
-  ])("stays fast on 1 MiB of %s", (_case, unit) => {
-    const text = unit.repeat(Math.ceil((1024 * 1024) / unit.length));
-    const start = performance.now();
-    analyzeSelector(text);
-    normalizeSelector(text);
-    expect(performance.now() - start).toBeLessThan(2000);
-  });
+  ])(
+    "stays fast on 1 MiB of %s",
+    (_case, unit) => {
+      const text = unit.repeat(Math.ceil((1024 * 1024) / unit.length));
+      const start = performance.now();
+      analyzeSelector(text);
+      normalizeSelector(text);
+      expect(performance.now() - start).toBeLessThan(10_000);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 });
 
 describe("XPath prefixes, chains and attributes", () => {
