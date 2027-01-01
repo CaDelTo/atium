@@ -3,6 +3,7 @@ import { parseSource, playwrightSpec } from "../test/source.js";
 import { extractFileIndex } from "./extract-file-index.js";
 import { createModuleResolver } from "./module-resolver.js";
 import { resolveSuite } from "./resolve-suite.js";
+import { sortedNames } from "./sorted-names.js";
 import type { ResolvedSuiteFile, SuiteFile } from "./suite-index.js";
 
 // Expected values: docs/design/03-linter.md §11.4, `resolveSuite`.
@@ -47,6 +48,8 @@ describe("createModuleResolver", () => {
       "a/inicio sesión.ts",
     ],
     ["a file before a directory", "./x", ["a/x/index.ts", "a/x.ts"], "a/x.ts"],
+    ["a module with handwritten types", "./x", ["a/x.d.ts", "a/x.js"], "a/x.js"],
+    ["a .js with handwritten types", "./x.js", ["a/x.d.ts", "a/x.js"], "a/x.js"],
   ])("resolves %s", async (...[, specifier, files, expected]) => {
     const resolveModule = await createModuleResolver("/repo", files);
 
@@ -86,6 +89,24 @@ describe("resolveSuite edges", () => {
     );
 
     expect(calledFrom(files.get("a.spec.ts"))).toEqual([expected]);
+  });
+
+  it("resolves each import of a file once, however many calls go through a barrel", () => {
+    const asked: string[] = [];
+    const files = indexOf({
+      "a.spec.ts": specWith('import { a, b } from "./barrel";', "a(); b(); a(); b();"),
+      "barrel.ts": 'export * from "./a"; export * from "./b";',
+      "a.ts": "export function a() {}",
+      "b.ts": "export function b() {}",
+    });
+
+    resolveSuite(files, (from, specifier) => {
+      asked.push(`${from} ${specifier}`);
+      return `${specifier.slice(2)}.ts`;
+    });
+
+    expect(asked).toHaveLength(3);
+    expect(sortedNames(asked)).toEqual(["a.spec.ts ./barrel", "barrel.ts ./a", "barrel.ts ./b"]);
   });
 
   it("does not change the indexes it is given", async () => {

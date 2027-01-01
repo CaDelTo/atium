@@ -19,6 +19,9 @@ const UNRESOLVED: Resolution = { definition: undefined };
 export class NameResolver {
   readonly #files: ReadonlyMap<string, SuiteFile>;
   readonly #resolveModule: ResolveModule;
+  /** Modules and exports already resolved: a barrel is asked for the same ones on every call. */
+  readonly #modules = new Map<string, SuiteFile | undefined>();
+  readonly #exports = new Map<string, Resolution | undefined>();
 
   /**
    * @param files - The indexed files by path.
@@ -37,8 +40,12 @@ export class NameResolver {
    * @returns The file, or `undefined` when it is not in the index.
    */
   moduleOf(from: SuiteFile, specifier: string): SuiteFile | undefined {
-    const target = this.#resolveModule(from.path, specifier);
-    return target === undefined ? undefined : this.#files.get(target);
+    const key = `${from.path}\n${specifier}`;
+    if (!this.#modules.has(key)) {
+      const target = this.#resolveModule(from.path, specifier);
+      this.#modules.set(key, target === undefined ? undefined : this.#files.get(target));
+    }
+    return this.#modules.get(key);
   }
 
   /**
@@ -73,11 +80,23 @@ export class NameResolver {
     name: string,
     visited = new Set<string>(),
   ): Resolution | undefined {
-    const key = JSON.stringify([file.path, name]);
+    const key = `${file.path}\n${name}`;
     if (visited.has(key)) {
       return undefined;
     }
-    visited.add(key);
+    if (visited.size > 0) {
+      visited.add(key);
+      return this.#findExport(file, name, visited);
+    }
+    // Only a search from the start is kept: inside another, a cycle may cut it short.
+    if (!this.#exports.has(key)) {
+      this.#exports.set(key, this.#findExport(file, name, visited.add(key)));
+    }
+    return this.#exports.get(key);
+  }
+
+  /** Looks for an export in the file and then behind its `export *`. */
+  #findExport(file: SuiteFile, name: string, visited: Set<string>): Resolution | undefined {
     const own = file.index.exports.find(({ exported }) => exported === name);
     if (own !== undefined) {
       return this.#followExport(file, own, visited);
