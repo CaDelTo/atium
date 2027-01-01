@@ -1,0 +1,35 @@
+tests/cart.spec.ts
+
+E2E001 warning Hard wait detected                 tests/cart.spec.ts:7
+
+  await page.waitForTimeout(500)
+
+Fixed waits slow down the suite.
+
+Suggestion:
+  Wait for the total to be visible.
+  -await page.waitForTimeout(500);
+
+  +await expect(page.getByText("Total")).toBeVisible();
+
+Docs: https://example.com/rules/e2e001
+
+E2E010 error Focused test                         tests/cart.spec.ts:21
+
+Only this test runs.
+
+Docs: https://example.com/rules/e2e010
+
+tests/login.spec.ts
+
+E2E005 info Test too large                        tests/login.spec.ts
+
+The test has 26 actions.
+
+(no file)
+
+GAP002 info
+
+No test covers the refund flow.
+
+4 findings: 1 error, 1 warning, 2 info.

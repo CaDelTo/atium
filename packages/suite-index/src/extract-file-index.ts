@@ -17,11 +17,14 @@ import {
 import type {
   Action,
   Assertion,
+  DefinitionsOf,
   Framework,
   LocatorQuery,
   NameMatcher,
   TestBlock,
 } from "@atium/eslint-plugin/syntax";
+import { analyze } from "@typescript-eslint/scope-manager";
+import type { ScopeManager } from "@typescript-eslint/scope-manager";
 import { AST_NODE_TYPES } from "@typescript-eslint/types";
 import type { TSESTree } from "@typescript-eslint/types";
 import { callsOf } from "./calls.js";
@@ -34,9 +37,11 @@ import type {
   IndexedExport,
   IndexedFixture,
   IndexedHelper,
+  IndexedHelperCall,
   IndexedLocator,
   IndexedTest,
 } from "./file-index.js";
+import { helperDestinationOf } from "./helper-calls.js";
 import { fileAccessOf, moduleReferencesOf } from "./module-state.js";
 import { positionOf } from "./position.js";
 import { sortedNames } from "./sorted-names.js";
@@ -60,6 +65,7 @@ interface Reader {
   readonly source: string;
   readonly i18n: boolean;
   readonly isAssertFunction: NameMatcher;
+  readonly definitionsOf: DefinitionsOf;
 }
 
 function levelOf(query: LocatorQuery, reader: Reader): IndexedTest["actions"][number]["level"] {
@@ -122,8 +128,11 @@ function locatorEntry(query: LocatorQuery, reader: Reader): IndexedLocator {
 
 /** What a call inside a test or a helper tells about it. */
 interface CallFacts {
+  readonly call: TSESTree.CallExpression;
   readonly action: Action | undefined;
   readonly assertion: Assertion | undefined;
+  /** Whether the call declares a test, a describe, a hook or a step. */
+  readonly isDeclaration: boolean;
   /** The dotted name of a call that is no action, assertion, locator or declaration. */
   readonly other: string | undefined;
 }
@@ -131,8 +140,9 @@ interface CallFacts {
 function factsOf(call: TSESTree.CallExpression, reader: Reader): CallFacts {
   const action = actionOf(call);
   const assertion = assertionOf(call, reader.isAssertFunction);
-  const known = action ?? assertion ?? locatorOf(call) ?? classifyBlock(call);
-  return { action, assertion, other: known === undefined ? calleePath(call) : undefined };
+  const isDeclaration = classifyBlock(call) !== undefined;
+  const isOther = !isDeclaration && (action ?? assertion ?? locatorOf(call)) === undefined;
+  return { call, action, assertion, isDeclaration, other: isOther ? calleePath(call) : undefined };
 }
 
 function addCall(calls: string[], name: string | undefined): void {
@@ -144,10 +154,9 @@ function addCall(calls: string[], name: string | undefined): void {
 /** Adds what a call inside a test tells about it. */
 function addToTest(
   test: Mutable<IndexedTest>,
-  call: TSESTree.CallExpression,
+  { call, action, assertion, other }: CallFacts,
   reader: Reader,
 ): void {
-  const { action, assertion, other } = factsOf(call, reader);
   if (action !== undefined) {
     const query = nearestQuery(call);
     test.actions.push({
@@ -212,12 +221,7 @@ function helperOf(
 }
 
 /** Adds what a call inside a helper tells about it. */
-function addToHelper(
-  helper: Mutable<IndexedHelper>,
-  call: TSESTree.CallExpression,
-  reader: Reader,
-): void {
-  const { assertion, other } = factsOf(call, reader);
+function addToHelper(helper: Mutable<IndexedHelper>, { assertion, other }: CallFacts): void {
   if (assertion !== undefined) {
     helper.assertions += 1;
   }
@@ -233,10 +237,9 @@ function testOf(node: TSESTree.Node, tests: Tests): Mutable<IndexedTest> | undef
 }
 
 /** Adds to each test the module variables it reads and writes, and sorts its module and file state. */
-function completeState(program: TSESTree.Program, tests: Tests): void {
-  // Without tests no reference can count: skip the scope analysis.
-  const references = tests.size === 0 ? [] : moduleReferencesOf(program);
-  for (const reference of references) {
+function completeState(scopes: ScopeManager, tests: Tests): void {
+  // Without tests no reference can count.
+  for (const reference of tests.size === 0 ? [] : moduleReferencesOf(scopes)) {
     const test = testOf(reference.node, tests);
     if (test !== undefined) {
       if (reference.isRead) {
@@ -255,6 +258,12 @@ function completeState(program: TSESTree.Program, tests: Tests): void {
   }
 }
 
+/** A call to a helper, with the test and the helper that contain it. */
+interface HelperCall extends Pick<IndexedHelperCall, "target" | "member" | "kind"> {
+  readonly test: IndexedTest | undefined;
+  readonly helper: IndexedHelper | undefined;
+}
+
 /** What the extraction collects while it walks the calls of the file. */
 interface Collected {
   readonly tests: Tests;
@@ -262,6 +271,46 @@ interface Collected {
   readonly locators: IndexedLocator[];
   readonly describes: IndexedDescribe[];
   readonly fixtures: IndexedFixture[];
+  readonly helperCalls: HelperCall[];
+}
+
+function kindOf({ action, assertion }: CallFacts): IndexedHelperCall["kind"] {
+  if (action !== undefined) {
+    return "action";
+  }
+  return assertion === undefined ? "helper" : "assertion";
+}
+
+/** The definitions of each name of the file, by the identifier that refers to it. */
+function definitionsIn(scopes: ScopeManager): DefinitionsOf {
+  const variables = new Map(
+    scopes.scopes.flatMap((scope) =>
+      scope.references.map((reference) => [reference.identifier, reference.resolved] as const),
+    ),
+  );
+  return (identifier) => variables.get(identifier)?.defs ?? [];
+}
+
+/** The position of each item of a list; `null` for an item that is not in it. */
+function positionsIn<T>(items: Iterable<T>): (item: T | undefined) => number | null {
+  const positions = new Map<T | undefined, number>([...items].map((item, index) => [item, index]));
+  return (item) => positions.get(item) ?? null;
+}
+
+/** Adds a call to a helper, if it is one. */
+function addHelperCall(
+  { helperCalls }: Collected,
+  { facts, ...owner }: Pick<HelperCall, "test" | "helper"> & { readonly facts: CallFacts },
+  reader: Reader,
+): void {
+  const destination = facts.isDeclaration
+    ? undefined
+    : helperDestinationOf(facts.call, reader.definitionsOf);
+  const kind = kindOf(facts);
+  // An action or assertion matters only as a reference to its target.
+  if (destination !== undefined && (kind === "helper" || destination.target !== null)) {
+    helperCalls.push({ ...destination, kind, ...owner });
+  }
 }
 
 /** Adds what one call of the file tells: a test, a describe, fixtures, a locator, a test or helper step. */
@@ -277,14 +326,16 @@ function indexCall(call: TSESTree.CallExpression, collected: Collected, reader: 
   if (locator?.kind === "query") {
     collected.locators.push(locatorEntry(locator, reader));
   }
+  const facts = factsOf(call, reader);
   const test = testOf(call, collected.tests);
   if (test !== undefined) {
-    addToTest(test, call, reader);
+    addToTest(test, facts, reader);
   }
   const helper = collected.helpers.size === 0 ? undefined : helperOf(call, collected.helpers);
   if (helper !== undefined) {
-    addToHelper(helper, call, reader);
+    addToHelper(helper, facts);
   }
+  addHelperCall(collected, { facts, test, helper }, reader);
 }
 
 /**
@@ -303,10 +354,13 @@ export function extractFileIndex(
   source: string,
   options: ExtractFileIndexOptions,
 ): FileIndex {
+  // No `lib`: its implicit type globals are never names of the file.
+  const scopes = analyze(program, { sourceType: program.sourceType, lib: [] });
   const reader: Reader = {
     source,
     i18n: options.i18n,
     isAssertFunction: createNameMatcher(options.assertFunctionNames),
+    definitionsOf: definitionsIn(scopes),
   };
   const exports = exportsOf(program);
   const collected: Collected = {
@@ -315,11 +369,14 @@ export function extractFileIndex(
     locators: [],
     describes: [],
     fixtures: [],
+    helperCalls: [],
   };
   for (const call of callsOf(program)) {
     indexCall(call, collected, reader);
   }
-  completeState(program, collected.tests);
+  completeState(scopes, collected.tests);
+  const testPosition = positionsIn<IndexedTest>(collected.tests.values());
+  const helperPosition = positionsIn<IndexedHelper>(collected.helpers.values());
   return {
     schemaVersion: FILE_INDEX_SCHEMA_VERSION,
     framework: detectFramework(program, options.framework) ?? null,
@@ -330,5 +387,10 @@ export function extractFileIndex(
     fixtures: collected.fixtures,
     imports: importsOf(program),
     exports,
+    helperCalls: collected.helperCalls.map(({ test, helper, ...call }) => ({
+      ...call,
+      test: testPosition(test),
+      helper: helperPosition(helper),
+    })),
   };
 }

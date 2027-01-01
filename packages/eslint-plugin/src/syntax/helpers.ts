@@ -63,8 +63,13 @@ export interface LocalTarget {
   readonly fn: TSESTree.Node;
 }
 
-/** The node a chain of calls and properties starts with: `login` in `login.page().open()`. */
-function chainStart(node: TSESTree.Node): TSESTree.Node {
+/**
+ * The node a chain of calls and properties starts with: `login` in `login.page().open()`.
+ *
+ * @param node - The callee of a call, or any expression.
+ * @returns The start, without wrappers.
+ */
+export function chainStart(node: TSESTree.Node): TSESTree.Node {
   let current = unwrap(node);
   while (
     current.type === AST_NODE_TYPES.MemberExpression ||
@@ -77,8 +82,13 @@ function chainStart(node: TSESTree.Node): TSESTree.Node {
   return current;
 }
 
-/** What a callee names after the start of its chain; see {@link ModuleTarget}. */
-function memberOf(callee: TSESTree.Node): string | null | undefined {
+/**
+ * What a callee names after the start of its chain.
+ *
+ * @param callee - The callee of a call.
+ * @returns The member, as in {@link ModuleTarget}.
+ */
+export function memberOf(callee: TSESTree.Node): string | null | undefined {
   const names: string[] = [];
   let current = unwrap(callee);
   while (current.type === AST_NODE_TYPES.MemberExpression) {
@@ -97,8 +107,13 @@ function memberOf(callee: TSESTree.Node): string | null | undefined {
   return names.length === 0 ? null : names.join(".");
 }
 
-/** Whether a declaration is a statement of the module, exported or not. */
-function isModuleLevel(node: TSESTree.Node): boolean {
+/**
+ * Whether a declaration is a statement of the module, exported or not.
+ *
+ * @param node - A declaration.
+ * @returns `false` inside a function, a block or a namespace.
+ */
+export function isModuleLevel(node: TSESTree.Node): boolean {
   const { parent } = node;
   const isExport =
     parent?.type === AST_NODE_TYPES.ExportNamedDeclaration ||
@@ -145,8 +160,15 @@ function initOf(def: NameDefinition): TSESTree.Node | undefined {
   return unwrap(def.node.init);
 }
 
-/** The class a `new` creates: imported, a member of an import (`new pages.X()`) or of the file. */
-function instanceTargetOf(
+/**
+ * The class a `new` creates: imported, a member of an import (`new pages.X()`) or of the file.
+ *
+ * @param node - Any node, without wrappers.
+ * @param member - What is called on the instance; see {@link ModuleTarget}.
+ * @param definitionsOf - Resolves names.
+ * @returns The target, or `undefined` for any other node or class.
+ */
+export function instanceTargetOf(
   node: TSESTree.Node,
   member: ModuleTarget["member"],
   definitionsOf: DefinitionsOf,

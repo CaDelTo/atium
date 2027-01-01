@@ -1,6 +1,6 @@
 import { calleeName, literalText } from "@atium/eslint-plugin/syntax";
-import { analyze, DefinitionType, ScopeType } from "@typescript-eslint/scope-manager";
-import type { Definition } from "@typescript-eslint/scope-manager";
+import { DefinitionType, ScopeType } from "@typescript-eslint/scope-manager";
+import type { Definition, ScopeManager } from "@typescript-eslint/scope-manager";
 import { AST_NODE_TYPES } from "@typescript-eslint/types";
 import type { TSESTree } from "@typescript-eslint/types";
 import { FILE_READ_CALLS, FILE_WRITE_CALLS } from "./defaults.js";
@@ -35,23 +35,21 @@ function isReassignable(definition: Definition): boolean {
 /**
  * Every reference to a module variable declared with `let` or `var`. The
  * scope analysis of typescript-eslint resolves shadowing, so a local variable
- * with the same name is not one of them. It does not change the AST.
+ * with the same name is not one of them.
  *
- * @param program - The AST of the file.
+ * @param scopes - The scopes of the file.
  * @returns The references, in no particular order.
  */
-export function moduleReferencesOf(program: TSESTree.Program): readonly ModuleReference[] {
-  // No `lib`: its implicit type globals are never module variables.
-  const { globalScope } = analyze(program, { sourceType: program.sourceType, lib: [] });
+export function moduleReferencesOf({ globalScope }: ScopeManager): readonly ModuleReference[] {
   if (globalScope === null) {
     return [];
   }
   // A script declares its module variables in the global scope; a module, in its module scope.
-  const scopes = [
+  const moduleScopes = [
     globalScope,
     ...globalScope.childScopes.filter((scope) => scope.type === ScopeType.module),
   ];
-  return scopes.flatMap((scope) =>
+  return moduleScopes.flatMap((scope) =>
     scope.variables
       .filter((variable) => variable.defs.some(isReassignable))
       .flatMap((variable) =>

@@ -6,7 +6,7 @@ import { z } from "zod";
  * Version of the {@link FileIndexSchema}. The cache of the index (v1-31) keys
  * its entries by it, so it changes with every change to the shape.
  */
-export const FILE_INDEX_SCHEMA_VERSION = 1;
+export const FILE_INDEX_SCHEMA_VERSION = 2;
 
 /** The kinds of assertion that `assertionOf` recognizes (03-linter.md §11.3.1). */
 const ASSERTION_KINDS = ["expect", "chained", "custom"] as const satisfies readonly AssertionKind[];
@@ -202,6 +202,31 @@ const ExportSchema = z
   })
   .readonly();
 
+/** What a call to a name of the module does, as in a test. */
+const CALL_KINDS = ["helper", "action", "assertion"] as const;
+
+/** A position in a list of the index. */
+const ListPositionSchema = z.int().nonnegative();
+
+/** A call on an imported name or on a function or class of the file (03-linter.md §11.4). */
+const HelperCallSchema = z
+  .strictObject({
+    /**
+     * The module-level name it goes to, such as `login`, `LoginPage` or
+     * `pages.LoginPage`; `null` when it calls a helper that names cannot tell.
+     */
+    target: NameSchema.nullable(),
+    /** What is called on the target, such as `open`; `null` in `login()` or without target. */
+    member: NameSchema.nullable(),
+    /** `action` and `assertion` are calls already counted as such, on a target. */
+    kind: z.enum(CALL_KINDS),
+    /** Position in `tests` of the innermost test whose callback contains it, if any. */
+    test: ListPositionSchema.nullable(),
+    /** Position in `helpers` of the helper whose body contains it, if any. */
+    helper: ListPositionSchema.nullable(),
+  })
+  .readonly();
+
 /**
  * What the cross-file rules need from one file (03-linter.md §11.4). Internal
  * and versioned: it is cached per file, so its shape changes only with a new
@@ -227,6 +252,8 @@ export const FileIndexSchema = z
     imports: z.array(ImportSchema).readonly(),
     /** Exported names in source order. */
     exports: z.array(ExportSchema).readonly(),
+    /** Calls to helpers in source order, those of hooks and fixtures included. */
+    helperCalls: z.array(HelperCallSchema).readonly(),
   })
   .readonly();
 
@@ -253,3 +280,6 @@ export type IndexedImport = FileIndex["imports"][number];
 
 /** An exported name of a {@link FileIndex}. */
 export type IndexedExport = FileIndex["exports"][number];
+
+/** A call to a helper in a {@link FileIndex}. */
+export type IndexedHelperCall = FileIndex["helperCalls"][number];
