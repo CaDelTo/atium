@@ -8,6 +8,23 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #163 avisos de auditoría en vite, pnpm, es-toolkit y js-yaml
+
+- **Hecho:**
+  - Rama `chore/163-audit-advisories` desde `origin/main` (`5225cf2`). PR #165 con `Closes #163`, sin mergear. El issue no tiene archivo en `docs/tasks/`.
+  - `2ea490b` `chore(deps): fix audit advisories…`: pnpm 12.6.0 → 12.10.1, dependency-cruiser 18.4.0 → 18.7.2 y, solo en el lockfile, vite 8.4.4, es-toolkit 1.54.0, js-yaml 4.3.3 y semver 7.8.6. Sin overrides nuevos.
+  - Puertas: `pnpm audit --audit-level high` termina con 0; `/verify` PASS en la segunda ejecución; `code-reviewer` y `delivery-auditor` en APROBADO, sin hallazgos.
+- **En curso:** la CI del PR #165.
+- **Decisiones** (en el comentario "Plan aprobado" de #163 y en el PR):
+  - El plan lo aprobó `plan-reviewer` (opus), por delegación de la persona en la sesión.
+  - dependency-cruiser se sube porque hasta 18.7.1 fija `semver` 7.8.5 exacto.
+  - `minimatch` (moderate) no se actualiza: 11.0.18, la versión que hoy cumple los 14 días, trae avisos nuevos.
+- **Problemas:**
+  - `pnpm audit` sigue mostrando dos avisos moderate de `minimatch` 10.2.6, que llega por `eslint-plugin-sonarjs` y `typescript-eslint`. No bloquean la CI. `minimatch` 11.0.25 cumple los 14 días el 2027-01-08; para retirar los avisos hay que subir `eslint-plugin-sonarjs` a 4.2.3 o posterior y `typescript-eslint` a 8.74.0 o posterior, también en `packages/eslint-plugin` y `packages/suite-index`. No hay issue creado.
+  - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
+  - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
+- **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
+
 ### 2026-12-14 — #59 v1-19-rule-e2e012-secrets
 
 - **Hecho:**
@@ -311,38 +328,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Siguen: `08-git-workflow.md:110` no prevé excepciones de tamaño; la sesión "Align §14.1 selector levels with E2E002 depth" sin iniciar; la ruta del worktree eliminado `cranky-kowalevski-258155` en el test de `example-playwright-demo`; `max-lines` en `packages/core/src/storage/run-file.test.ts`.
   - El primer intento de `test-writer` se cortó por el límite de uso y se reanudó; no afectó al resultado.
 - **Siguiente paso:** con la CI de #146 en verde, ejecutar `gh pr ready 146`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #57 (v1-17, E2E005 test demasiado grande).
-
-### 2026-11-13 — #55 v1-15-rule-e2e004-nth
-
-- **Hecho:**
-  - **Antes, en la misma sesión:** PR #144 (#54, E2E003) mergeado.
-  - **Rama y PR de #55:**
-    - Rama `feat/55-rule-e2e004-positional-locator`, creada desde `origin/main`.
-    - PR #145 en borrador, con `Closes #55` y sin mergear.
-    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
-  - **Commits:**
-    - `ca0b77d` `test(eslint-plugin): specify no-positional-locator`: tests AC en `src/rules/no-positional-locator.test.ts`, tests de `.eq` en `src/syntax/locators.cypress-eq.test.ts`, stub de la regla y constantes en `defaults.ts`; 19 en rojo.
-    - `7367217` `feat(eslint-plugin): add no-positional-locator (E2E004)`: la regla; `.eq()` como refinamiento con índice solo en cadenas `cy` (`syntax/locators.ts`); `INDEXED_REFINEMENT` pasa a `INDEXED_REFINEMENTS`; `TEST_ID_LOCATOR` y `POSITIONAL_LOCATOR_DEFAULTS`; registro, `docs/rules/e2e004.md`, 03-linter.md §11.3/§11.3.1 y README.
-    - `6706b30` `test`: 48 casos borde de test-writer (`no-positional-locator.edge.test.ts`).
-    - `a992751` `fix`: `unwrap` del índice y de las opciones de `getByRole` (hallazgo importante de /review), con `no-positional-locator.wrappers.test.ts`; cita del diseño en `defaults.ts` y "integer literal" en la página.
-    - `0a574c6` `test(eslint-plugin): revise AC-1`: `data.method` "first()"/"last()" en 6 casos de AC-1, aprobado por la persona y confirmado por `spec-tester`.
-    - `df568b6` `fix`: el mensaje `firstOrLast` muestra `.first()`/`.last()`; edge tests alineados.
-  - **Puertas:**
-    - `plan-reviewer`: REQUIERE PERSONA (D1-D3), después CAMBIOS, incorporados.
-    - Rojo verificado.
-    - `/verify`: PASS, con 740 tests en eslint-plugin.
-    - `/review`: 0 bloqueantes; 1 importante y 3 menores, todos corregidos; segunda pasada de `code-reviewer` APROBADO.
-    - `delivery-auditor`: RECHAZADO en la primera ronda porque el cambio de AC-1 iba dentro de un commit `fix` (12-ai-workflow.md paso 6 exige `spec-tester` y un commit `test(...): revise AC-n`); se separó el commit en local antes del push. APROBADO en la segunda. Son 648 líneas, con la excepción de tamaño publicada por la persona en #55.
-    - Push con `push-branch.mjs` y resumen de entrega comentado en #55.
-- **En curso:** PR #145 en borrador. Al crearlo, los 7 checks estaban pendientes. Falta `gh pr ready 145` cuando estén en verde.
-- **Decisiones** (de la persona, en 03-linter.md §11.3 y §11.3.1 como "Decidido en #55"):
-  - D1: opción `minIndex` (entero ≥ 0, por defecto 1). Un índice negativo literal se trata como `.last()`; un índice no literal o no entero no se reporta.
-  - D2: base única = `getByRole` con `name` o `getByTestId`; cualquier otra base reconocida es no única; sin base, `.first()`/`.last()` no se reportan.
-  - D3: `.eq(n)` de Cypress cuenta como `.nth(n)`, solo en cadenas `cy`.
-  - Sin escribir en el diseño, fijado solo por los tests: `2.0` y `0x2` cuentan como enteros, `-0` como 0; un `name` dentro de un spread no cuenta; el hallazgo va sobre el nombre del refinamiento.
-- **Problemas:**
-  - `08-git-workflow.md:110` dice "si es más grande, se divide" y no prevé excepciones de tamaño; `delivery-auditor` lo señaló de nuevo. Conviene que la persona decida si se escribe el mecanismo (comentario propio en el issue). Sin issue.
-  - `delivery-auditor` no puede demostrar quién escribe un comentario en GitHub, porque el agente usa la misma cuenta que la persona (08-git-workflow.md:33).
-  - El intermedio `0a574c6` deja 6 tests de AC-1 en rojo hasta `df568b6`; 12-ai-workflow.md no dice en qué orden van un `revise AC-n` y su `fix`.
-  - Siguen: la ruta del worktree eliminado `cranky-kowalevski-258155` en el test de `example-playwright-demo`, la sesión propuesta "Align §14.1 selector levels with E2E002 depth" sin iniciar, y `max-lines` en `packages/core/src/storage/run-file.test.ts`.
-- **Siguiente paso:** con la CI de #145 en verde, ejecutar `gh pr ready 145`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es el issue abierto más antiguo del milestone V1 cuyas dependencias estén cerradas (previsiblemente #56, v1-16).

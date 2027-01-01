@@ -1,9 +1,9 @@
-import { chmod, mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { FakeLogger } from "@atium/core/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { titlesOf, writeFiles } from "../test/project.js";
+import { linkFile, titlesOf, writeFiles } from "../test/project.js";
 import { playwrightSpec } from "../test/source.js";
 import { indexFiles } from "./index-files.js";
 
@@ -83,19 +83,15 @@ describe("indexFiles at the edges", () => {
     },
   );
 
-  // Creating a symlink to a file needs extra privileges on Windows.
-  it.skipIf(process.platform === "win32")(
-    "counts a file reached through a symlink once, under its real path",
-    async () => {
-      await writeFiles(root, { "real.spec.ts": specWith("pays") });
-      await symlink(path.join(root, "real.spec.ts"), path.join(root, "alias.spec.ts"));
+  it("counts a file reached through a symlink once, under its real path", async ({ skip }) => {
+    await writeFiles(root, { "real.spec.ts": specWith("pays") });
+    await linkFile(path.join(root, "real.spec.ts"), path.join(root, "alias.spec.ts"), skip);
 
-      const indexed = await index(["alias.spec.ts", "real.spec.ts"]);
+    const indexed = await index(["alias.spec.ts", "real.spec.ts"]);
 
-      expect(titlesOf(indexed)).toEqual([["real.spec.ts", ["pays"]]]);
-      expect(logger.entries).toEqual([]);
-    },
-  );
+    expect(titlesOf(indexed)).toEqual([["real.spec.ts", ["pays"]]]);
+    expect(logger.entries).toEqual([]);
+  });
 
   it("gives the same warning example for any order of the files outside the root", async () => {
     await writeFiles(base, { "x.spec.ts": specWith("x"), "y.spec.ts": specWith("y") });
