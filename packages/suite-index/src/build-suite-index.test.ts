@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { FakeLogger } from "@atium/core/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { titlesOf, writeFiles } from "../test/project.js";
+import { linkFile, titlesOf, writeFiles } from "../test/project.js";
 import { playwrightSpec } from "../test/source.js";
 import type { BuildSuiteIndexOptions } from "./build-suite-index.js";
 import { buildSuiteIndex } from "./build-suite-index.js";
@@ -98,19 +98,15 @@ describe("buildSuiteIndex", () => {
       await writeFiles(outside, { "broken.spec.ts": broken, "secret.spec.ts": specWith("leaks") });
     });
 
-    // Windows only lets administrators link to a file.
-    it.skipIf(process.platform === "win32")(
-      "AC-2: does not read a symlinked file that leaves the root",
-      async () => {
-        await writeFiles(root, { "a.spec.ts": specWith("pays") });
-        await symlink(path.join(outside, "secret.spec.ts"), path.join(root, "linked.spec.ts"));
+    it("AC-2: does not read a symlinked file that leaves the root", async ({ skip }) => {
+      await writeFiles(root, { "a.spec.ts": specWith("pays") });
+      await linkFile(path.join(outside, "secret.spec.ts"), path.join(root, "linked.spec.ts"), skip);
 
-        const { files } = await build();
+      const { files } = await build();
 
-        expect(titlesOf(files)).toEqual([["a.spec.ts", ["pays"]]]);
-        expect(logger.entries).toEqual([]);
-      },
-    );
+      expect(titlesOf(files)).toEqual([["a.spec.ts", ["pays"]]]);
+      expect(logger.entries).toEqual([]);
+    });
 
     // The pattern goes alone: with another one, tinyglobby starts at the root and skips the link.
     it("AC-2: does not read through an include that enters a symlinked directory outside the root", async () => {

@@ -1,6 +1,24 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { errnoCode } from "@atium/core";
+import type { TestContext } from "vitest";
 import type { SuiteFile } from "../src/suite-index.js";
+
+/** Links to a file, or skips the test on a Windows account that cannot create file symlinks. */
+export async function linkFile(
+  target: string,
+  link: string,
+  skip: TestContext["skip"],
+): Promise<void> {
+  try {
+    await symlink(target, link);
+  } catch (error) {
+    if (errnoCode(error) !== "EPERM") {
+      throw error;
+    }
+    skip("This Windows account cannot create file symlinks.");
+  }
+}
 
 /**
  * Writes files under a directory and creates the directories they need.
