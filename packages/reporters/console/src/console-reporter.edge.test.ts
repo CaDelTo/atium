@@ -107,6 +107,18 @@ describe("createConsoleReporter layout", () => {
     expect(output).not.toContain("a.spec.ts:2");
   });
 
+  it("omits a suggestion with only line breaks, and shares the header without file", async () => {
+    const finding = aFinding().with({
+      message: "Message.",
+      suggestion: { description: "\r\n", diff: "\n" },
+    });
+
+    const output = await render(aReport().withFinding(finding).withFinding(finding).build());
+
+    const entry = "E2E001 warning\n\nMessage.\n\n";
+    expect(output).toBe(`(no file)\n\n${entry}${entry}2 findings: 0 errors, 2 warnings, 0 info.\n`);
+  });
+
   it("measures the location column on the escaped title", async () => {
     const report = aReport()
       .withFinding(aFinding().with({ location: { file: "a.spec.ts", line: 1 } }))

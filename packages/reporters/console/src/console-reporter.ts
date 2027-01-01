@@ -138,7 +138,7 @@ function suggestionBlock({ suggestion }: ReportFinding): string {
   }
   const texts = [suggestion.description, suggestion.diff ?? ""].map(multiLine);
   const lines = texts.filter((text) => text !== "").map(indent);
-  return [SUGGESTION_HEADER, ...lines].join("\n");
+  return lines.length === 0 ? "" : [SUGGESTION_HEADER, ...lines].join("\n");
 }
 
 /** Escapes a text that keeps its lines, without the trailing line breaks. */
