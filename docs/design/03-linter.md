@@ -14,8 +14,22 @@ Suite    → índice de la suite (CLI)   → reglas cross-file  ─┴→ Findin
 ### 11.1 Presets y configuración
 
 - `atium/recommended`: reglas propias de baja tasa de falsos positivos + reglas relevantes de `eslint-plugin-playwright` / `eslint-plugin-cypress`. Para no reportar dos veces, el preset desactiva la regla propia cuando el plugin externo ya cubre el mismo caso (tabla de equivalencias en `docs/rules/presets.md`, §11.9).
-- `atium/strict`: todas las reglas.
+- `atium/strict`: todas las reglas propias, más las mismas reglas externas salvo las equivalentes a una propia ([ADR-0029](../adr/0029-preset-strict.md)).
 - Cero configuración: instalar y extender el preset en `eslint.config.js`.
+
+Detalle de los presets, decidido en #60:
+
+- **Forma:** `configs.recommended` y `configs.strict` son arrays con un bloque por framework. Se usan con `export default [...atium.configs.recommended]` o con `defineConfig([atium.configs.recommended])`; ESLint 9 no admite un array anidado sin `defineConfig`.
+- **Archivos:** los de extensión `js`, `jsx`, `mjs`, `cjs`, `ts`, `tsx`, `mts` y `cts`, con `@typescript-eslint/parser` como parser. El bloque de Cypress cubre `**/*.cy.*` y `**/cypress/**`; el de Playwright, el resto, para incluir Page Objects y helpers. Dos límites conocidos: una suite de Cypress con otra estructura cae en el bloque de Playwright, donde `it.only` no se reporta con `recommended`, y `playwright/missing-playwright-await` da errores falsos en tests unitarios con jest-dom.
+- **Equivalencia:** una regla externa es equivalente a una propia solo si reporta lo mismo en las formas que se usan en la práctica. La única es `playwright/no-focused-test`, equivalente a E2E010 en Playwright. Las que se solapan sin ser equivalentes quedan fuera de los dos presets: `playwright/no-wait-for-timeout` y `cypress/no-unnecessary-waiting` (E2E001), `playwright/no-raw-locators` y `cypress/require-data-selectors` (E2E002), `cypress/no-xpath` (E2E003), `playwright/no-nth-methods` (E2E004), `playwright/expect-expect` (E2E006), `playwright/prefer-web-first-assertions` y `playwright/prefer-to-have-count` (E2E009).
+- **Desactivar es omitir:** el preset no incluye la regla; no la pone en `"off"`. Por eso no se combinan los dos presets. Tampoco declaran globals.
+- **Reglas externas:** una selección del `recommended` de cada plugin, la de la tabla. Quedan fuera las que se solapan con una propia, las de falsos positivos fuera de Playwright (`valid-expect`, `valid-describe-callback`, `no-standalone-expect`) y el resto, sobre todo de estilo u opinión (títulos, tags, hooks, condicionales). Llevan el nivel que les da el `recommended` de su plugin; la equivalente lleva el nivel del catálogo (§11.8) y solo está en `atium/recommended`:
+
+  | Framework | `"error"` | `"warn"` |
+  |---|---|---|
+  | Playwright | `missing-playwright-await`, `no-networkidle`, `no-unsafe-references`, `no-unused-locators`, `no-wait-for-navigation`, `valid-expect-in-promise`, `no-focused-test` (equivalente) | `no-element-handle`, `no-eval`, `no-force-option`, `no-page-pause`, `no-wait-for-selector` |
+  | Cypress | `no-assigning-return-values`, `no-async-tests`, `unsafe-to-chain-command` | — |
+- **Dependencias:** los dos plugins son `dependencies` del paquete, con rango (`^`) para compartir la copia del usuario: ESLint falla con `Cannot redefine plugin` si dos copias distintas coinciden en un archivo.
 
 Opciones comunes a varias reglas:
 
@@ -257,7 +271,7 @@ Nombres, severidades y presets decididos en [ADR-0023](../adr/0023-arquitectura-
 - **Severidad:** la del Finding es la de esta tabla, sea cual sea el nivel que el usuario dé a la regla en ESLint. Los presets activan las reglas `error` como `"error"` en ESLint y las `warning` e `info` como `"warn"`. Una regla en `"off"` no produce Findings.
 - **Preset:** las reglas por archivo marcadas `recommended` entran en `atium/recommended`; todas entran en `atium/strict` (§11.1). Las reglas cross-file no son de ESLint: "activa" significa que `atium lint` la ejecuta salvo que `analyzers["lint-crossfile"].rules` la ponga en `"off"`, y "desactivada", que solo se ejecuta si la pone en `"on"` (§11.10). E2E011 y E2E013 vienen desactivadas porque son `info`, de confianza `medium` y las de más falsos positivos.
 - **Categoría de E2E012:** `Finding.category` no tiene `security`; los secretos van en `maintainability` (§22.3).
-- **En el código:** esta tabla fija los valores (ADR-0023 §3). Cada regla por archivo copia su fila en su `meta.docs` (`AtiumCatalogDocs`: `code`, `severity`, `category`, `confidence`, `source` y `recommended`), y un test del plugin comprueba que cada regla registrada coincide con su fila. Decidido en #51.
+- **En el código:** esta tabla fija los valores (ADR-0023 §3). Cada regla por archivo copia su fila en su `meta.docs` (`AtiumCatalogDocs`: `code`, `severity`, `category`, `confidence`, `source` y `recommended`, más `equivalents`, la regla externa equivalente por framework, si la hay: es la tabla de equivalencias de §11.1 en código, decidida en #60), y un test del plugin comprueba que cada regla registrada coincide con su fila. Decidido en #51.
 
 | Código | Nombre en ESLint | Severidad | Categoría | Confianza | Fuente | Preset |
 |---|---|---|---|---|---|---|

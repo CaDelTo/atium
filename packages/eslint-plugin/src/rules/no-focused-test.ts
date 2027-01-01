@@ -30,6 +30,7 @@ export const noFocusedTest = createRule<[], "focused" | "removeOnly", AtiumCatal
       confidence: "high",
       source: "rule",
       recommended: true,
+      equivalents: { playwright: "playwright/no-focused-test" },
     },
     hasSuggestions: true,
     schema: [],

@@ -1,6 +1,8 @@
-import type { Linter, Rule } from "eslint";
+import type { Rule } from "eslint";
 import packageJson from "../package.json" with { type: "json" };
 import type { AtiumRuleModule } from "./create-rule.js";
+import { createPresets } from "./presets.js";
+import type { AtiumPresets } from "./presets.js";
 import { rules } from "./rules/index.js";
 
 /** The plugin object for an ESLint flat config. */
@@ -9,8 +11,8 @@ export interface AtiumPlugin {
   readonly meta: { readonly name: string; readonly version: string };
   /** Rules, by their ESLint name without the `atium/` prefix. */
   readonly rules: Readonly<Record<string, Rule.RuleModule>>;
-  /** Presets, such as `recommended`; none yet. */
-  readonly configs: Readonly<Record<string, Linter.Config>>;
+  /** The presets, `recommended` and `strict`. */
+  readonly configs: AtiumPresets;
 }
 
 /**
@@ -25,7 +27,7 @@ function toEslintRule(rule: AtiumRuleModule): Rule.RuleModule {
 }
 
 /**
- * Builds the plugin object from its rules.
+ * Builds the plugin object from its rules, with empty presets.
  *
  * @param ruleModules - The rules, by their ESLint name without the `atium/` prefix.
  * @returns The frozen plugin object.
@@ -38,9 +40,17 @@ export function createPlugin(ruleModules: Readonly<Record<string, AtiumRuleModul
         Object.entries(ruleModules).map(([name, rule]) => [name, toEslintRule(rule)]),
       ),
     ),
-    configs: Object.freeze({}),
+    configs: Object.freeze({ recommended: [], strict: [] }),
   });
 }
 
 /** The plugin object, registered as `plugins: { atium }` in `eslint.config.js`. */
-export const plugin = createPlugin(rules);
+export const plugin: AtiumPlugin = Object.freeze({
+  ...createPlugin(rules),
+  // A getter, because the presets register this same object as `atium`.
+  get configs() {
+    return presets;
+  },
+});
+
+const presets = createPresets(plugin, rules);
