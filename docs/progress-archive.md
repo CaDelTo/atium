@@ -4,6 +4,84 @@ Entradas antiguas de [progress.md](progress.md), de la más reciente a la más a
 
 ## Entradas
 
+### 2026-11-13 — #69 v1-29-suite-index-file (PR 1 de 2)
+
+- **Hecho:**
+  - Rama `feat/69-suite-index-file`, creada desde `origin/main` (`7a29001`). PR #149 con `Part of #69 (1 of 2)`, listo para revisión, sin mergear. Plan aprobado por la persona, comentado en #69 (etiqueta `plan:approved`). La persona aprobó en #69 que el PR pase de 400 líneas (issuecomment-6869497757): son unas 1.100, de ellas unas 520 de tests.
+  - `8d035c6` `test(suite-index): specify file index extraction`:
+    - paquete nuevo `@atium/suite-index` (private), con `FileIndexSchema`, `FILE_INDEX_SCHEMA_VERSION = 1`, el stub de `extractFileIndex(program, source, options)` y `test/source.ts` (`parseSource`, `playwrightSpec`);
+    - tests `AC-n` en `src/extract-file-index.test.ts`;
+    - regla `suite-index-only-core-and-syntax` en `.dependency-cruiser.cjs`;
+    - subsección "Índice por archivo (`FileIndex`)" en `docs/design/03-linter.md` §11.4.
+    - Rojo verificado: los 9 tests fallaban por el stub.
+  - `19161d8` `feat(suite-index): extract tests and locators of a file`: `src/extract-file-index.ts` y `src/calls.ts`, que recorre el AST sin cargar el parser.
+  - `875bc23`: 21 tests de casos límite de `test-writer`, en `extract-file-index.edge.test.ts`.
+  - `04bf308` `fix(suite-index)`: un array literal de más de 100.000 elementos daba `RangeError`, porque se hacía `push(...spread)`. Corregido, con test de regresión.
+  - `26afd55` `refactor(suite-index)`: `nearestQuery` reutiliza `baseQuery`, que ahora exporta `@atium/eslint-plugin/syntax`.
+  - `2b215cf` `docs(docs)`: en 08-git-workflow.md, una tarea dividida en varios PRs usa `Part of #N (k of m)` y solo el último lleva `Closes #N`.
+  - `@atium/eslint-plugin/syntax` exporta además `calleePath`, `baseQuery` e `isGetByMethod`.
+  - Puertas:
+    - `plan-reviewer` (opus): REQUIERE PERSONA; la persona decidió.
+    - `/verify`: PASS sobre `2b215cf`.
+    - `/review`: sin bloqueantes. `delivery-auditor` y la segunda pasada de `code-reviewer`, APROBADO.
+- **En curso:**
+  - PR #149 listo para revisión, con los 7 checks de CI en verde. En la primera ejecución el test de regresión del array largo pasó de los 5 s de timeout por el parseo de 200.000 elementos; `3554665` construye la lista repitiendo un elemento ya parseado.
+  - El PR 2 de #69 no está empezado. Va en la rama `feat/69-suite-index-declarations`, creada desde `origin/main` después del merge de #149, con `Closes #69`. Contenido:
+    - helpers (funciones de módulo y miembros de clases o Page Objects);
+    - fixtures (`X.extend({…})`);
+    - imports con alias y exports;
+    - `moduleReads`/`moduleWrites` por test, con `@typescript-eslint/scope-manager` como dependencia directa (confirmada por la persona), añadida a la fila Linter de 17-tech-stack.md;
+    - `fileReads`/`fileWrites` con la lista mínima de `defaults.ts` (`writeFile*`, `appendFile*`, `readFile*`);
+    - notas en `docs/tasks/v1-34-crossfile-e2e008.md` y `v1-35-crossfile-e2e011.md` de que esas tareas modificarán `suite-index`;
+    - los tests AC-1 de helpers exportados e imports con alias.
+- **Decisiones:**
+  - De la persona, en el comentario "Plan aprobado" de #69:
+    - dos PRs;
+    - la lista mínima de archivos para E2E008;
+    - solo `let`/`var` de módulo;
+    - fuera del índice v1: `serial`, fixtures por test, hooks y `require`/`import()`;
+    - `scope-manager` como dependencia directa.
+  - De la persona, en `08-git-workflow.md`: el formato `Part of #N (k of m)`.
+  - Tomada en la implementación, en 03-linter.md §11.4: el argumento de un `getBy*` se guarda tal como está escrito, sin normalizarlo como CSS.
+  - `extractFileIndex` recibe un AST que ya tiene `parent` (TSDoc y §11.4). `typescript-estree` solo está en devDependencies.
+- **Problemas:**
+  - Avisos que ya existían, fuera de alcance: `max-lines` en `packages/core/src/storage/run-file.test.ts` (405 líneas). jscpd marca el `vitest.config.ts` de suite-index como cuarta copia de la misma configuración de cobertura.
+  - `options`/`indexOf` se repiten en los dos archivos de test de suite-index, porque el archivo AC no se toca después de la especificación.
+  - `calls[]` solo cubre llamadas dentro de los tests; no las de hooks, fixtures, el nivel de módulo ni `new X()`. Lo amplía v1-30 si lo necesita.
+- **Siguiente paso:** que una persona revise y mergee #149. Después, empezar el PR 2 de #69 con el plan ya aprobado: en la rama nueva, primero los tests `AC-1` de la segunda parte con `spec-tester`.
+
+### 2026-11-13 — #56 v1-16-rule-e2e009-web-first
+
+- **Hecho:**
+  - **Antes, en la misma sesión:** PR #145 (#55, E2E004) mergeado.
+  - **Rama y PR de #56:**
+    - Rama `feat/56-rule-e2e009-web-first`, creada desde `origin/main`.
+    - PR #146 en borrador, con `Closes #56` y sin mergear.
+    - Plan aprobado por la persona, comentado en el issue bajo "## Plan aprobado", con la etiqueta `plan:approved`.
+  - **Commits:**
+    - `49d9fcd` `test(eslint-plugin): specify prefer-web-first-assertion`: spec en `src/rules/prefer-web-first-assertion.test.ts`, stub, listas y tabla en `defaults.ts`, decisiones en 03-linter.md §11.3/§11.3.1 y el ejemplo de `toHaveText` de la tarea; 49 en rojo.
+    - `edcf9c0` `feat`: la regla, `propertyName` exportado en `syntax/ast.ts`, registro, `docs/rules/e2e009.md` y README.
+    - `ec0c0da` `fix`: edge tests y propiedades fast-check de test-writer (`.edge.test.ts`, `.properties.test.ts`) y 2 bugs que encontró: receptor `(a, b)` sin paréntesis y `await` doble a través de `?.`.
+    - `16197d3` `fix`: hallazgos de /review (`count()` con literal no numérico ya no da autofix; paréntesis ante `**`; `satisfies`; TSDoc; docs), con `.review.test.ts`.
+  - **Puertas:**
+    - `plan-reviewer`: REQUIERE PERSONA, después CAMBIOS, incorporados.
+    - Rojo verificado.
+    - `/verify`: PASS, con 884 tests en eslint-plugin.
+    - `/review`: 0 bloqueantes; 1 importante y 3 menores corregidos; el resto justificado; segunda pasada de `code-reviewer` APROBADO.
+    - `delivery-auditor`: APROBADO a la primera. Son 1411 líneas, con la excepción de tamaño publicada por la persona en #56.
+    - Push con `push-branch.mjs`, resumen de entrega comentado en #56 y PR vinculado a la sesión.
+- **En curso:** PR #146 en borrador. Al crearlo, la CI todavía no había reportado ningún check. Falta `gh pr ready 146` cuando estén en verde.
+- **Decisiones** (de la persona, en 03-linter.md §11.3 y §11.3.1 como "Decidido en #56"):
+  - `textContent()` solo da sugerencia (`toHaveText` normaliza espacios y `textContent()` puede ser `null`).
+  - Autofix solo en `isVisible()`/`count()` sobre un locator de Playwright reconocido (`locator()`, `getBy*`, o `.nth/.first/.last` sobre uno; no `$()`); otro receptor da sugerencia.
+  - La consulta sin `await` no se detecta.
+  - Tomadas por el agente con delegación de la persona: `.filter({})` sin refinamiento sigue como sugerencia (lo seguro); `expect<T>()` pierde su argumento de tipo a propósito. Están justificadas en el PR, no en el diseño.
+- **Problemas:**
+  - **Tarea propuesta sin iniciar:** "Shared Linter test helper in eslint-plugin" (el montaje de `Linter` copiado en 4-5 archivos de test); debe empezar desde `main` cuando #56 esté mergeado.
+  - Siguen: `08-git-workflow.md:110` no prevé excepciones de tamaño; la sesión "Align §14.1 selector levels with E2E002 depth" sin iniciar; la ruta del worktree eliminado `cranky-kowalevski-258155` en el test de `example-playwright-demo`; `max-lines` en `packages/core/src/storage/run-file.test.ts`.
+  - El primer intento de `test-writer` se cortó por el límite de uso y se reanudó; no afectó al resultado.
+- **Siguiente paso:** con la CI de #146 en verde, ejecutar `gh pr ready 146`; después, una persona revisa y mergea. La siguiente tarea de V1 por antigüedad es #57 (v1-17, E2E005 test demasiado grande).
+
 ### 2026-11-13 — #55 v1-15-rule-e2e004-nth
 
 - **Hecho:**
