@@ -8,6 +8,27 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #65 v1-25-reporter-console
+
+- **Hecho:**
+  - Dos PRs apilados, sin mergear. Plan aprobado por `plan-reviewer` (opus, ronda 3), por delegación de la persona; está comentado en #65 con la etiqueta `plan:approved`.
+  - PR #166 (`refactor/65-terminal-text`, base `main`, listo para revisión): `terminalText` pasa a `@atium/core/terminal`, el CLI lo reexporta e incluye en su bundle, y hay una regla nueva, `core-terminal-has-no-imports`.
+  - PR #170 (`feat/65-reporter-console`, base `refactor/65-terminal-text`, `Closes #65`): paquete `@atium/reporter-console`. `fbf6355` especifica (rojo: 39 de 40 tests), `149c892` revisa AC-2, `d573614` implementa y `7511916` corrige el hallazgo de la revisión.
+  - Puertas del PR #170: `/verify` PASS sobre `7511916`; `code-reviewer` y `design-auditor` conformes en la segunda ronda, `security-reviewer` sin bloqueantes ni importantes, `delivery-auditor` RECHAZADO en la ronda 1 (cabecera `Suggestion:` vacía) y APROBADO en la 2.
+- **En curso:** la CI del PR #170. Pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - Formato exacto en 03-linter.md §11.2: el baseline se oculta y se cuenta, el fragmento llega por `readSnippet` y E2E012 nunca lo lleva. Las opciones que debe pasar el CLI están en la tarea v1-37.
+  - `@atium/core/terminal` es interno y va sin ADR, por decisión de la persona (07-public-api.md).
+  - Excepción de tamaño, de la persona: hasta unas 1.000 líneas en el PR #170, sin quitar tests. Tiene 1.064 sin lockfile ni bitácora, 88 de ellas golden. Solo consta en el PR.
+  - La tercera auditoría del PR #166 la autorizó la persona, solo para añadir las cifras del benchmark.
+- **Problemas:**
+  - **`bench-compare.mjs` falla con cualquier cambio del CLI:** no construye `dist/` en la base exportada. La base del PR #166 se midió a mano. Sin issue.
+  - **Timeouts de CI en tests ajenos:** `selectors.edge.test.ts` y `entropy.edge.test.ts` (`@atium/eslint-plugin`) y `run-doctor.test.ts` (CLI, Windows) superaron los 5 s en runners lentos. El primero falló también en `main` (`f974610`). En el PR #166 pasaron al relanzar los jobs. Ninguno usa `HEAVY_TEST_TIMEOUT_MS`. Sin issue.
+  - **Fragmento junto a un secreto:** si otra regla señala la misma línea que un E2E012, su fragmento se muestra, y un secreto que no coincida con ningún patrón de redacción quedaría visible. Cumple §11.2; cambiarlo es una decisión de diseño.
+  - **`message` y `suggestion` se escapan, pero no se redactan:** §28.1 no dice quién debe hacerlo. Conviene decidirlo en #37.
+  - **`test-guard`:** bloqueó a `spec-tester` una compactación prescindible de un test nuevo; se renunció a ella.
+- **Siguiente paso:** una persona mergea #166. Después, `gh pr edit 170 --base main`, incorporar `origin/main` a `feat/65-reporter-console`, `/verify` y mergear #170.
+
 ### 2027-01-01 — #66 v1-26-reporter-json
 
 - **Hecho:**
@@ -256,46 +277,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Con la máquina cargada (load average de 12 por los runners en paralelo), los tests de tiempo de `@atium/eslint-plugin` (presupuesto de 2000 ms en `selectors*.test.ts`) fallaron en un `pnpm verify` completo. En aislado y en la ejecución final pasan.
   - Sugerencias menores sin aplicar: la redacción de la `description` de `report.v1.json` ("…which this schema does not check"); `{ total, new }` repetido en `byRule`; solapes de los edge tests con la especificación.
 - **Siguiente paso:** con la CI de #150 en verde, `gh pr ready 150`. Después, una persona revisa y mergea. Desbloquea v1-25, v1-26 y v1-27 (#65, #66, #67).
-
-### 2026-11-13 — #57 v1-17-rule-e2e005-test-size
-
-- **Hecho:**
-  - Ejecutada por un `task-runner` de `/task`, en paralelo con #69 y #64, en el worktree `.claude/worktrees/agent-af3cda936c054a45c`. Rama `feat/57-rule-e2e005-test-size`, creada desde `origin/main` (`7a29001`). PR #151 en borrador con `Closes #57`, sin mergear. Plan aprobado por la persona y comentado en #57 (etiqueta `plan:approved`).
-  - `aca78c2` `test(eslint-plugin): specify max-test-size`:
-    - stub de `max-test-size.ts` y `TEST_SIZE_DEFAULTS` (25/150) en `defaults.ts`;
-    - tests `AC-1` en `max-test-size.test.ts` y `AC-2` en `max-test-size.limits.test.ts`, con builders en `packages/eslint-plugin/test/test-size.ts`;
-    - decisiones D1–D4 en 03-linter.md §11.3 y §11.3.1;
-    - rojo verificado: 54 de 56 fallaban por el stub.
-  - `6e53ecd` `feat(eslint-plugin): add max-test-size (E2E005)`:
-    - cuenta con `actionOf` y atribuye cada acción al test más interno con `testContextOf`;
-    - en `CallExpression:exit` de cada test compara acciones y líneas del callback con `>`;
-    - un hallazgo `tooLarge` con `loc` en la cabecera del callback;
-    - regla registrada en `rules/index.ts`, página `docs/rules/e2e005.md` y README actualizado.
-  - `259bcdf`: tests de borde de `test-writer` (`max-test-size.edge.test.ts`). No encontró bugs.
-  - `b5a4ffd`: aclaraciones de la página (`/review`).
-  - `595038f`: las cuatro ambigüedades de `design-auditor`, documentadas en §11.3.1.
-  - **Puertas:**
-    - `plan-reviewer` (opus): REQUIERE PERSONA por D1–D4.
-    - `/verify`: PASS sobre `595038f`.
-    - `code-reviewer`: APROBADO en la segunda pasada.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: RECHAZADO en la ronda 1 solo por el tamaño; APROBADO en la ronda 2, tras la excepción.
-    - Push con `open-pr.mjs`.
-- **En curso:** PR #151 en borrador. Al crearlo, la CI aún no había registrado checks. Falta `gh pr ready 151` cuando los `verify (…)` estén en verde.
-- **Decisiones** (de la persona, en 03-linter.md §11.3 y §11.3.1 como "Decidido en #57"):
-  - Las líneas son las físicas del callback, con blancos y comentarios. Las del título anteriores a la cabecera no cuentan.
-  - Opciones: `maxActions` (entero ≥ 0, por defecto 25) y `maxLines` (entero ≥ 1, por defecto 150).
-  - Un solo hallazgo por test, en la cabecera del callback, para que el `titlePath` del fingerprint incluya el test.
-  - En un test anidado, el más interno se queda sus acciones.
-  - Las funciones locales del callback cuentan.
-  - Un hook o describe dentro de un test suma al test exterior.
-  - Toda llamada `cy` salvo `.should`/`.and` es una acción.
-  - Excepción de tamaño del PR (823 líneas, unas 650 de tests) publicada por la persona en #57. Las cuatro últimas decisiones solo constan en el diseño y en el PR, no en un comentario del issue.
-- **Problemas:**
-  - Hallazgos menores de `duplication-auditor` sin corregir:
-    - el helper de offset a posición de `test/test-size.ts` duplica 4 líneas de `prefer-web-first-assertion.test.ts`;
-    - `pw` frente a `playwrightTest` e `indexOf` sin comprobar -1 en `test/test-size.ts`.
-    No se tocaron porque son tests de especificación o el test de otra regla.
-  - Sin test propio de E2E005: hook dentro de un test, función local en el callback, y `cy.wrap`/`cy.log`/`cy.its`.
-  - Siguen los avisos preexistentes: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
-- **Siguiente paso:** con la CI de #151 en verde, `gh pr ready 151`. Después, una persona revisa y mergea.
