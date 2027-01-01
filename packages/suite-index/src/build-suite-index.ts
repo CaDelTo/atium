@@ -1,4 +1,8 @@
+import { realpath } from "node:fs/promises";
+import path from "node:path";
 import type { Logger } from "@atium/core";
+import { IGNORED_PATHS, INDEXED_EXTENSIONS } from "./defaults.js";
+import { indexFiles } from "./index-files.js";
 import type { SettingsOf, SuiteIndex } from "./suite-index.js";
 
 /** Options of {@link buildSuiteIndex}. */
@@ -38,7 +42,19 @@ export interface BuildSuiteIndexOptions {
  * });
  * ```
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/require-await -- stub
 export async function buildSuiteIndex(options: BuildSuiteIndexOptions): Promise<SuiteIndex> {
-  throw new Error("not implemented");
+  const { include, exclude, settingsOf, logger, signal } = options;
+  const root = await realpath(options.root);
+  const { glob } = await import("tinyglobby");
+  const found = await glob([...include], {
+    cwd: root,
+    absolute: true,
+    dot: true,
+    followSymbolicLinks: false,
+    ignore: [...exclude, ...IGNORED_PATHS],
+    ...(signal === undefined ? {} : { signal }),
+  });
+  const extensions: ReadonlySet<string> = new Set(INDEXED_EXTENSIONS);
+  const files = found.filter((file) => extensions.has(path.extname(file)));
+  return { files: await indexFiles({ root, files, settingsOf, logger, signal }) };
 }
