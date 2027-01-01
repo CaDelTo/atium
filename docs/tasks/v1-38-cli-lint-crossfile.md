@@ -34,7 +34,8 @@
 - Tests con baseline:
   - un Finding en baseline no cuenta para el código de salida;
   - uno nuevo sí;
-  - un baseline corrupto da código 2.
+  - un baseline corrupto da código 2;
+  - uno de más de 16 MiB da código 2 sin leerse.
 - Test de fail-open: si `lint-crossfile` lanza, los Findings de ESLint se siguen reportando, con aviso.
 - `pnpm verify` pasa
 - `/review` sin hallazgos bloqueantes
