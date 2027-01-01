@@ -25,6 +25,8 @@ export interface RunOptions extends CliIo {
 interface Invocation {
   name: string;
   globals: GlobalOptions | undefined;
+  /** What the command returned, or 0 if it returned nothing. */
+  exitCode: ExitCode;
 }
 
 /**
@@ -32,16 +34,16 @@ interface Invocation {
  * Help and results go to stdout; logs and errors to stderr.
  *
  * @param options - Arguments, streams, working directory and environment.
- * @returns `0` when the command finishes, also after an internal error
- * without `--strict`; `2` on a configuration or usage error; `3` on an
+ * @returns The code the command returns, or `0` if it returns none; `0` also
+ * after an internal error without `--strict`; `2` on a configuration or usage error; `3` on an
  * internal error with `--strict`.
  */
 export async function run(options: RunOptions): Promise<ExitCode> {
-  const invocation: Invocation = { name: "atium", globals: undefined };
+  const invocation: Invocation = { name: "atium", globals: undefined, exitCode: EXIT_CODES.ok };
   const program = createProgram(options, invocation);
   try {
     await program.parseAsync([...options.argv], { from: "user" });
-    return EXIT_CODES.ok;
+    return invocation.exitCode;
   } catch (error) {
     if (error instanceof CommanderError) {
       // Commander already wrote the help or the usage error.
@@ -88,7 +90,9 @@ function createProgram(options: RunOptions, invocation: Invocation): Command {
       invocation.name = `atium ${definition.name}`;
       invocation.globals = readGlobalOptions(command.optsWithGlobals());
       const { createCommandContext } = await import("./command-context.js");
-      await definition.run(createCommandContext(options, invocation.globals), command.opts(), []);
+      const context = createCommandContext(options, invocation.globals);
+      const exitCode = await definition.run(context, command.opts(), command.args);
+      invocation.exitCode = exitCode ?? EXIT_CODES.ok;
     });
   }
   return program;

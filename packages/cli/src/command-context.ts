@@ -57,14 +57,13 @@ export function createCommandContext(io: CliIo, globals: GlobalOptions): Running
 export function createCliLogger(
   io: Pick<CliIo, "stderr" | "env">,
   resolved?: Pick<GlobalOptions, "logLevel">,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub: implemented after the specification tests
   redactor: Redactor = createCliRedactor(),
 ): Logger {
   const level = resolved?.logLevel;
   return createStderrLogger({
     stream: io.stderr,
     env: io.env,
-    redactor: createCliRedactor(),
+    redactor,
     namespace: LOG_NAMESPACE,
     ...(level === undefined ? {} : { level }),
   });

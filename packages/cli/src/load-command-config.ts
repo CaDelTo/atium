@@ -1,3 +1,4 @@
+import { loadConfig } from "@atium/core";
 import type { LoadedConfig } from "@atium/core";
 import type { CommandContext } from "./command-context.js";
 
@@ -9,7 +10,14 @@ import type { CommandContext } from "./command-context.js";
  * @returns The validated config, the log level and the file used.
  * @throws `AtiumError` `CONFIG_NOT_FOUND` or `CONFIG_INVALID`, as `loadConfig`.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub: implemented after the specification tests
 export function loadCommandConfig(context: CommandContext): Promise<LoadedConfig> {
-  return Promise.reject(new Error("not implemented"));
+  const { config, logLevel } = context.globals;
+  return loadConfig({
+    cwd: context.cwd,
+    env: context.env,
+    flags: {
+      ...(config === undefined ? {} : { config }),
+      ...(logLevel === undefined ? {} : { logLevel }),
+    },
+  });
 }
