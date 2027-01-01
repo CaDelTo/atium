@@ -25,15 +25,15 @@ const hostileText = fc.string({
 });
 
 /** A report and its snippet with `text` inside every field, never empty or blank. */
-function renderEverywhere(text: string, isTTY = false) {
+function renderEverywhere(text: string, { isTTY = false, multiLine = `x${text}x` } = {}) {
   const value = `x${text}x`;
   const report = aReport()
     .withFinding(
       aFinding().with({
         ruleId: value,
-        message: value,
+        message: multiLine,
         location: { file: value, line: 1 },
-        suggestion: { description: value, diff: value },
+        suggestion: { description: multiLine, diff: multiLine },
       }),
     )
     .withRule({
@@ -66,7 +66,7 @@ describe("createConsoleReporter with hostile text", () => {
   it("differs on a terminal only by its own color codes", async () => {
     await fc.assert(
       fc.asyncProperty(hostileText, async (text) => {
-        const colored = await renderEverywhere(text, true);
+        const colored = await renderEverywhere(text, { isTTY: true });
 
         const plain = await renderEverywhere(text);
 
@@ -77,42 +77,18 @@ describe("createConsoleReporter with hostile text", () => {
     );
   });
 
-  it.each(["ruleId", "shortDescription", "file", "docsUrl", "analyzer"] as const)(
-    "adds no line for line breaks in the %s",
-    async (field) => {
-      const lines = async (text: string) => {
-        const values = {
-          ruleId: "E2E001",
-          shortDescription: "Title",
-          file: "a.spec.ts",
-          docsUrl: "",
-          analyzer: "lint",
-          [field]: `x${text}x`,
-        };
-        const report = aReport()
-          .withFinding(
-            aFinding().with({ ruleId: values.ruleId, location: { file: values.file, line: 1 } }),
-          )
-          .withRule({
-            id: values.ruleId,
-            name: "rule",
-            shortDescription: values.shortDescription,
-            docsUrl: `https://example.com/${values.docsUrl}`,
-          })
-          .withSkipped({ analyzer: values.analyzer, reason: { kind: "duplicate-id" } })
-          .build();
-        return String(await render(report)).split("\n").length;
-      };
-      const expected = await lines("");
+  it("adds no line for line breaks outside the message and the suggestion", async () => {
+    const lines = async (text: string) =>
+      String(await renderEverywhere(text, { multiLine: "x" })).split("\n").length;
+    const expected = await lines("");
 
-      await fc.assert(
-        fc.asyncProperty(hostileText, async (text) => {
-          expect(await lines(text)).toBe(expected);
-        }),
-        parameters,
-      );
-    },
-  );
+    await fc.assert(
+      fc.asyncProperty(hostileText, async (text) => {
+        expect(await lines(text)).toBe(expected);
+      }),
+      parameters,
+    );
+  });
 });
 
 describe("createConsoleReporter layout", () => {
