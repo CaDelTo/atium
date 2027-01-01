@@ -8,6 +8,31 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #67 v1-27-reporter-sarif
+
+- **Hecho:**
+  - Rama `feat/67-reporter-sarif`, creada sobre `feat/66-reporter-json` (ya mergeada) y con `origin/main` (`f001429`) incorporado. PR #169 con `Closes #67`, sin mergear.
+  - Plan aprobado por `plan-reviewer` (opus, ronda 2), por delegación de la persona. Está en "## Plan aprobado" y "## Actualización del plan aprobado" de #67, con la etiqueta `plan:approved`.
+  - Commits propios:
+    - `95486a4` `test(reporter-sarif): specify the SARIF reporter`: stub, tests AC, golden a mano, esquema oficial y §11.6. Rojo: 23 de 24 tests (el de `id` ya pasaba).
+    - `fb02aef` `feat(reporter-sarif): render the report as SARIF 2.1.0`.
+    - `6153fb1` `test(reporter-sarif): cover SARIF reporter edge cases`, de `test-writer`, que no encontró bugs.
+  - Puertas: `/verify` PASS sobre `5aea1cf`; `code-reviewer`, `security-reviewer` y `design-auditor` sin bloqueantes ni importantes; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (de la persona, en 03-linter.md §11.6 y en #67):
+  - Clave `findingFingerprint/v1`, sin `primaryLocationLineHash`. Un Finding sin `location` se omite. Info→`note`. `%SRCROOT%`. Sin `line` no hay `region`.
+  - `ajv` solo en los tests de este paquete (17-tech-stack.md).
+  - Hasta 1.000 líneas por PR en la sesión, sin lockfile ni esquema oficial. El PR tiene 870. Solo está escrito en #67.
+  - El esquema oficial está en `packages/reporters/sarif/schemas/`, porque los permisos deniegan al agente escribir en cualquier carpeta `fixtures`.
+- **Problemas:**
+  - **Para v1-41, sin comprobar en GitHub:** cómo muestra las llaves duplicadas; si acepta reglas sin `fullDescription` ni `help.text` y resultados sin `region`, que su documentación da por obligatorios; y los límites de tamaño y de número de resultados. También, si conviene `primaryLocationLineHash`: es el único fingerprint que usa, y `upload-sarif` intenta calcularlo si falta.
+  - **Enlaces:** un `[texto](url)` literal en un mensaje se lee como enlace en SARIF. Los mensajes pueden llevar texto del código analizado.
+  - **§11.6** no nombra `docsUrl`, `analyzer`, `category`, `source` ni `confidence` entre los campos del Finding que no salen en el SARIF.
+  - **Rutas:** `FindingSchema` (core) solo exige que `file` no esté vacío; una ruta absoluta de un plugin llegaría al SARIF. Sin issue.
+  - **`z.fromJSONSchema`** ignora un `anyOf` sin `type` y rechaza `uri-reference` relativas. #66 lo usa con el esquema propio, que no se revisó por esto.
+  - **`test-guard`** bloqueó un comando de shell que creaba un README bajo `test/` y una reescritura que acortaba el test nuevo. Ninguno se aplicó; la persona decidió conservar todos los tests.
+- **Siguiente paso:** una persona revisa y mergea #169. v1-37 (`atium lint --format sarif`) ya puede usar el reporter.
+
 ### 2027-01-01 — #66 v1-26-reporter-json
 
 - **Hecho:**
@@ -256,46 +281,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Con la máquina cargada (load average de 12 por los runners en paralelo), los tests de tiempo de `@atium/eslint-plugin` (presupuesto de 2000 ms en `selectors*.test.ts`) fallaron en un `pnpm verify` completo. En aislado y en la ejecución final pasan.
   - Sugerencias menores sin aplicar: la redacción de la `description` de `report.v1.json` ("…which this schema does not check"); `{ total, new }` repetido en `byRule`; solapes de los edge tests con la especificación.
 - **Siguiente paso:** con la CI de #150 en verde, `gh pr ready 150`. Después, una persona revisa y mergea. Desbloquea v1-25, v1-26 y v1-27 (#65, #66, #67).
-
-### 2026-11-13 — #57 v1-17-rule-e2e005-test-size
-
-- **Hecho:**
-  - Ejecutada por un `task-runner` de `/task`, en paralelo con #69 y #64, en el worktree `.claude/worktrees/agent-af3cda936c054a45c`. Rama `feat/57-rule-e2e005-test-size`, creada desde `origin/main` (`7a29001`). PR #151 en borrador con `Closes #57`, sin mergear. Plan aprobado por la persona y comentado en #57 (etiqueta `plan:approved`).
-  - `aca78c2` `test(eslint-plugin): specify max-test-size`:
-    - stub de `max-test-size.ts` y `TEST_SIZE_DEFAULTS` (25/150) en `defaults.ts`;
-    - tests `AC-1` en `max-test-size.test.ts` y `AC-2` en `max-test-size.limits.test.ts`, con builders en `packages/eslint-plugin/test/test-size.ts`;
-    - decisiones D1–D4 en 03-linter.md §11.3 y §11.3.1;
-    - rojo verificado: 54 de 56 fallaban por el stub.
-  - `6e53ecd` `feat(eslint-plugin): add max-test-size (E2E005)`:
-    - cuenta con `actionOf` y atribuye cada acción al test más interno con `testContextOf`;
-    - en `CallExpression:exit` de cada test compara acciones y líneas del callback con `>`;
-    - un hallazgo `tooLarge` con `loc` en la cabecera del callback;
-    - regla registrada en `rules/index.ts`, página `docs/rules/e2e005.md` y README actualizado.
-  - `259bcdf`: tests de borde de `test-writer` (`max-test-size.edge.test.ts`). No encontró bugs.
-  - `b5a4ffd`: aclaraciones de la página (`/review`).
-  - `595038f`: las cuatro ambigüedades de `design-auditor`, documentadas en §11.3.1.
-  - **Puertas:**
-    - `plan-reviewer` (opus): REQUIERE PERSONA por D1–D4.
-    - `/verify`: PASS sobre `595038f`.
-    - `code-reviewer`: APROBADO en la segunda pasada.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: RECHAZADO en la ronda 1 solo por el tamaño; APROBADO en la ronda 2, tras la excepción.
-    - Push con `open-pr.mjs`.
-- **En curso:** PR #151 en borrador. Al crearlo, la CI aún no había registrado checks. Falta `gh pr ready 151` cuando los `verify (…)` estén en verde.
-- **Decisiones** (de la persona, en 03-linter.md §11.3 y §11.3.1 como "Decidido en #57"):
-  - Las líneas son las físicas del callback, con blancos y comentarios. Las del título anteriores a la cabecera no cuentan.
-  - Opciones: `maxActions` (entero ≥ 0, por defecto 25) y `maxLines` (entero ≥ 1, por defecto 150).
-  - Un solo hallazgo por test, en la cabecera del callback, para que el `titlePath` del fingerprint incluya el test.
-  - En un test anidado, el más interno se queda sus acciones.
-  - Las funciones locales del callback cuentan.
-  - Un hook o describe dentro de un test suma al test exterior.
-  - Toda llamada `cy` salvo `.should`/`.and` es una acción.
-  - Excepción de tamaño del PR (823 líneas, unas 650 de tests) publicada por la persona en #57. Las cuatro últimas decisiones solo constan en el diseño y en el PR, no en un comentario del issue.
-- **Problemas:**
-  - Hallazgos menores de `duplication-auditor` sin corregir:
-    - el helper de offset a posición de `test/test-size.ts` duplica 4 líneas de `prefer-web-first-assertion.test.ts`;
-    - `pw` frente a `playwrightTest` e `indexOf` sin comprobar -1 en `test/test-size.ts`.
-    No se tocaron porque son tests de especificación o el test de otra regla.
-  - Sin test propio de E2E005: hook dentro de un test, función local en el callback, y `cy.wrap`/`cy.log`/`cy.its`.
-  - Siguen los avisos preexistentes: `max-lines` en `packages/core/src/storage/run-file.test.ts` y 2 clones de `vitest.config.ts`.
-- **Siguiente paso:** con la CI de #151 en verde, `gh pr ready 151`. Después, una persona revisa y mergea.
