@@ -46,7 +46,8 @@ export async function readProjectManifest(cwd: string): Promise<ManifestRead> {
   }
   let manifest: unknown;
   try {
-    manifest = JSON.parse(read.text);
+    // Some Windows editors start the file with a BOM, which JSON.parse rejects.
+    manifest = JSON.parse(read.text.replace(/^\uFEFF/u, ""));
   } catch (error) {
     return { kind: "unreadable", error };
   }
