@@ -1,11 +1,10 @@
-import { realpath, stat } from "node:fs/promises";
+import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import type { Logger } from "@atium/core";
 import { isAtiumError, toPosixRelative } from "@atium/core/pure";
 import type { TSESTree } from "@typescript-eslint/types";
 import { MAX_INDEXED_FILE_BYTES } from "./defaults.js";
 import { extractFileIndex } from "./extract-file-index.js";
-import { readSource } from "./read-source.js";
 import { sortedNames } from "./sorted-names.js";
 import type { SettingsOf, SuiteFile } from "./suite-index.js";
 
@@ -113,7 +112,8 @@ export async function indexFiles(options: IndexFilesOptions): Promise<readonly S
         });
         continue;
       }
-      source = await readSource(realPath);
+      // ESLint drops the byte order mark too, so columns match on the first line.
+      source = (await readFile(realPath, "utf8")).replace(/^\uFEFF/u, "");
       program = parseFile(source, realPath);
     } catch (error) {
       logger.warn("Could not read or parse a file; it is left out of the suite index", {

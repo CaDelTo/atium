@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { Logger } from "@atium/core";
-import type { CompilerOptions } from "typescript";
-import { readSource } from "./read-source.js";
+import type typescript from "typescript";
+import type { CompilerOptions, Diagnostic } from "typescript";
 
 /** Gives the compiler options of a file, or `undefined` when no `tsconfig.json` covers it. */
 export type OptionsOf = (file: string) => CompilerOptions | undefined;
@@ -10,25 +10,79 @@ export type OptionsOf = (file: string) => CompilerOptions | undefined;
 export interface LoadTsconfigOptionsOptions {
   /** The root of the suite, a real path. */
   readonly root: string;
-  /** Paths of the indexed files, relative to the root and sorted. */
+  /** Paths of the indexed files, relative to the root. */
   readonly files: readonly string[];
-  /** Receives a warning for each `tsconfig.json` with errors, and when TypeScript fails. */
+  /** Receives one warning for each `tsconfig.json` with errors. */
   readonly logger: Logger;
   /** Cancels the work between files. */
   readonly signal?: AbortSignal | undefined;
 }
 
-/** typescript-eslint has no error code for a file outside every `tsconfig.json`. */
-const NOT_COVERED = "was not found by the project service";
+type TypeScript = typeof typescript;
 
-/** The files that share their options: asking for each file takes seconds in a large suite. */
-function groupOf(file: string): string {
-  return `${path.posix.dirname(file)}\n${path.posix.extname(file)}`;
+/** What a `tsconfig.json` says. */
+interface Tsconfig {
+  readonly options: CompilerOptions;
+  /** The files it covers, by {@link keyOf}. */
+  readonly files: ReadonlySet<string>;
+  /** Paths of the configurations it references, in the written order. */
+  readonly references: readonly string[];
+  /** Its first error. */
+  readonly problem: string | undefined;
+}
+
+function toPosix(file: string): string {
+  return file.replaceAll(path.sep, "/");
+}
+
+/** Puts a path as TypeScript compares it: `/`, and no case where the file system has none. */
+function keyOf(ts: TypeScript, file: string): string {
+  const posix = toPosix(file);
+  return ts.sys.useCaseSensitiveFileNames ? posix : posix.toLowerCase();
+}
+
+/** Whether a pattern of `paths` is a list of texts. With another value, resolving a module throws. */
+function isPathsPattern([, targets]: readonly [string, unknown]): boolean {
+  return Array.isArray(targets) && targets.every((target) => typeof target === "string");
+}
+
+/** Reads a `tsconfig.json`. It throws when nothing can be understood. */
+function readTsconfig(ts: TypeScript, configFile: string): Tsconfig {
+  const textOf = ({ messageText }: Diagnostic): string =>
+    ts.flattenDiagnosticMessageText(messageText, "\n");
+  // `errors` below leaves out the syntax errors of the file itself.
+  const { error } = ts.readConfigFile(configFile, (file) => ts.sys.readFile(file));
+  const host = {
+    ...ts.sys,
+    onUnRecoverableConfigFileDiagnostic: (diagnostic: Diagnostic) => {
+      throw new Error(textOf(diagnostic));
+    },
+  };
+  const parsed = ts.getParsedCommandLineOfConfigFile(configFile, {}, host);
+  if (parsed === undefined) {
+    throw new Error("TypeScript gives no options for it.");
+  }
+  const patterns = Object.entries(parsed.options.paths ?? {});
+  const valid = patterns.filter(isPathsPattern);
+  const problem = error ?? parsed.errors[0];
+  return {
+    options: {
+      ...parsed.options,
+      ...(patterns.length > 0 && { paths: Object.fromEntries(valid) }),
+    },
+    files: new Set(parsed.fileNames.map((file) => keyOf(ts, file))),
+    references: (parsed.projectReferences ?? []).map((one) => ts.resolveProjectReferencePath(one)),
+    problem:
+      problem === undefined && valid.length < patterns.length
+        ? "A pattern of 'paths' is not a list of texts."
+        : problem && textOf(problem),
+  };
 }
 
 /**
- * Asks the project service of TypeScript for the options of each directory and
- * extension, to follow path aliases (03-linter.md §11.4).
+ * Reads the `tsconfig.json` of each file, to follow its path aliases
+ * (03-linter.md §11.4). It reads configuration files only, also outside the
+ * root, and no source code (ADR-0030).
  *
  * @param options - See {@link LoadTsconfigOptionsOptions}.
  * @returns The options of each file.
@@ -37,66 +91,61 @@ function groupOf(file: string): string {
 export async function loadTsconfigOptions(options: LoadTsconfigOptionsOptions): Promise<OptionsOf> {
   const { root, files, logger, signal } = options;
   const { default: ts } = await import("typescript");
-  const { parseAndGenerateServices } = await import("@typescript-eslint/typescript-estree");
-  const checked = new Set<string>();
+  const read = new Map<string, Tsconfig | undefined>();
+  const reported = new Set<Tsconfig>();
 
-  /** Warns about the errors of a `tsconfig.json`, which the project service keeps to itself. */
-  const check = (configFile: string): void => {
-    if (checked.has(configFile)) {
-      return;
-    }
-    checked.add(configFile);
-    const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => undefined };
-    // The first call gives the syntax errors, which the second leaves out.
-    const { error } = ts.readConfigFile(configFile, (file) => ts.sys.readFile(file));
-    const parsed = ts.getParsedCommandLineOfConfigFile(configFile, {}, host);
-    const problem = error ?? parsed?.errors[0];
-    if (problem !== undefined) {
-      logger.warn("A tsconfig.json has errors; some path aliases may not be followed", {
-        file: path.relative(root, configFile),
-        error: ts.flattenDiagnosticMessageText(problem.messageText, "\n"),
-      });
-    }
-  };
-
-  const load = async (file: string): Promise<CompilerOptions | undefined> => {
-    const filePath = path.join(root, file);
-    const fileExists = (name: string): boolean => ts.sys.fileExists(name);
-    if (ts.findConfigFile(path.dirname(filePath), fileExists) === undefined) {
-      return undefined;
-    }
-    try {
-      // The process shares the service with ESLint, so it needs the real source.
-      const { services } = parseAndGenerateServices(await readSource(filePath), {
-        filePath,
-        projectService: true,
-        // The search for a tsconfig.json stops at this directory.
-        tsconfigRootDir: path.parse(root).root,
-      });
-      const found = services.program?.getCompilerOptions();
-      const configFile = found?.["configFilePath"];
-      if (typeof configFile === "string") {
-        check(configFile);
-      }
-      return found;
-    } catch (error) {
-      if (!(error instanceof Error && error.message.includes(NOT_COVERED))) {
-        logger.warn("Could not read the tsconfig.json of a file; its aliases are not followed", {
-          file,
+  const load = (configFile: string): Tsconfig | undefined => {
+    if (!read.has(configFile)) {
+      try {
+        read.set(configFile, readTsconfig(ts, configFile));
+      } catch (error) {
+        read.set(configFile, undefined);
+        logger.warn("Could not read a tsconfig.json; its path aliases are not followed", {
+          file: toPosix(path.relative(root, configFile)),
           error,
         });
       }
-      return undefined;
     }
+    return read.get(configFile);
   };
 
-  const byGroup = new Map<string, CompilerOptions | undefined>();
-  for (const file of files) {
-    const group = groupOf(file);
-    if (!byGroup.has(group)) {
-      byGroup.set(group, await load(file));
-      signal?.throwIfAborted();
+  /** The configuration that covers a file: this one or, in order and depth first, one it references. */
+  const covering = (
+    configFile: string,
+    file: string,
+    visited: Set<string>,
+  ): Tsconfig | undefined => {
+    if (visited.has(configFile) || !ts.sys.fileExists(configFile)) {
+      return undefined;
     }
+    visited.add(configFile);
+    const tsconfig = load(configFile);
+    if (!tsconfig?.files.has(file)) {
+      for (const reference of tsconfig?.references ?? []) {
+        const found = covering(reference, file, visited);
+        if (found !== undefined) {
+          return found;
+        }
+      }
+      return undefined;
+    }
+    if (tsconfig.problem !== undefined && !reported.has(tsconfig)) {
+      reported.add(tsconfig);
+      logger.warn("A tsconfig.json has errors; some path aliases may not be followed", {
+        file: toPosix(path.relative(root, configFile)),
+        error: tsconfig.problem,
+      });
+    }
+    return tsconfig;
+  };
+
+  const byFile = new Map<string, CompilerOptions | undefined>();
+  for (const file of files) {
+    const realPath = path.join(root, file);
+    const nearest = ts.findConfigFile(path.dirname(realPath), (name) => ts.sys.fileExists(name));
+    const tsconfig = nearest && covering(nearest, keyOf(ts, realPath), new Set());
+    byFile.set(file, tsconfig ? tsconfig.options : undefined);
+    signal?.throwIfAborted();
   }
-  return (file) => byGroup.get(groupOf(file));
+  return (file) => byFile.get(file);
 }
