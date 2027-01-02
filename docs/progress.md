@@ -8,6 +8,28 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #120 v1-50-storage-error-hints
+
+- **Hecho:**
+  - Rama `fix/120-storage-error-hints`. Empezó apilada sobre #175, que ya está mergeado; lleva merge de `origin/main` hasta `1897fb4`. PR #185 contra `main`, con `Closes #120`, sin mergear.
+  - `b6edaf8` `docs(core)`: ADR-0031, 15-storage.md §23.2.2 y §23.6, y el TSDoc de `StorageReader.listRuns`.
+  - `1b69e43` `test(storage-sqlite)`: especificación en `test/unreadable-and-locked.test.ts` (rojo: 9 de 9).
+  - `81f6b5e` `fix(storage-sqlite)`: pista propia para `SQLITE_BUSY` y `SQLITE_LOCKED`, y `listRuns` salta las ejecuciones ilegibles con un aviso.
+  - `41c6f0a` `test(storage-sqlite)`: casos borde en `test/unreadable-runs.edge.test.ts`, de `test-writer`.
+  - `3649e93` `fix(storage-sqlite)`: el error de `detail_truncated` ya no cita el valor guardado, que con este cambio llegaba al log.
+  - Puertas: `/verify` PASS; `code-reviewer` y `security-reviewer` conformes en la ronda 2; `delivery-auditor` RECHAZADO en la ronda 1 (#175 se mergeó durante la auditoría y la rama no contenía `main`) y APROBADO en la 2, sobre `3649e93`. Después solo se ha mergeado `main` (#179), sin archivos en común.
+- **En curso:** la CI del PR #185.
+- **Decisiones** (de la persona, en ADR-0031 y en "## Plan aprobado" de #120):
+  - Si ninguna ejecución de la página es legible, `listRuns` da `MODEL_INVALID` y no una lista vacía. `limit` cuenta las ilegibles.
+  - La suite común `storageContract` no se amplía: no puede dañar una ejecución.
+  - El ADR es el 0031 porque el 0030 está reservado para #70.
+  - Excepción de tamaño: 493 líneas, 363 de tests. Consta en el PR.
+- **Problemas:**
+  - **El texto de ADR-0031 está sin revisar por la persona:** su estado es "Propuesta", en el ADR y en `docs/adr/README.md`. Si lo acepta, hay que cambiarlo a "Aceptada" en los dos.
+  - La pista de `MODEL_INVALID` también propone borrar el archivo, incluso si la ejecución la escribió una versión más nueva. Va en un issue aparte.
+  - `bench-compare.mjs` sigue fallando con `packages/storage/sqlite`. Medido a mano: `listRuns` de 30 ejecuciones de 200 tests, 42,0 ms frente a 41,3 ms en la base.
+- **Siguiente paso:** una persona revisa el ADR-0031 y mergea #185. En #122, si los resultados de toda la página se leen en una consulta con columnas `mode: "json"`, un JSON roto volverá a hacer fallar la lista entera; lo detecta el caso de `attempts` de AC-2.
+
 ### 2027-01-01 — #116 v1-46-sqlite-migration-race
 
 - **Hecho:**
@@ -210,36 +232,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
     - Una clave string no pasa por `looksLikeSecret` antes de usarse como nombre.
   - La regla no se ha ejecutado sobre `examples/`. Lo comprueba la aceptación de la fase.
 - **Siguiente paso:** con la CI de #160 en verde, `gh pr ready 160`. Después, una persona revisa y mergea.
-
-### 2026-12-13 — #58 v1-18-rule-e2e006-assertions
-
-- **Hecho:**
-  - Rama `feat/58-rule-require-assertion` creada desde `origin/main` y rebasada sobre `6746946` (#152). PR #159 en borrador con `Closes #58`, sin mergear.
-  - Plan aprobado por la persona (comentario "## Plan aprobado" en #58, etiqueta `plan:approved`). `plan-reviewer` (opus) dio APROBADO en la ronda 3, tras REQUIRE PERSONA (P1-P3) y CAMBIOS.
-  - Commits:
-    - `776c241` `test(eslint-plugin): specify require-assertion`: 71 tests AC en rojo contra el stub. Incluye las decisiones de #58 en 03-linter.md §11.3 y §11.3.1, `REQUIRE_ASSERTION_DEFAULTS`, el export de `importsModule` y `callbackHeader` en `test/test-size.ts`.
-    - `27faf32` `feat(eslint-plugin): add require-assertion (E2E006)`: la regla, su registro, `docs/rules/e2e006.md` y el README.
-    - `e33ec6f` `test(eslint-plugin): cover require-assertion edge cases` (de `test-writer`).
-    - `4b498c4` `fix(eslint-plugin)`, de `/review`: una función declarada dentro del test ya no cuenta dos veces, las sobrecargas de TS se resuelven a la implementación y la página lista todos los módulos de framework y avisa de que `require()` no cuenta.
-  - Puertas:
-    - `/verify`: PASS sobre `4b498c4`.
-    - `quality-scan`: OK.
-    - `code-reviewer`: APROBADO en la segunda pasada.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: APROBADO en la ronda 3. La ronda 1 rechazó por el rebase y la página; la ronda 2, por el tamaño.
-    - `delivery-approval.mjs 58` marcado. Push con `open-pr.mjs`.
-- **En curso:** PR #159 en borrador. Falta `gh pr ready 159` cuando los checks `verify (…)` estén en verde.
-- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E006", y en el comentario "Plan aprobado" de #58):
-  - De la persona:
-    - P1: opción `minAssertions`, entero ≥ 1, por defecto 1. Una llamada a helper cuenta 1.
-    - P2: un helper importado es un import directo, una variable con `init` `new X()` con `X` importado, o `new X()`. E2E006b usa la misma definición.
-    - P3: cuenta cualquier import salvo los de `FRAMEWORK_MODULES`.
-    - Documentar el falso positivo de `cy.contains()`/`cy.get()` y la salida `assertFunctionNames: ["contains"]`.
-    - Excepción de tamaño del PR (~1123 líneas, ~720 de tests), en issuecomment-7669325706.
-  - Mías, aprobadas con el plan: `new X().open()` cuenta como helper importado, `cy.contains()` es una acción, solo cuenta el `init` y las reasignaciones se ignoran.
-  - Mías, durante `/review` y escritas en §11.3.1: una función declarada dentro del test no suma al llamarla, las sobrecargas cuentan por su implementación y una `var` redeclarada no se resuelve.
-- **Problemas:**
-  - No se ejecutó la regla sobre `examples/playwright-demo`. Lo esperado es E2E006 en `profile.spec.ts:46` y nada en `orders.spec.ts:11`; lo comprueba la aceptación de v1-38.
-  - E2E006b (v1-33) tiene que aplicar exactamente la definición de "helper importado" de §11.3.1. Si no, habrá tests reportados dos veces o ninguna.
-  - `@atium/eslint-plugin` sigue siendo `private`, así que no lleva changeset.
-- **Siguiente paso:** con la CI de #159 en verde, `gh pr ready 159`. Después, una persona revisa y mergea.
