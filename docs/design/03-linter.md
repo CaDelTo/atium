@@ -62,7 +62,7 @@ login.spec.ts
 
 E2E001 warning Hard wait detected                 login.spec.ts:42
 
-  await page.waitForTimeout(5000)
+  page.waitForTimeout(5000)
 
 Fixed waits slow down the suite and cause flakiness when the app is slower than expected.
 
@@ -85,6 +85,7 @@ Este es el formato de `createConsoleReporter` (`@atium/reporter-console`, `id` `
 - **Orden y baseline:** los hallazgos van en el orden del reporte (`compareFindings`). Los `unchanged` ([13-score-baseline-reports.md §21.5](13-score-baseline-reports.md#215-reportes)) no se muestran, solo se cuentan en el resumen, y un archivo sin hallazgos `new` no tiene cabecera.
 - **Título:** `<código> <severidad> <shortDescription>`; sin descriptor de la regla, solo código y severidad. Después, `archivo:línea`, o `archivo` si no hay línea, a partir de la columna 51 (50 caracteres antes, `LOCATION_COLUMN`) y con al menos dos espacios de separación. El ancho se cuenta en unidades UTF-16 sobre el texto ya escapado y sin códigos de color. Sin `location`, la línea acaba en el título.
 - **Fragmento:** el código del nodo no está en el Finding: llega por la opción `readSnippet`. Se redacta (§28.1), `\r\n` pasa a `\n`, se toma la primera línea, se recortan sus extremos y se escapa. Va con sangría de 2 y se omite si queda vacío. E2E012 nunca lleva fragmento, porque su nodo es el propio secreto.
+  - En `atium lint` el fragmento es el nodo del hallazgo, así que no incluye, por ejemplo, el `await` que lo precede. Tampoco hay fragmento si alguna línea del nodo coincide con alguna línea de un E2E012 del mismo archivo, sea cual sea la regla y aunque el E2E012 esté en el baseline o silenciado con `eslint-disable`. Lo decide `readSnippet`, en el CLI. Límite: con E2E012 en `"off"`, también si se apaga en un bloque de `files` o con un comentario `/* eslint … */`, no se sabe qué líneas tienen un secreto; en el fragmento y en la sugerencia (§11.10) solo queda la redacción. Decidido en #77.
 - **Mensaje:** sin sangría y sin sus saltos de línea finales; si no queda nada, se omite.
 - **Sugerencia:** `description` y, si hay, `diff` en las líneas siguientes. Cada línea no vacía lleva sangría de 2; se quitan los saltos de línea finales de ambos textos y, si no queda nada, se omite el bloque.
 - **Documentación:** `docsUrl` del Finding o, si falta, la del descriptor.
@@ -115,7 +116,9 @@ Este es el formato de `createConsoleReporter` (`@atium/reporter-console`, `id` `
 
 Las reglas por archivo, `suite-index` y los analizadores reconocen el código E2E con los helpers de `@atium/eslint-plugin/syntax` ([ADR-0023](../adr/0023-arquitectura-linter.md)). Son funciones puras sobre el AST de typescript-eslint, sin información de tipos: reconocen por nombres. Las listas de nombres viven en `packages/eslint-plugin/src/defaults.ts`.
 
-Los envoltorios de TypeScript (`x!`, `x as T`, `<T>x`, `x satisfies T`) y el encadenamiento opcional (`a?.b`) son transparentes: `cy.get("a")!.click()` se reconoce igual que `cy.get("a").click()`.
+Los envoltorios de TypeScript (`x!`, `x as T`, `<T>x`, `x satisfies T`, `x<T>`) y el encadenamiento opcional (`a?.b`) son transparentes: `cy.get("a")!.click()` se reconoce igual que `cy.get("a").click()`, y `(test.only<T>)("x", …)` igual que `test.only("x", …)`.
+
+Una propiedad entre corchetes se reconoce por su nombre si es un string literal o una plantilla sin `${}`: `page["click"]()` y ``page[`click`]()`` son `page.click()`. Con cualquier otra clave, como `page[name]()`, no se reconoce.
 
 - **Framework:** el de `settings.atium.framework`. Si no está, el que revelan los imports del archivo, incluidos los `import type`:
   - Playwright: `@playwright/test` o `playwright/test`;
@@ -333,6 +336,7 @@ Nombres, severidades y presets decididos en [ADR-0023](../adr/0023-arquitectura-
 
 - **Identificadores:** el código (`E2E001`) es el identificador estable de la regla: va en `Finding.ruleId`, en SARIF, en el baseline, en el fingerprint (§11.5), en la URL de la documentación y en la constante `RULE_*` del código. El nombre de ESLint (`atium/no-hard-wait`) solo sirve para configurar la regla y desactivarla con `eslint-disable`. Las reglas cross-file no tienen nombre en ESLint.
 - **Severidad:** la del Finding es la de esta tabla, sea cual sea el nivel que el usuario dé a la regla en ESLint. Los presets activan las reglas `error` como `"error"` en ESLint y las `warning` e `info` como `"warn"`. Una regla en `"off"` no produce Findings.
+- **Título** (`shortDescription` del reporte), decidido en #77: E2E001 `Hard wait detected`, E2E002 `Fragile CSS selector`, E2E003 `Positional XPath`, E2E004 `Positional locator`, E2E005 `Test too large`, E2E006 `Insufficient assertions`, E2E009 `Assertion that is not web-first`, E2E010 `Forgotten .only` y E2E012 `Secrets in tests`. El nombre de la regla en el reporte es el de ESLint sin el prefijo `atium/`.
 - **Preset:** las reglas por archivo marcadas `recommended` entran en `atium/recommended`; todas entran en `atium/strict` (§11.1). Las reglas cross-file no son de ESLint: "activa" significa que `atium lint` la ejecuta salvo que `analyzers["lint-crossfile"].rules` la ponga en `"off"`, y "desactivada", que solo se ejecuta si la pone en `"on"` (§11.10). E2E011 y E2E013 vienen desactivadas porque son `info`, de confianza `medium` y las de más falsos positivos.
 - **Categoría de E2E012:** `Finding.category` no tiene `security`; los secretos van en `maintainability` (§22.3).
 - **En el código:** esta tabla fija los valores (ADR-0023 §3). Cada regla por archivo copia su fila en su `meta.docs` (`AtiumCatalogDocs`: `code`, `severity`, `category`, `confidence`, `source` y `recommended`, más `equivalents`, la regla externa equivalente por framework, si la hay: es la tabla de equivalencias de §11.1 en código, decidida en #60), y un test del plugin comprueba que cada regla registrada coincide con su fila. Decidido en #51.
@@ -369,7 +373,9 @@ Una regla que sale de `recommended` por falsos positivos (§11.7) se actualiza e
 - **Mensajes de ESLint:**
   - Los de las reglas `atium/*` se convierten en Findings con el código de la regla y los valores del catálogo (§11.8).
   - Los de una regla externa que la tabla de equivalencias de los presets (§11.1) declara equivalente a una propia (§11.9) se convierten en Findings con el código de la regla propia.
+  - Si una regla propia y su equivalente reportan la misma posición, queda el Finding de la propia. Un Finding que solo viene de la equivalente lleva el mensaje de la regla externa.
   - Los de las demás reglas se ignoran.
   - Un error de parseo se avisa por stderr con el archivo y no es un Finding.
+- **Findings de las reglas por archivo** (decidido en #77): `analyzer` es `"lint"`, `message` y `suggestion` se redactan con el `redact` de la config (§28.1), que es lo único que protege `message`, y el fingerprint usa el código sin redactar. `suggestion.description` es el código ya corregido: la primera sugerencia de ESLint o, si no hay, el autofix, aplicado al archivo, del que se toman las líneas que toca sin su sangría común. No hay `suggestion` si no queda texto o si alguna de esas líneas coincide con la de un E2E012.
 - **Reglas cross-file:** sus umbrales y cuáles se ejecutan se configuran en `analyzers["lint-crossfile"]`, validado por el `configSchema` del analizador. `rules` es un objeto de código a `"on"` u `"off"` (por ejemplo, `{ E2E011: "on" }`); los códigos que no aparecen toman el valor por defecto del catálogo (§11.8). El CLI construye el índice y crea el analizador con él (14-architecture.md §22.2).
 - **Código de salida:** 1 si hay algún Finding nuevo (fuera del baseline, [13-score-baseline-reports.md §21.3](13-score-baseline-reports.md#213-baseline-clean-as-you-code)) con severidad `error`; 0 si solo hay `warning` o `info` (18-cli-config.md §26.2).

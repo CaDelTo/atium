@@ -86,6 +86,9 @@ and commit the files it writes in `drizzle/`. Migrations are applied when the
 database is opened. `pnpm --filter @atium/storage-sqlite bench` measures
 writes of runs of 1,000 and 5,000 tests.
 
+The tests need Node.js 22.18 or later: they open the database from worker
+threads that run the TypeScript sources directly.
+
 ## Documentation
 
 See [15-storage.md §23.6](../../../docs/design/15-storage.md#236-esquema-sqlite-local)
