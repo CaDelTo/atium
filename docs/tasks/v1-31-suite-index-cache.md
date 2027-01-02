@@ -8,12 +8,13 @@
 ## Contexto
 
 - Diseño: docs/design/03-linter.md §11.4 (caché), docs/design/01-requirements.md §7 (< 3 s con caché), docs/design/15-storage.md (`.atium/`)
-- ADRs: 0006
+- ADRs: 0006, 0030
 - Estándares: docs/engineering/05-performance.md, 06-security.md
 
 ## Hacer
 
 - Guardar en `.atium/cache/` el `FileIndex` de cada archivo, indexado por el hash del contenido, el hash de la configuración de reglas y la versión del esquema de `FileIndex`.
+- Las opciones de los `tsconfig` (v1-30, ADR-0030) no entran en la caché: se leen en cada construcción sin parsear código, y qué archivos cubre cada uno depende también de los que existen.
 - Al construir el índice, reutilizar las entradas válidas y extraer de nuevo solo los archivos que cambiaron.
 - Una entrada corrupta o de otra versión se ignora y se regenera, con un aviso en `debug`. La caché nunca hace fallar el lint (fail-open).
 - Escritura atómica, sin dejar archivos parciales.

@@ -1,6 +1,6 @@
 # ADR-0005: Linter como plugin de ESLint más índice cross-file en el CLI
 
-- Estado: Aceptada; qué regla desactiva `strict` cuando dos se solapan lo reemplaza [ADR-0029](0029-preset-strict.md)
+- Estado: Aceptada; qué regla desactiva `strict` cuando dos se solapan lo reemplaza [ADR-0029](0029-preset-strict.md), y el project service del índice, [ADR-0030](0030-tsconfig-sin-project-service.md)
 - Fecha: 2026-10-08
 - Diseño relacionado: 03-linter.md
 

@@ -8,6 +8,23 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #70 v1-30-suite-index-build
+
+- **Hecho:**
+  - El índice de la suite, en siete PRs: #164, #167, #171, #173, #176 y #188, ya en `main`, y #189 (alias del `tsconfig`), con `Closes #70`, sin mergear.
+  - #189: rama `feat/70-suite-index-tsconfig`. `41e74cc` especifica (rojo: 16 tests, AC-2 entre ellos), `cc5fbcd` implementa con la API de configuración, `3bcf303` limita los archivos de configuración que se leen y `c079755` cubre un `extends` a un dispositivo.
+  - Puertas de #189: `/verify` PASS y `quality-scan` OK sobre `e7de3e7`; `code-reviewer`, `security-reviewer` y `design-auditor` sin pendientes; `delivery-auditor` APROBADO en la ronda 3, sobre `c079755`. Después solo se incorporó `main`, con el mismo diff.
+- **En curso:** la CI de #189. Pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - ADR-0030, aceptado por la persona: el índice lee el `tsconfig` sin el project service. Un archivo fuera de `include` al que solo se llega por un import no recibe los alias.
+  - Un archivo de más de 1 MiB no se indexa (#188), y una configuración de más de 1 MiB no se lee.
+  - Los planes los aprobó `plan-reviewer`, por delegación de la persona; están en #70.
+- **Problemas:**
+  - **TypeScript 5.0 sin probar:** es el mínimo que declara `suite-index`, pero en el repo solo están 6.0.3 (tests) y 5.6.1-rc (comprobado a mano). `eslint-plugin` sigue declarando 4.8.4, aunque `01-requirements.md` pide 5.0. Sin issue.
+  - **Helpers con un tipo alrededor, sin issue:** `const f = (async () => {}) as Fn` no entra en `helpers` (viene de #69), así que sus llamadas quedan como desconocidas.
+  - **`test-guard`:** impidió quitar dos casos duplicados de `build-suite-index.tsconfig.test.ts`; se quedan.
+- **Siguiente paso:** una persona revisa y mergea #189. Con eso quedan desbloqueadas v1-31 (caché del índice) y las reglas que usan el índice.
+
 ### 2027-01-01 — #186 más tests lentos que fallan en runners de CI cargados
 
 - **Hecho:**
@@ -181,27 +198,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Sin decidir, anotado en v1-39: el código de salida de `atium baseline` cuando no escribe porque el análisis quedó incompleto.
   - Sin escribir en otro sitio: un `baseline.json` con BOM UTF-8 se rechaza como JSON inválido; desactivar una regla o reducir `lint.include` cuenta como análisis completo y borra esas entradas; un analizador omitido por `missing-capabilities` impediría actualizar el baseline cuando haya analizadores con historial.
 - **Siguiente paso:** con la CI de #168 en verde, `gh pr ready 168`.
-
-### 2027-01-01 — #66 v1-26-reporter-json
-
-- **Hecho:**
-  - Rama `feat/66-reporter-json`, creada desde `origin/main` (`5225cf2`). PR #162 con `Closes #66`, sin mergear.
-  - Plan aprobado por `plan-reviewer` (opus, ronda 2), por delegación de la persona en esta sesión. Está en el comentario "## Plan aprobado" de #66, con la etiqueta `plan:approved`.
-  - Commits:
-    - `abb2857` `test(reporter-json): specify the JSON reporter`: paquete `@atium/reporter-json` con stub, tests AC, golden escrito a mano, regla `reporters-only-core` y §21.5 "Reporter JSON". Rojo: 14 de 15 tests (el de `id` ya pasaba).
-    - `ba07e7b` `feat(reporter-json): render the report as deterministic JSON`.
-    - `10d1255` `test(reporter-json): cover JSON reporter edge cases`, de `test-writer`.
-    - Dos commits posteriores dan `HEAVY_TEST_TIMEOUT_MS` a las tres propiedades del paquete (`test(reporter-json): revise AC-3`, decidido por `spec-tester`, y el de la propiedad de ida y vuelta).
-  - Puertas: `/verify` PASS sobre `a71492a`; `code-reviewer` (2 rondas) y `security-reviewer` (ronda 1) sin bloqueantes ni importantes; `delivery-auditor` APROBADO en las 2 rondas.
-- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
-- **Decisiones:**
-  - Claves ordenadas por unidades UTF-16 en todos los niveles, sangría de 2 y salto final (13-score-baseline-reports.md §21.5).
-  - AC-2 valida con `z.fromJSONSchema` (experimental, solo en tests) para no añadir ajv (plan de #66).
-  - Excepción de tamaño, de la persona: unas 650 líneas para #66 y hasta 800 en la sesión si la mayoría son tests, documentación o salida esperada. El PR tiene 700 sin lockfile ni bitácora.
-- **Problemas:**
-  - **CI, primera ejecución:** la propiedad de ida y vuelta superó los 5 s en ubuntu con Node 22 (hasta 3,3 s en local con `pnpm test --force`, 0,3 s en aislado). El reporter no es lento: 200 renders en 5 ms.
-  - **`audit` en rojo, también en `main`:** avisos nuevos de pnpm, vite, es-toolkit y js-yaml. `origin/main` da los mismos; no se toca en este PR.
-  - **`test-guard`:** bloqueó a `spec-tester` al crear los tests con una redirección. No se detuvo a preguntar: los creó con Write (que el guard inspecciona) y luego hizo un ajuste de tipos con un script, que el guard no ve. Eran archivos nuevos y se revisaron enteros antes de `abb2857`.
-  - **`__proto__`:** Zod descarta esa clave de `evidence` en `FindingSchema` (core), sin aviso. Sin issue.
-  - **Sugerencia sin aplicar:** `render` lanzaría de forma síncrona si `safeParse` o `JSON.stringify` lanzan (`evidence` cíclica o muy profunda).
-- **Siguiente paso:** una persona revisa y mergea #162. #65 reutiliza la regla `reporters-only-core`, que ya cubre todo `packages/reporters/*`.

@@ -88,7 +88,7 @@ const TestSchema = z
     assertions: z.array(AssertionSchema).readonly(),
     /**
      * Dotted names of the other calls, such as `login` or `loginPage.open`,
-     * once each in order of first appearance; v1-30 resolves them to helpers.
+     * once each in order of first appearance; `helperCalls` has the ones to helpers.
      */
     calls: z.array(NameSchema).readonly(),
     /** Module `let`/`var` variables the test reads, sorted and once each (E2E008). */

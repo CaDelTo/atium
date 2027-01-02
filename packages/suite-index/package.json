@@ -42,7 +42,7 @@
     "zod": "4.6.6"
   },
   "peerDependencies": {
-    "typescript": ">=4.8.4 <6.1.0"
+    "typescript": ">=5.0.0 <6.1.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
