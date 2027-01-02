@@ -152,10 +152,13 @@ describe("listRuns at the edges of skipping unreadable runs", () => {
   );
 });
 
-describe("a broken JSON column", () => {
+describe("a damaged column", () => {
   it.each([
-    ["runs.framework_config", `UPDATE runs SET framework_config = '{"${SECRET}":' WHERE id = `],
-    ["attempts.network", `UPDATE attempts SET network = '{"${SECRET}":' WHERE run_id = `],
+    [
+      "JSON in runs.framework_config",
+      `UPDATE runs SET framework_config = '{"${SECRET}":' WHERE id = `,
+    ],
+    ["JSON in attempts.network", `UPDATE attempts SET network = '{"${SECRET}":' WHERE run_id = `],
   ])(
     "is reported by the warning of listRuns without its text or advice to delete (%s)",
     async (_, update) => {
@@ -169,6 +172,16 @@ describe("a broken JSON column", () => {
       expect(JSON.stringify(logger.entries)).not.toMatch(/delet/i);
     },
   );
+
+  it("is reported by the warning of listRuns without its text when it is a flag that holds one", async () => {
+    const storage = await storageWith(oldest, newest);
+    execute(`UPDATE test_results SET detail_truncated = '${SECRET}' WHERE run_id = '${newest.id}'`);
+
+    await storage.listRuns({ limit: 10 });
+
+    expect(logger.entries).toHaveLength(1);
+    expect(JSON.stringify(logger.entries)).not.toContain(SECRET);
+  });
 
   it("makes getRun name the run, not its content, when it is the framework config", async () => {
     const storage = await storageWith(newest);
