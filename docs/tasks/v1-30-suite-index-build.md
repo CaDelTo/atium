@@ -8,7 +8,7 @@
 ## Contexto
 
 - Diseño: docs/design/03-linter.md §11.4, docs/design/01-requirements.md §7 y §8 (TypeScript y proyectos JS)
-- ADRs: 0005, 0006
+- ADRs: 0005, 0006, 0030
 - Estándares: docs/engineering/02-code-design.md (I/O en `suite-index`), 05-performance.md, 06-security.md (rutas)
 
 ## Hacer

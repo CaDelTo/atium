@@ -8,7 +8,7 @@
 ## Contexto
 
 - Diseño: docs/design/03-linter.md §11.4 (caché), docs/design/01-requirements.md §7 (< 3 s con caché), docs/design/15-storage.md (`.atium/`)
-- ADRs: 0006
+- ADRs: 0006, 0030
 - Estándares: docs/engineering/05-performance.md, 06-security.md
 
 ## Hacer

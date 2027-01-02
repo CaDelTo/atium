@@ -1,7 +1,9 @@
+import { statSync } from "node:fs";
 import path from "node:path";
 import type { Logger } from "@atium/core";
 import type typescript from "typescript";
 import type { CompilerOptions, Diagnostic } from "typescript";
+import { MAX_INDEXED_FILE_BYTES } from "./defaults.js";
 
 /** Gives the compiler options of a file, or `undefined` when no `tsconfig.json` covers it. */
 export type OptionsOf = (file: string) => CompilerOptions | undefined;
@@ -51,10 +53,17 @@ function isPathsPattern([, targets]: readonly [string, unknown]): boolean {
 function readTsconfig(ts: TypeScript, configFile: string): Tsconfig {
   const textOf = ({ messageText }: Diagnostic): string =>
     ts.flattenDiagnosticMessageText(messageText, "\n");
+  // TypeScript reads what `extends` names as it is: `/dev/zero` would never end.
+  const readFile = (file: string): string | undefined => {
+    const stats = statSync(file, { throwIfNoEntry: false });
+    const isReadable = stats?.isFile() && stats.size <= MAX_INDEXED_FILE_BYTES;
+    return isReadable ? ts.sys.readFile(file) : undefined;
+  };
   // `errors` below leaves out the syntax errors of the file itself.
-  const { error } = ts.readConfigFile(configFile, (file) => ts.sys.readFile(file));
+  const { error } = ts.readConfigFile(configFile, readFile);
   const host = {
     ...ts.sys,
+    readFile,
     onUnRecoverableConfigFileDiagnostic: (diagnostic: Diagnostic) => {
       throw new Error(textOf(diagnostic));
     },

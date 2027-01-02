@@ -33,8 +33,9 @@ export async function createModuleResolver(
   optionsOf: OptionsOf = () => undefined,
 ): Promise<ResolveModule> {
   const { default: ts } = await import("typescript");
-  const posixRoot = root.replaceAll(path.sep, "/");
-  const absolute = (file: string): string => path.posix.join(posixRoot, file);
+  // Not `path.posix.join`, which would drop a slash of `//server/share`.
+  const posixRoot = root.replaceAll(path.sep, "/").replace(/\/$/u, "");
+  const absolute = (file: string): string => `${posixRoot}/${file}`;
   // TypeScript prefers the types of `login.d.ts` to the code of `login.js`.
   const code = files.filter((file) => !DECLARATION_FILE.test(file));
   const indexed = new Map(code.map((file) => [absolute(file), file]));

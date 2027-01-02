@@ -47,7 +47,8 @@ export const IGNORED_PATHS = Object.freeze(["**/node_modules/**", ".git/**"] as 
 
 /**
  * Largest file the suite index reads, in bytes: 1 MiB. A larger one is
- * generated code or a bundle, and is left out with a warning.
+ * generated code or a bundle, and is left out with a warning. It also limits
+ * each `tsconfig.json` and the files it extends.
  *
  * Source: 03-linter.md §11.4 (#70).
  */

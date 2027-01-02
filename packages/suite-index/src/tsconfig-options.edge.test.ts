@@ -141,6 +141,20 @@ describe("tsconfig options edge cases", { timeout: HEAVY_TEST_TIMEOUT_MS }, () =
     expect(logger.entries).toEqual([]);
   });
 
+  it("does not read a configuration over 1 MiB, and warns", async () => {
+    const huge = json({ compilerOptions: { paths } });
+
+    const found = await targets({
+      [LOGIN]: LOGIN_SOURCE,
+      "a.spec.ts": specUsing("@helpers/login"),
+      "huge.json": huge + " ".repeat(1_048_577 - huge.length),
+      "tsconfig.json": '{ "extends": "./huge.json" }',
+    });
+
+    expect(found).toEqual({ "a.spec.ts": [null] });
+    expect(logger.entries.map(({ level }) => level)).toEqual(["warn"]);
+  });
+
   it("warns about an invalid option and still follows the alias", async () => {
     const found = await targets({
       [LOGIN]: LOGIN_SOURCE,

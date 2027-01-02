@@ -8,7 +8,7 @@ Decisiones de diseño ya tomadas. Para cambiar una, se crea un ADR nuevo que la 
 | [0002](0002-typescript-esm-node.md) | TypeScript, ESM primero y Node.js 22+ | Aceptada |
 | [0003](0003-modelo-datos-ctrf-zod.md) | Modelo de datos basado en CTRF, definido con Zod, con resultados e intentos separados | Aceptada |
 | [0004](0004-finding-unificado.md) | Finding unificado como única salida de los analizadores | Aceptada |
-| [0005](0005-linter-eslint-plugin.md) | Linter como plugin de ESLint más índice cross-file en el CLI | Aceptada |
+| [0005](0005-linter-eslint-plugin.md) | Linter como plugin de ESLint más índice cross-file en el CLI | Reemplazada parcialmente por 0029 y 0030 |
 | [0006](0006-fail-open.md) | Fail-open en todas las capas | Aceptada |
 | [0007](0007-storage-inmutable-compactacion.md) | Storage con archivos inmutables y compactación | Aceptada |
 | [0008](0008-stryker-y-test-gaps.md) | Integrar Stryker y priorizar Test Gap Analysis sobre un motor de mutación propio | Aceptada |
