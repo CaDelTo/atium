@@ -35,3 +35,4 @@ export type {
   SuiteIndex,
   SuiteTest,
 } from "./suite-index.js";
+export { titlePathAt } from "./title-path-at.js";

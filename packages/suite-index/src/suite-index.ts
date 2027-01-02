@@ -13,6 +13,8 @@ export interface SuiteFile {
   readonly path: string;
   /** What the cross-file rules need from the file. */
   readonly index: FileIndex;
+  /** Whether its `pageObjectDirs` cover it; absent means they do not. */
+  readonly isPageObject?: boolean;
 }
 
 /** A helper and the file that declares it. */
@@ -85,7 +87,15 @@ export interface SuiteIndex {
  * The `settings.atium` of a file, or `undefined` to leave the file out of the
  * index, as ESLint answers for a file it ignores.
  */
-export type FileSettings = ExtractFileIndexOptions | undefined;
+export type FileSettings =
+  | (ExtractFileIndexOptions & {
+      /**
+       * `settings.atium.pageObjectDirs`: globs, relative to the root, of the
+       * Page Object code. Without it, no file is Page Object code.
+       */
+      readonly pageObjectDirs?: readonly string[] | undefined;
+    })
+  | undefined;
 
 /**
  * Gives the settings of a file.
