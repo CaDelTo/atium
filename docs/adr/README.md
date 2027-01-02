@@ -34,5 +34,6 @@ Decisiones de diseño ya tomadas. Para cambiar una, se crea un ADR nuevo que la 
 | [0028](0028-subagentes-mecanicos-a-scripts.md) | Subagentes mecánicos a scripts, puerta de entrega en código y registro de hallazgos para evaluar los agentes | Aceptada |
 | [0029](0029-preset-strict.md) | `strict` activa todas las reglas propias y desactiva la externa equivalente | Aceptada |
 | [0031](0031-listruns-ejecuciones-ilegibles.md) | `listRuns` salta las ejecuciones ilegibles con un aviso | Propuesta |
+| [0032](0032-listruns-tope-de-limit.md) | `listRuns` admite un `limit` de 1 a 500, y SQLite lee por ejecución | Aceptada |
 
 Plantilla: [0000-template.md](0000-template.md)
