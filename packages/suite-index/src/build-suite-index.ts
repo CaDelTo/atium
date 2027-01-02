@@ -28,7 +28,7 @@ export interface BuildSuiteIndexOptions {
  * Finds the files of a test suite, indexes them and follows their imports and
  * helper calls from one file to another (03-linter.md §11.4).
  *
- * A file that cannot be read or parsed, or is too large, is left out with a
+ * A file that cannot be read or parsed, or is over 1 MiB, is left out with a
  * warning and does not stop the build. Path aliases follow the `tsconfig.json`
  * of each file, if it has one. TypeScript and the parser load on the first call.
  *

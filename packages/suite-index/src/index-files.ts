@@ -81,8 +81,9 @@ async function loadParser(): Promise<(source: string, file: string) => TSESTree.
  * Reads, parses and indexes the given files (03-linter.md §11.4). The result
  * does not depend on the order of `files`.
  *
- * A file that cannot be read or parsed, or is over the size limit, is left out with a warning. A file whose
- * real path is outside the root is never read; one warning counts them all.
+ * A file that cannot be read or parsed, or is over the size limit, is left out
+ * with a warning. A file whose real path is outside the root is never read; one
+ * warning counts them all.
  *
  * @param options - See {@link IndexFilesOptions}.
  * @returns The indexed files, sorted by path.
