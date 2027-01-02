@@ -53,7 +53,7 @@ export async function loadTsconfigOptions(options: LoadTsconfigOptionsOptions): 
     const problem = error ?? parsed?.errors[0];
     if (problem !== undefined) {
       logger.warn("A tsconfig.json has errors; some path aliases may not be followed", {
-        file: configFile,
+        file: path.relative(root, configFile),
         error: ts.flattenDiagnosticMessageText(problem.messageText, "\n"),
       });
     }
