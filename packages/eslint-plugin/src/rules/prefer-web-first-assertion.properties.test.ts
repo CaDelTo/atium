@@ -1,3 +1,4 @@
+import { HEAVY_TEST_TIMEOUT_MS } from "@atium/core/testing";
 import { Linter } from "eslint";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -77,26 +78,30 @@ describe("prefer-web-first-assertion: properties", () => {
     return `async function f() { ${c.statement(call)} }`;
   };
 
-  it("fixes into valid code, once, and keeps the finding of what it cannot fix", () => {
-    fc.assert(
-      fc.property(suite, (c) => {
-        const code = build(c);
-        const first = autofixed(code);
-        const again = autofixed(first.output);
+  it(
+    "fixes into valid code, once, and keeps the finding of what it cannot fix",
+    () => {
+      fc.assert(
+        fc.property(suite, (c) => {
+          const code = build(c);
+          const first = autofixed(code);
+          const again = autofixed(first.output);
 
-        // Every message left is a finding without autofix, never a parse error.
-        expect(first.messages.every((m) => m.fatal !== true)).toBe(true);
-        expect(first.messages.every((m) => m.ruleId === "atium/prefer-web-first-assertion")).toBe(
-          true,
-        );
-        expect(again.output).toBe(first.output);
-        expect(again.messages).toHaveLength(first.messages.length);
-        // No expect call is lost or duplicated.
-        expect(first.output.match(/expect/g)?.length).toBe(code.match(/expect/g)?.length);
-      }),
-      { seed: 56, numRuns: 400 },
-    );
-  });
+          // Every message left is a finding without autofix, never a parse error.
+          expect(first.messages.every((m) => m.fatal !== true)).toBe(true);
+          expect(first.messages.every((m) => m.ruleId === "atium/prefer-web-first-assertion")).toBe(
+            true,
+          );
+          expect(again.output).toBe(first.output);
+          expect(again.messages).toHaveLength(first.messages.length);
+          // No expect call is lost or duplicated.
+          expect(first.output.match(/expect/g)?.length).toBe(code.match(/expect/g)?.length);
+        }),
+        { seed: 56, numRuns: 400 },
+      );
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
   it("reports exactly one finding per awaited query, whatever the matcher", () => {
     fc.assert(

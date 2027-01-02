@@ -8,6 +8,19 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #186 más tests lentos que fallan en runners de CI cargados
+
+- **Hecho:**
+  - Rama `test/186-slow-test-timeouts` desde `origin/main` (`f4db0ce`). PR #190 con `Closes #186`, sin mergear. Plan aprobado por `plan-reviewer`, por delegación de la persona; está comentado en #186 con la etiqueta `plan:approved`.
+  - `fb81d77` `test(core)` y `589f451` `test(eslint-plugin)`: `HEAVY_TEST_TIMEOUT_MS` como tercer argumento de nueve `it`: los ocho de `git-client.test.ts` que llaman a `repositoryWithOneCommit()` y uno en `prefer-web-first-assertion.properties.test.ts`. El resto del diff es formato de Prettier.
+  - Puertas: `/verify` PASS, `code-reviewer` sin hallazgos y `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - La persona amplió el alcance de dos tests a nueve: los tres que fallaron en CI y los seis de Git con el mismo coste. Las medidas están en #186 y en el PR.
+  - Los tests de Git no llegan a los 0,8 s en local que pide `04-testing.md`; se incluyen por lo que tardan en CI. La regla no se cambió.
+- **Problemas:** dos tests de esos archivos quedan con el límite por defecto: `fails with GIT_UNAVAILABLE in a repository without commits` (máximo 2953 ms en CI) y `reports exactly one finding per awaited query, whatever the matcher` (2432 ms).
+- **Siguiente paso:** una persona revisa y mergea #190.
+
 ### 2027-01-01 — #77 v1-37-cli-lint
 
 - **Hecho:**
@@ -192,20 +205,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - **`__proto__`:** Zod descarta esa clave de `evidence` en `FindingSchema` (core), sin aviso. Sin issue.
   - **Sugerencia sin aplicar:** `render` lanzaría de forma síncrona si `safeParse` o `JSON.stringify` lanzan (`evidence` cíclica o muy profunda).
 - **Siguiente paso:** una persona revisa y mergea #162. #65 reutiliza la regla `reporters-only-core`, que ya cubre todo `packages/reporters/*`.
-
-### 2027-01-01 — #163 avisos de auditoría en vite, pnpm, es-toolkit y js-yaml
-
-- **Hecho:**
-  - Rama `chore/163-audit-advisories` desde `origin/main` (`5225cf2`). PR #165 con `Closes #163`, sin mergear. El issue no tiene archivo en `docs/tasks/`.
-  - `2ea490b` `chore(deps): fix audit advisories…`: pnpm 12.6.0 → 12.10.1, dependency-cruiser 18.4.0 → 18.7.2 y, solo en el lockfile, vite 8.4.4, es-toolkit 1.54.0, js-yaml 4.3.3 y semver 7.8.6. Sin overrides nuevos.
-  - Puertas: `pnpm audit --audit-level high` termina con 0; `/verify` PASS en la segunda ejecución; `code-reviewer` y `delivery-auditor` en APROBADO, sin hallazgos.
-- **En curso:** la CI del PR #165.
-- **Decisiones** (en el comentario "Plan aprobado" de #163 y en el PR):
-  - El plan lo aprobó `plan-reviewer` (opus), por delegación de la persona en la sesión.
-  - dependency-cruiser se sube porque hasta 18.7.1 fija `semver` 7.8.5 exacto.
-  - `minimatch` (moderate) no se actualiza: 11.0.18, la versión que hoy cumple los 14 días, trae avisos nuevos.
-- **Problemas:**
-  - `pnpm audit` sigue mostrando dos avisos moderate de `minimatch` 10.2.6, que llega por `eslint-plugin-sonarjs` y `typescript-eslint`. No bloquean la CI. `minimatch` 11.0.25 cumple los 14 días el 2027-01-08; para retirar los avisos hay que subir `eslint-plugin-sonarjs` a 4.2.3 o posterior y `typescript-eslint` a 8.74.0 o posterior, también en `packages/eslint-plugin` y `packages/suite-index`. No hay issue creado.
-  - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
-  - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
-- **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
