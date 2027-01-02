@@ -319,4 +319,4 @@ export const RUN_FILE_TEMPORARY_REMOVE_RETRIES = 3;
  *
  * Source: 15-storage.md §23.2.2 and ADR-0032.
  */
-export const LIST_RUNS_MAX_LIMIT: number = Number.MAX_SAFE_INTEGER;
+export const LIST_RUNS_MAX_LIMIT = 500;
