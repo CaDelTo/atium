@@ -3,8 +3,10 @@ import { toPosixRelative } from "@atium/core";
 import atium from "@atium/eslint-plugin";
 import { extractFileIndex } from "@atium/suite-index";
 import type { FileIndex } from "@atium/suite-index";
+import { parse, simpleTraverse } from "@typescript-eslint/typescript-estree";
+import type { TSESTree } from "@typescript-eslint/typescript-estree";
 import { ESLint } from "eslint";
-import type { Linter, Rule } from "eslint";
+import type { Linter, Rule, SourceCode } from "eslint";
 import { LINT } from "../messages.js";
 import { UsageError } from "../usage-error.js";
 import type { LintedFile } from "./findings.js";
@@ -52,7 +54,7 @@ export interface EslintRun {
  */
 export async function runEslint(options: EslintRunOptions): Promise<EslintRun> {
   const { cwd, paths, exclude, catalog } = options;
-  const indexes = new Map<string, FileIndex>();
+  const indexes = new Map<string, FileIndex | undefined>();
   const ruleIds = new Set<string>();
   const hasProjectConfig = (await new ESLint({ cwd }).findConfigFile()) !== undefined;
   const eslint = new ESLint({
@@ -82,15 +84,15 @@ export async function runEslint(options: EslintRunOptions): Promise<EslintRun> {
   };
 }
 
-/** Adds to every file a rule that indexes it from the AST ESLint already has. */
-function indexerConfig(indexes: Map<string, FileIndex>): Linter.Config {
+/** Adds to every file a rule that indexes it, while ESLint has its AST. */
+function indexerConfig(indexes: Map<string, FileIndex | undefined>): Linter.Config {
   const rule: Rule.RuleModule = {
     create: ({ filename, sourceCode }) => ({
       "Program:exit": () => {
-        // The same AST, which ESLint types as ESTree and the index as TSESTree.
-        const program = sourceCode.ast as unknown as Parameters<typeof extractFileIndex>[0];
+        const program = typescriptProgram(filename, sourceCode);
         const settings = { assertFunctionNames: [], i18n: false };
-        indexes.set(filename, extractFileIndex(program, sourceCode.text, settings));
+        const index = program && extractFileIndex(program, sourceCode.text, settings);
+        indexes.set(filename, index);
       },
     }),
   };
@@ -98,6 +100,28 @@ function indexerConfig(indexes: Map<string, FileIndex>): Linter.Config {
     plugins: { [INDEXER.plugin]: { rules: { [INDEXER.rule]: rule } } },
     rules: { [`${INDEXER.plugin}/${INDEXER.rule}`]: "error" },
   };
+}
+
+/**
+ * The AST of a file as the index needs it: that of ESLint if the parser of
+ * typescript-eslint made it. Other parsers, such as the default one of ESLint,
+ * leave out fields the index reads, so the file is parsed again.
+ */
+function typescriptProgram(file: string, sourceCode: SourceCode): TSESTree.Program | undefined {
+  if ("esTreeNodeToTSNodeMap" in sourceCode.parserServices) {
+    // ESLint types as ESTree whatever its parser returns.
+    return sourceCode.ast as unknown as TSESTree.Program;
+  }
+  try {
+    const program = parse(sourceCode.text, { filePath: file, loc: true, range: true });
+    // The index needs the `parent` of every node, which the last argument sets.
+    simpleTraverse(program, { enter: () => undefined }, true);
+    return program;
+  } catch {
+    // Only the project's parser reads this file, such as a `.vue`: its findings
+    // are kept, without the titles of their test.
+    return undefined;
+  }
 }
 
 /** Loads the config before any file, so every error here is of the config. */

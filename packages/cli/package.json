@@ -31,6 +31,7 @@
     "@atium/reporter-json": "workspace:*",
     "@atium/reporter-sarif": "workspace:*",
     "@atium/suite-index": "workspace:*",
+    "@typescript-eslint/typescript-estree": "8.70.1",
     "commander": "15.0.0",
     "eslint": "^9.39.5",
     "typescript": ">=4.8.4 <6.1.0",
