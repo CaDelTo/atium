@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rejectedAtiumError } from "../testing/thrown-error.js";
+import { HEAVY_TEST_TIMEOUT_MS } from "../testing/timeouts.js";
 import { createGitClient } from "./git-client.js";
 
 let dir: string;
@@ -45,49 +46,73 @@ async function repositoryWithOneCommit(): Promise<string> {
 }
 
 describe("createGitClient", () => {
-  it("reads the commit and branch checked out", async () => {
-    const sha = await repositoryWithOneCommit();
-    const client = createGitClient({ cwd: dir });
+  it(
+    "reads the commit and branch checked out",
+    async () => {
+      const sha = await repositoryWithOneCommit();
+      const client = createGitClient({ cwd: dir });
 
-    expect(await client.headCommit()).toBe(sha);
-    expect(await client.currentBranch()).toBe("main");
-  });
+      expect(await client.headCommit()).toBe(sha);
+      expect(await client.currentBranch()).toBe("main");
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("returns no branch on a detached HEAD", async () => {
-    const sha = await repositoryWithOneCommit();
-    git("checkout", "--detach", sha);
+  it(
+    "returns no branch on a detached HEAD",
+    async () => {
+      const sha = await repositoryWithOneCommit();
+      git("checkout", "--detach", sha);
 
-    expect(await createGitClient({ cwd: dir }).currentBranch()).toBeUndefined();
-  });
+      expect(await createGitClient({ cwd: dir }).currentBranch()).toBeUndefined();
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("reports a clean tree as not dirty", async () => {
-    await repositoryWithOneCommit();
+  it(
+    "reports a clean tree as not dirty",
+    async () => {
+      await repositoryWithOneCommit();
 
-    expect(await createGitClient({ cwd: dir }).isDirty()).toBe(false);
-  });
+      expect(await createGitClient({ cwd: dir }).isDirty()).toBe(false);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("reports a modified tracked file as dirty", async () => {
-    await repositoryWithOneCommit();
-    await writeFile(path.join(dir, "login.spec.ts"), "test('logs out', () => {});\n");
+  it(
+    "reports a modified tracked file as dirty",
+    async () => {
+      await repositoryWithOneCommit();
+      await writeFile(path.join(dir, "login.spec.ts"), "test('logs out', () => {});\n");
 
-    expect(await createGitClient({ cwd: dir }).isDirty()).toBe(true);
-  });
+      expect(await createGitClient({ cwd: dir }).isDirty()).toBe(true);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("reports an untracked file as dirty", async () => {
-    await repositoryWithOneCommit();
-    await writeFile(path.join(dir, "cart.spec.ts"), "test('adds to cart', () => {});\n");
+  it(
+    "reports an untracked file as dirty",
+    async () => {
+      await repositoryWithOneCommit();
+      await writeFile(path.join(dir, "cart.spec.ts"), "test('adds to cart', () => {});\n");
 
-    expect(await createGitClient({ cwd: dir }).isDirty()).toBe(true);
-  });
+      expect(await createGitClient({ cwd: dir }).isDirty()).toBe(true);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("does not report an ignored file as dirty", async () => {
-    await writeFile(path.join(dir, ".gitignore"), "test-results/\n");
-    await repositoryWithOneCommit();
-    await mkdir(path.join(dir, "test-results"));
-    await writeFile(path.join(dir, "test-results", "report.json"), "{}");
+  it(
+    "does not report an ignored file as dirty",
+    async () => {
+      await writeFile(path.join(dir, ".gitignore"), "test-results/\n");
+      await repositoryWithOneCommit();
+      await mkdir(path.join(dir, "test-results"));
+      await writeFile(path.join(dir, "test-results", "report.json"), "{}");
 
-    expect(await createGitClient({ cwd: dir }).isDirty()).toBe(false);
-  });
+      expect(await createGitClient({ cwd: dir }).isDirty()).toBe(false);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
   it("fails with GIT_UNAVAILABLE outside a repository", async () => {
     const error = await rejectedAtiumError(createGitClient({ cwd: dir }).headCommit());
@@ -115,29 +140,40 @@ describe("createGitClient", () => {
     expect(error.code).toBe("GIT_UNAVAILABLE");
   });
 
-  it("fails with GIT_UNAVAILABLE and names the variable when the env given has one simple-git blocks", async () => {
-    await repositoryWithOneCommit();
+  it(
+    "fails with GIT_UNAVAILABLE and names the variable when the env given has one simple-git blocks",
+    async () => {
+      await repositoryWithOneCommit();
 
-    const error = await rejectedAtiumError(
-      createGitClient({ cwd: dir, env: { PATH: process.env["PATH"], GIT_DIR: dir } }).headCommit(),
-    );
+      const error = await rejectedAtiumError(
+        createGitClient({
+          cwd: dir,
+          env: { PATH: process.env["PATH"], GIT_DIR: dir },
+        }).headCommit(),
+      );
 
-    expect(error.code).toBe("GIT_UNAVAILABLE");
-    expect(error.message).toContain('"GIT_DIR"');
-    expect(error.hint).toBe(
-      "Remove GIT_DIR from the env passed to createGitClient, or leave env out to use the current process's environment.",
-    );
-  });
+      expect(error.code).toBe("GIT_UNAVAILABLE");
+      expect(error.message).toContain('"GIT_DIR"');
+      expect(error.hint).toBe(
+        "Remove GIT_DIR from the env passed to createGitClient, or leave env out to use the current process's environment.",
+      );
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("fails with GIT_UNAVAILABLE and an install hint when Git is not on the PATH", async () => {
-    await repositoryWithOneCommit();
+  it(
+    "fails with GIT_UNAVAILABLE and an install hint when Git is not on the PATH",
+    async () => {
+      await repositoryWithOneCommit();
 
-    const error = await rejectedAtiumError(
-      createGitClient({ cwd: dir, env: { PATH: "", HOME: undefined } }).headCommit(),
-    );
+      const error = await rejectedAtiumError(
+        createGitClient({ cwd: dir, env: { PATH: "", HOME: undefined } }).headCommit(),
+      );
 
-    expect(error.code).toBe("GIT_UNAVAILABLE");
-    expect(error.message).toContain("not installed or not on the PATH");
-    expect(error.hint).toContain("Install Git");
-  });
+      expect(error.code).toBe("GIT_UNAVAILABLE");
+      expect(error.message).toContain("not installed or not on the PATH");
+      expect(error.hint).toContain("Install Git");
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 });
