@@ -51,12 +51,12 @@ describe("tsconfig options edge cases", { timeout: HEAVY_TEST_TIMEOUT_MS }, () =
     );
   };
 
-  it.each<[string, string, string | null]>([
-    ["covers the first by path", "tests/a.spec.ts", LOGIN],
-    ["covers only the second", "tests/b.spec.ts", null],
+  it.each<[string, string, readonly [string | null, string | null]]>([
+    ["covers only the first by path", "tests/a.spec.ts", [LOGIN, null]],
+    ["covers only the second", "tests/b.spec.ts", [null, LOGIN]],
   ])(
-    "shares the options of the first file of a directory and extension: the tsconfig %s",
-    async (_name, included, shared) => {
+    "gives options only to the covered file of a directory and extension: the tsconfig %s",
+    async (_name, included, [first, second]) => {
       const source = specUsing("@helpers/login");
 
       const found = await targets({
@@ -66,11 +66,11 @@ describe("tsconfig options edge cases", { timeout: HEAVY_TEST_TIMEOUT_MS }, () =
         "tsconfig.json": json({ compilerOptions: { paths }, include: [included] }),
       });
 
-      expect(found).toEqual({ "tests/a.spec.ts": [shared], "tests/b.spec.ts": [shared] });
+      expect(found).toEqual({ "tests/a.spec.ts": [first], "tests/b.spec.ts": [second] });
     },
   );
 
-  it("asks again for another extension and for another directory", async () => {
+  it("gives no options to an uncovered file with another extension or in another directory", async () => {
     const source = specUsing("@helpers/login");
 
     const found = await targets({
@@ -153,19 +153,13 @@ describe("tsconfig options edge cases", { timeout: HEAVY_TEST_TIMEOUT_MS }, () =
     expect(json(logger.entries)).toContain("tsconfig.json");
   });
 
-  it("warns once, and does not throw, when a file disappears before it is asked", async () => {
+  it("gives no options, without warning, to a file that disappears before it is asked", async () => {
     await writeFiles(root, { "tsconfig.json": json({ compilerOptions: { paths } }) });
     const files = ["tests/gone.spec.ts", "tests/lost.spec.ts"];
 
     const optionsOf = await loadTsconfigOptions({ root, files, logger });
 
     expect(files.map(optionsOf)).toEqual([undefined, undefined]);
-    expect(logger.entries).toEqual([
-      {
-        level: "warn",
-        message: expect.any(String) as unknown,
-        context: expect.objectContaining({ file: "tests/gone.spec.ts" }) as unknown,
-      },
-    ]);
+    expect(logger.entries).toEqual([]);
   });
 });
