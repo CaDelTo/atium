@@ -29,8 +29,9 @@ export function isStringLiteral(node: TSESTree.Node): node is TSESTree.StringLit
 }
 
 /**
- * Name of the property of a member expression: `click` in `page.click` and in
- * `page["click"]`; `undefined` for a private or computed non-literal key.
+ * Name of the property of a member expression: `click` in `page.click`,
+ * `page["click"]` and ``page[`click`]``; `undefined` for a private key or a
+ * computed one that {@link literalText} does not read.
  *
  * @param member - A member expression.
  * @returns The property name, or `undefined`.
@@ -39,7 +40,7 @@ export function propertyName(member: TSESTree.MemberExpression): string | undefi
   if (!member.computed) {
     return member.property.type === AST_NODE_TYPES.Identifier ? member.property.name : undefined;
   }
-  return isStringLiteral(member.property) ? member.property.value : undefined;
+  return literalText(member.property);
 }
 
 /**
@@ -66,12 +67,14 @@ export type TransparentWrapper =
   | TSESTree.TSAsExpression
   | TSESTree.TSTypeAssertion
   | TSESTree.TSSatisfiesExpression
+  | TSESTree.TSInstantiationExpression
   | TSESTree.ChainExpression;
 
 /**
  * Whether a node only wraps its expression: the TypeScript `x!`, `x as T`,
- * `<T>x` and `x satisfies T`, or the wrapper of an optional chain `a?.b`
- * (03-linter.md §11.3.1).
+ * `<T>x`, `x satisfies T` and `x<T>`, or the wrapper of an optional chain
+ * `a?.b` (03-linter.md §11.3.1). In `x<T>()` the call holds the type arguments,
+ * so only `(x<T>)()` and `x<T>?.()` have that wrapper.
  *
  * @param node - Any node.
  * @returns `true` for one of those wrappers.
@@ -82,6 +85,7 @@ export function isTransparentWrapper(node: TSESTree.Node): node is TransparentWr
     node.type === AST_NODE_TYPES.TSAsExpression ||
     node.type === AST_NODE_TYPES.TSTypeAssertion ||
     node.type === AST_NODE_TYPES.TSSatisfiesExpression ||
+    node.type === AST_NODE_TYPES.TSInstantiationExpression ||
     node.type === AST_NODE_TYPES.ChainExpression
   );
 }

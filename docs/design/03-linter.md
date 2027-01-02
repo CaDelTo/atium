@@ -116,7 +116,9 @@ Este es el formato de `createConsoleReporter` (`@atium/reporter-console`, `id` `
 
 Las reglas por archivo, `suite-index` y los analizadores reconocen el código E2E con los helpers de `@atium/eslint-plugin/syntax` ([ADR-0023](../adr/0023-arquitectura-linter.md)). Son funciones puras sobre el AST de typescript-eslint, sin información de tipos: reconocen por nombres. Las listas de nombres viven en `packages/eslint-plugin/src/defaults.ts`.
 
-Los envoltorios de TypeScript (`x!`, `x as T`, `<T>x`, `x satisfies T`) y el encadenamiento opcional (`a?.b`) son transparentes: `cy.get("a")!.click()` se reconoce igual que `cy.get("a").click()`.
+Los envoltorios de TypeScript (`x!`, `x as T`, `<T>x`, `x satisfies T`, `x<T>`) y el encadenamiento opcional (`a?.b`) son transparentes: `cy.get("a")!.click()` se reconoce igual que `cy.get("a").click()`, y `(test.only<T>)("x", …)` igual que `test.only("x", …)`.
+
+Una propiedad entre corchetes se reconoce por su nombre si es un string literal o una plantilla sin `${}`: `page["click"]()` y ``page[`click`]()`` son `page.click()`. Con cualquier otra clave, como `page[name]()`, no se reconoce.
 
 - **Framework:** el de `settings.atium.framework`. Si no está, el que revelan los imports del archivo, incluidos los `import type`:
   - Playwright: `@playwright/test` o `playwright/test`;
