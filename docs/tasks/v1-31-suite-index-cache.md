@@ -14,7 +14,7 @@
 ## Hacer
 
 - Guardar en `.atium/cache/` el `FileIndex` de cada archivo, indexado por el hash del contenido, el hash de la configuración de reglas y la versión del esquema de `FileIndex`.
-- Cachear también las `compilerOptions` que `loadTsconfigOptions` pide por directorio y extensión (v1-30), con el hash del `tsconfig.json` y de los que extiende: pedirlas vuelve a parsear un archivo por grupo.
+- Las opciones de los `tsconfig` (v1-30, ADR-0030) no entran en la caché: se leen en cada construcción sin parsear código, y qué archivos cubre cada uno depende también de los que existen.
 - Al construir el índice, reutilizar las entradas válidas y extraer de nuevo solo los archivos que cambiaron.
 - Una entrada corrupta o de otra versión se ignora y se regenera, con un aviso en `debug`. La caché nunca hace fallar el lint (fail-open).
 - Escritura atómica, sin dejar archivos parciales.

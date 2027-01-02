@@ -33,5 +33,6 @@ Decisiones de diseño ya tomadas. Para cambiar una, se crea un ADR nuevo que la 
 | [0027](0027-modelo-reporte-json.md) | Modelo del reporte JSON (findings planos con `baselineState`, sin fecha) e interfaz `Reporter` asíncrona | Aceptada |
 | [0028](0028-subagentes-mecanicos-a-scripts.md) | Subagentes mecánicos a scripts, puerta de entrega en código y registro de hallazgos para evaluar los agentes | Aceptada |
 | [0029](0029-preset-strict.md) | `strict` activa todas las reglas propias y desactiva la externa equivalente | Aceptada |
+| [0030](0030-tsconfig-sin-project-service.md) | El índice de la suite lee los `tsconfig` con la API de configuración de TypeScript, sin el project service | Aceptada |
 
 Plantilla: [0000-template.md](0000-template.md)

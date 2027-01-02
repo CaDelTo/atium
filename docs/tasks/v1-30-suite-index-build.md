@@ -15,7 +15,7 @@
 
 - `buildSuiteIndex({ root, include, exclude, logger, signal })`:
   - descubre los archivos con tinyglobby, sin salir de la raíz;
-  - los parsea con el parser de typescript-eslint y el project service de TypeScript;
+  - los parsea con el parser de typescript-eslint, y lee los `tsconfig` sin el project service (ADR-0030);
   - construye un `SuiteIndex` con los `FileIndex` de v1-29.
 - **Resolución entre archivos:**
   - de cada import y llamada a helper, a su definición;
