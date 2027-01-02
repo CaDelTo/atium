@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LLM_DEFAULTS, QUARANTINE_DEFAULTS } from "../defaults.js";
+import { LINT_DEFAULTS, LLM_DEFAULTS, QUARANTINE_DEFAULTS } from "../defaults.js";
 import { RedactConfigSchema } from "../redact/redactor.js";
 
 /** How quarantined tests are handled (07-flaky.md, "Modos"). */
@@ -18,12 +18,12 @@ const OpenSectionSchema = z.looseObject({}).readonly();
 
 /**
  * The config file (18-cli-config.md §26.3), validated with Zod. Unknown keys
- * at the top level and in `quarantine` and `redact` are errors.
+ * at the top level and in `lint`, `quarantine` and `redact` are errors.
  *
  * - `adapters` and `plugins` are lists of package names.
  * - `storage`, `network`, `gate` and each `analyzers.<name>` are open objects
  *   for now; each phase adds the schema of its section.
- * - `quarantine`, `redact` and `llm` take their defaults when omitted.
+ * - `lint`, `quarantine`, `redact` and `llm` take their defaults when omitted.
  */
 export const AtiumConfigSchema = z
   .strictObject({
@@ -35,6 +35,16 @@ export const AtiumConfigSchema = z
      * `"./tools/my-company-rules.ts"` (14-architecture.md §22.4).
      */
     plugins: NamesSchema.optional(),
+    /** What `atium lint` analyzes: paths or globs from the root (03-linter.md §11.10). */
+    lint: z
+      .strictObject({
+        /** What is analyzed, at least one; the whole working directory by default. */
+        include: z.array(z.string().min(1)).min(1).readonly().default(LINT_DEFAULTS.include),
+        /** What is left out of `include`; nothing by default. */
+        exclude: NamesSchema.default(LINT_DEFAULTS.exclude),
+      })
+      .readonly()
+      .prefault({}),
     /** Where the run history is kept (15-storage.md). */
     storage: OpenSectionSchema.optional(),
     /** Hosts and endpoints of the application under test (09-network-chaos.md). */

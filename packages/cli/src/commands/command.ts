@@ -1,5 +1,6 @@
 import type { Command } from "commander";
-import type { CommandContext } from "../command-context.js";
+import type { RunningCommandContext } from "../command-context.js";
+import type { ExitCode } from "../exit-codes.js";
 
 /**
  * A command of the CLI. Its definition is loaded with the program, so it
@@ -19,9 +20,13 @@ export interface CliCommand {
    *
    * @param context - Working directory, streams, logger and global options.
    * @param options - The command's own option values, as Commander parsed them.
+   * @param args - The positional arguments, such as the paths of `atium lint`.
+   * @returns The exit code, or nothing to exit with 0.
    */
   readonly run: (
-    context: CommandContext,
+    context: RunningCommandContext,
     options: Readonly<Record<string, unknown>>,
-  ) => Promise<void>;
+    args: readonly string[],
+    // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- most commands return nothing
+  ) => Promise<ExitCode | void>;
 }
