@@ -13,7 +13,7 @@
 
 ## Hacer
 
-- Igual que E2E006 (v1-18), pero resolviendo los helpers importados hasta 2 niveles con el índice (v1-30).
+- Igual que E2E006 (v1-18), pero resolviendo los helpers importados hasta 2 niveles con el índice (v1-30): `tests` de cada archivo trae los helpers alcanzados, con su `level` y sus `assertions`, y `hasUnknownCalls` cuando alguna llamada no se pudo resolver (§11.4, "Resolución entre archivos"). Decidir qué hace la regla con un test que tiene llamadas desconocidas.
 - Evitar que un test aparezca dos veces: si E2E006 ya lo reporta y E2E006b concluye lo mismo, decidir cuál queda.
 - Severidad, categoría y confianza según el catálogo de 03-linter.md §11.8 (ADR-0023). Fingerprint con `lintFingerprint` (v1-22).
 - Mensajes en inglés (ADR-0019) y página de documentación de la regla (ADR-0020).
