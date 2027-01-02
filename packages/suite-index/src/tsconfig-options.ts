@@ -97,7 +97,7 @@ export async function loadTsconfigOptions(options: LoadTsconfigOptionsOptions): 
   const warned = new Set<string>();
 
   const warn = (configFile: string, error: unknown): void => {
-    if (!warned.has(configFile)) {
+    if (error !== undefined && !warned.has(configFile)) {
       warned.add(configFile);
       const file = toPosix(path.relative(root, configFile));
       const message = "A tsconfig.json has errors; some path aliases may not be followed";
@@ -118,16 +118,12 @@ export async function loadTsconfigOptions(options: LoadTsconfigOptionsOptions): 
   };
 
   /** The configuration that covers a file: this one or, in order and depth first, one it references. */
-  const covering = (
-    configFile: string,
-    file: string,
-    visited: Set<string>,
-  ): Tsconfig | undefined => {
-    if (visited.has(configFile) || !ts.sys.fileExists(configFile)) {
+  const covering = (config: string, file: string, visited: Set<string>): Tsconfig | undefined => {
+    if (visited.has(config) || !ts.sys.fileExists(config)) {
       return undefined;
     }
-    visited.add(configFile);
-    const tsconfig = load(configFile);
+    visited.add(config);
+    const tsconfig = load(config);
     if (tsconfig?.files.has(file)) {
       return tsconfig;
     }
@@ -146,9 +142,7 @@ export async function loadTsconfigOptions(options: LoadTsconfigOptionsOptions): 
     const nearest = ts.findConfigFile(path.dirname(realPath), (name) => ts.sys.fileExists(name));
     const tsconfig = nearest && covering(nearest, keyOf(ts, realPath), new Set());
     if (tsconfig) {
-      if (tsconfig.problem !== undefined) {
-        warn(tsconfig.path, tsconfig.problem);
-      }
+      warn(tsconfig.path, tsconfig.problem);
       byFile.set(file, tsconfig.options);
     }
     signal?.throwIfAborted();
