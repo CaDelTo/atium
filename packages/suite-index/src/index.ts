@@ -23,12 +23,14 @@ export type {
   IndexedTest,
 } from "./file-index.js";
 export type {
+  ExportReference,
   FileSettings,
   HelperRef,
   ReachedHelper,
   ResolvedCall,
   ResolvedSuiteFile,
   SettingsOf,
+  SuiteExport,
   SuiteFile,
   SuiteIndex,
   SuiteTest,

@@ -105,8 +105,43 @@ describe("resolveSuite edges", () => {
       return `${specifier.slice(2)}.ts`;
     });
 
-    expect(asked).toHaveLength(3);
-    expect(sortedNames(asked)).toEqual(["a.spec.ts ./barrel", "barrel.ts ./a", "barrel.ts ./b"]);
+    expect(asked).toHaveLength(4);
+    expect(sortedNames(asked)).toEqual([
+      "a.spec.ts ./barrel",
+      "a.spec.ts @playwright/test",
+      "barrel.ts ./a",
+      "barrel.ts ./b",
+    ]);
+  });
+
+  it.each([
+    ["overloads", "export function a(x: string): void; export function a(x: unknown) {}"],
+    ["a value and a type", "export const a = 1; export type a = number;"],
+  ])("counts an import in every export with its name: %s", async (_name, lib) => {
+    const files = await resolve(
+      indexOf({ "lib.ts": lib, "user.ts": 'import { a } from "./lib";' }),
+    );
+
+    const users = files
+      .get("lib.ts")
+      ?.exports.map(({ references }) => references.map(({ file }) => file));
+    expect(users).toEqual([["user.ts"], ["user.ts"]]);
+  });
+
+  it("keeps the references of each star re-export apart", async () => {
+    const files = await resolve(
+      indexOf({
+        "barrel.ts": 'export * from "./a"; export * from "./b";',
+        "a.ts": "export function a() {}",
+        "b.ts": "export function b() {}",
+        "user.ts": 'import { b } from "./barrel";',
+      }),
+    );
+
+    const users = files
+      .get("barrel.ts")
+      ?.exports.map(({ references }) => references.map(({ file }) => file));
+    expect(users).toEqual([[], ["user.ts"]]);
   });
 
   it("does not change the indexes it is given", async () => {

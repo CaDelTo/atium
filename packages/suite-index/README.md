@@ -45,16 +45,17 @@ const suite = await buildSuiteIndex({
   settingsOf: (file) => ({ assertFunctionNames: ["verify*"], i18n: false }),
   logger,
 });
-for (const { path, tests } of suite.files) {
+for (const { path, tests, exports } of suite.files) {
   for (const { test, helpers, hasUnknownCalls } of tests) {
     console.log(path, test.fullTitle, helpers.length, hasUnknownCalls);
   }
+  console.log(exports.filter(({ references }) => references.length === 0));
 }
 ```
 
 Besides its `index`, each file has what the other files tell about it: the
-helpers each test reaches up to two calls away and the helper each call goes
-to. Only relative imports to indexed files are
+helpers each test reaches up to two calls away, the helper each call goes to,
+and the uses of each export. Only relative imports to indexed files are
 followed; `hasUnknownCalls` tells when a test calls something else.
 
 It never reads a file whose real path is outside `root`. A file that cannot be
