@@ -8,6 +8,23 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #70 v1-30-suite-index-build
+
+- **Hecho:**
+  - El índice de la suite, en siete PRs: #164, #167, #171, #173, #176 y #188, ya en `main`, y #189 (alias del `tsconfig`), con `Closes #70`, sin mergear.
+  - #189: rama `feat/70-suite-index-tsconfig`. `41e74cc` especifica (rojo: 16 tests, AC-2 entre ellos), `cc5fbcd` implementa con la API de configuración, `3bcf303` limita los archivos de configuración que se leen y `c079755` cubre un `extends` a un dispositivo.
+  - Puertas de #189: `/verify` PASS y `quality-scan` OK sobre `e7de3e7`; `code-reviewer`, `security-reviewer` y `design-auditor` sin pendientes; `delivery-auditor` APROBADO en la ronda 3, sobre `c079755`. Después solo se incorporó `main`, con el mismo diff.
+- **En curso:** la CI de #189. Pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - ADR-0030, aceptado por la persona: el índice lee el `tsconfig` sin el project service. Un archivo fuera de `include` al que solo se llega por un import no recibe los alias.
+  - Un archivo de más de 1 MiB no se indexa (#188), y una configuración de más de 1 MiB no se lee.
+  - Los planes los aprobó `plan-reviewer`, por delegación de la persona; están en #70.
+- **Problemas:**
+  - **TypeScript 5.0 sin probar:** es el mínimo que declara `suite-index`, pero en el repo solo están 6.0.3 (tests) y 5.6.1-rc (comprobado a mano). `eslint-plugin` sigue declarando 4.8.4, aunque `01-requirements.md` pide 5.0. Sin issue.
+  - **Helpers con un tipo alrededor, sin issue:** `const f = (async () => {}) as Fn` no entra en `helpers` (viene de #69), así que sus llamadas quedan como desconocidas.
+  - **`test-guard`:** impidió quitar dos casos duplicados de `build-suite-index.tsconfig.test.ts`; se quedan.
+- **Siguiente paso:** una persona revisa y mergea #189. Con eso quedan desbloqueadas v1-31 (caché del índice) y las reglas que usan el índice.
+
 ### 2027-01-01 — #127 v1-57-analyzer-findings-spread
 
 - **Hecho:**
@@ -185,28 +202,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
   - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
 - **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
-
-### 2027-01-01 — #60 v1-20-presets
-
-- **Hecho:**
-  - Rama `feat/60-presets`, creada desde `origin/main` (`5225cf2`). PR #161 con `Closes #60`, sin mergear.
-  - Decisiones aprobadas por la persona; el plan lo aprobó `plan-reviewer` (opus, ronda 2) por delegación. Está en el comentario "## Plan aprobado" de #60, con la excepción de tamaño (tope de unas 800 líneas sin lockfile; quedó en 695).
-  - Commits:
-    - `d767673` `test(eslint-plugin)`: especificación en rojo (43 tests AC fallan por assertion), dependencias, constantes, ADR-0029, diseño y `docs/rules/presets.md`.
-    - `c2cf698` `feat(eslint-plugin)`: `createPresets` en `src/presets.ts` y `equivalents` en E2E010.
-    - `f0a2173` `test(eslint-plugin)`: casos borde de `test-writer`, sin bugs.
-    - `51dad17` y `9a2bfcc` `docs(eslint-plugin)`: correcciones de `/review`.
-  - Puertas: `/verify` PASS en `51dad17` (`9a2bfcc` solo añade dos imports a un ejemplo del README); `quality-scan` OK; `code-reviewer` solo sugerencias en 2 pasadas; `design-auditor` CONFORME; `delivery-auditor` RECHAZADO en la ronda 1 (README incompleto) y APROBADO en la 2.
-  - `recommended` sobre `examples/playwright-demo` da exactamente los problemas sembrados de sus reglas.
-- **En curso:** nada en el código. Falta que la CI de #161 termine; el PR pasa a listo con los checks `verify (…)` en verde.
-- **Decisiones** (03-linter.md §11.1, "decidido en #60", y ADR-0029):
-  - Cada preset es un array con un bloque Playwright y otro Cypress por `files`.
-  - Única equivalencia: E2E010 ↔ `playwright/no-focused-test`. `recommended` usa la externa y `strict`, la propia.
-  - Los plugins externos son `dependencies` con rango.
-  - La tabla de equivalencias en código es `meta.docs.equivalents`: v1-37 la lee de `plugin.rules`.
-- **Problemas:**
-  - Límites documentados: una suite de Cypress fuera de `*.cy.*` y `cypress/` no reporta `it.only` con `recommended`, y `playwright/missing-playwright-await` da errores falsos con jest-dom.
-  - `cypress/no-unnecessary-waiting` (6.4.4) lanza un TypeError con `cy.wait(x)` si `x` es un global o no está declarado. No lo usamos; no se ha avisado al proyecto.
-  - Renovate propondrá eslint-plugin-cypress 7, que exige ESLint 10. `renovate.json` no lo limita.
-  - `test-guard` bloqueó a `spec-tester` al crear sus dos tests nuevos con una redirección de shell. Los creó con Write, que el hook revisa y permitió, y luego corrigió su lint con un script de Python, que el hook no ve. No se tocó ningún test existente.
-- **Siguiente paso:** con la CI de #161 en verde, una persona revisa y mergea. Después quedan desbloqueadas las tareas que dependen de v1-20, como v1-37 cuando se cierren las demás.
