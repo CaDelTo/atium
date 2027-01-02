@@ -8,6 +8,23 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #127 v1-57-analyzer-findings-spread
+
+- **Hecho:**
+  - Rama `fix/127-analyzer-findings-spread`, desde `origin/main` (`9f55b8f`). PR #182 con `Closes #127`, sin mergear. Plan aprobado por `plan-reviewer` (ronda 2), por delegación de la persona; está comentado en #127 con la etiqueta `plan:approved`.
+  - `0f9bdae` `test(core)`: AC-1 en `run-analyzers.volume.test.ts`. Rojo: `RangeError` en `run-analyzers.ts:176`.
+  - `b84fbe4` `fix(core)`: `runAnalyzers` junta los hallazgos con un `for` en lugar de un spread.
+  - `08b2bcc` `test(core)`: orden de los hallazgos empatados, en `run-analyzers.order.test.ts` (de `test-writer`; detecta el mutante `unshift`).
+  - Puertas sobre `08b2bcc`: `/verify` PASS, `code-reviewer` sin hallazgos y `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** la rama se actualizó con merge de `origin/main` (`0f92844`: #173, #174 y #177); solo hubo conflicto en esta bitácora. Falta la CI del PR #182, que pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:** ninguna nueva. Sin changeset, porque `@atium/core` es `private`.
+- **Problemas:**
+  - **Regla de la sesión incumplida:** `spec-tester` cambió con `sed` una assertion del test AC-1 nuevo, antes de su primer commit, aunque los tests nuevos solo se escriben con Write o Edit. Consta en el PR.
+  - **`test-guard`:** bloqueó a `test-writer` un comando sobre una copia temporal con un test; no se reintentó.
+  - **Spread en `packages/suite-index/src/extract-file-index.ts:324`:** se dejó, porque está acotado a los fixtures de una sola llamada. Sin issue.
+  - **Primera CI del PR #182:** falló `selectors.edge.test.ts` (presupuesto de 2000 ms) en macOS con Node 24, el caso que corrige #174; pasó al relanzar el job. El test AC-1 tardó entre 2,4 y 17,5 s en los runners, con un límite de 60 s.
+- **Siguiente paso:** una persona revisa y mergea #182.
+
 ### 2027-01-01 — #130 v1-60-eslint-syntax-shapes
 
 - **Hecho:**
@@ -193,36 +210,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Renovate propondrá eslint-plugin-cypress 7, que exige ESLint 10. `renovate.json` no lo limita.
   - `test-guard` bloqueó a `spec-tester` al crear sus dos tests nuevos con una redirección de shell. Los creó con Write, que el hook revisa y permitió, y luego corrigió su lint con un script de Python, que el hook no ve. No se tocó ningún test existente.
 - **Siguiente paso:** con la CI de #161 en verde, una persona revisa y mergea. Después quedan desbloqueadas las tareas que dependen de v1-20, como v1-37 cuando se cierren las demás.
-
-### 2026-12-14 — #59 v1-19-rule-e2e012-secrets
-
-- **Hecho:**
-  - Rama `feat/59-rule-no-hardcoded-secret`, creada desde `origin/main` (`ef7005f`). PR #160 en borrador, con `Closes #59` y sin mergear.
-  - Plan aprobado por la persona, con cambios: está en el comentario "## Plan aprobado" de #59 y el issue tiene la etiqueta `plan:approved`. `plan-reviewer` (opus) pidió CAMBIOS en 2 rondas, todos aplicados.
-  - Commits:
-    - `4cca626` `test(eslint-plugin): specify no-hardcoded-secret`. Stubs, tests AC, constantes en `defaults.ts`, export de `REDACT_DEFAULTS` desde `@atium/core` y `@atium/core/pure`, y viñeta E2E012 en 03-linter.md §11.3.1. Rojo: 142 de 144 tests.
-    - `d6c2c14` `feat(eslint-plugin): add no-hardcoded-secret (E2E012)`. Contiene `rules/no-hardcoded-secret.ts`, `rules/entropy.ts`, el registro, `docs/rules/e2e012.md` y el README.
-    - `e0873c4` `test(eslint-plugin): cover no-hardcoded-secret edge cases`, de `test-writer`, que no encontró bugs.
-    - `21890d4` `docs(design)`. Detalla en §11.3.1 los 7 casos que `design-auditor` vio sin especificar: asignación compuesta, claves calculadas, alias, `new`, varios patrones y otros.
-  - Puertas:
-    - `/verify`: PASS.
-    - `quality-scan`: OK.
-    - `code-reviewer`: solo sugerencias.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: RECHAZADO en la ronda 1 (solo por el tamaño) y APROBADO en la ronda 2.
-    - `delivery-approval.mjs 59` marcado y push con `open-pr.mjs`.
-- **En curso:** el PR #160 sigue en borrador. Falta ejecutar `gh pr ready 160` cuando los checks `verify (…)` estén en verde.
-- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E012", y en el comentario "Plan aprobado" de #59):
-  - **Nombres:** se reutilizan `REDACT_DEFAULTS.bodyFields` sin `cardnumber` ni `cvv`, más `authorization`. Se comparan con el `nameMatcher` de core, a través de `redactHeaders`.
-  - **Valores ficticios:** cuentan la entropía y 8 palabras (test, example, dummy, fake, mock, sample, placeholder, changeme). Las palabras también se aplican a los patrones.
-  - **Patrones:** jwt, aws-key, gcp-key y azure-key. `bearer` no, porque daría un falso positivo con `test("rejects bearer tokens")`.
-  - **Longitud mínima:** no hay constante. Basta con log2(11) = 3.46 < 3.5.
-  - **Excepción de tamaño del PR** (1279 líneas, unas 930 de tests), aprobada por la persona en issuecomment-7690283158.
-  - `REDACT_DEFAULTS` también sale de la raíz de `@atium/core`, porque `pure/index.test.ts` lo exige. No lleva changeset porque el paquete es `private`.
-- **Problemas:**
-  - **Huella del hallazgo (v1-22, `lintFingerprint`):** hashea el código del nodo reportado, que en E2E012 es el propio secreto. Es un SHA-1 recortado a 16 caracteres y no contiene el literal, así que AC-3 se cumple. Aun así, v1-22 tiene que tenerlo en cuenta.
-  - **Sugerencias de `code-reviewer` sin aplicar:**
-    - Comparar nombres a través de `redactHeaders` es indirecto. Si aparece otra consumidora, convendría exponer un helper en core.
-    - Una clave string no pasa por `looksLikeSecret` antes de usarse como nombre.
-  - La regla no se ha ejecutado sobre `examples/`. Lo comprueba la aceptación de la fase.
-- **Siguiente paso:** con la CI de #160 en verde, `gh pr ready 160`. Después, una persona revisa y mergea.
