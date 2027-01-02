@@ -13,8 +13,8 @@ ADRs: 0005, 0023
 Estándares: docs/engineering/04-testing.md
 
 - `propertyName` (`syntax/ast.ts:35-40`) solo acepta literales de string como clave calculada, así que ``page[`click`]`` no se reconoce como acción.
-- `unwrap` (`syntax/ast.ts:57-67`) no quita `TSInstantiationExpression`, así que `test.only<T>(…)` no se reconoce como bloque de test.
-- Las reglas todavía están vacías, así que hoy no afecta a nadie; afectará a las reglas E2E.
+- `unwrap` (`syntax/ast.ts:57-67`) no quita `TSInstantiationExpression`, así que `(test.only<T>)(…)` y `test.only<T>?.(…)` no se reconocen como bloque de test. La forma directa `test.only<T>(…)` ya se reconocía: el parser guarda sus argumentos de tipo en la llamada, sin ese nodo (comprobado en #130).
+- Afecta a las reglas E2E y a `suite-index`, que usan estos helpers.
 
 ## Hacer
 

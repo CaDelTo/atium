@@ -19,6 +19,7 @@ import type {
 } from "@atium/core";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { prepareDatabaseFile } from "./database-file.js";
 import { SQLITE_BUSY_TIMEOUT_MS } from "./defaults.js";
@@ -53,7 +54,8 @@ const MIGRATIONS_FOLDER = fileURLToPath(new URL("../drizzle", import.meta.url));
  * system does not support it, the storage still opens and logs a warning. A
  * new file is readable only by its owner, like run files, and a database path
  * that is a symlink or that a symlink takes outside `rootDir` is rejected.
- * Each `writeRun` stores the whole run in one transaction.
+ * Each `writeRun` stores the whole run in one transaction. Several processes
+ * can open a new database at the same time.
  *
  * Besides the codes of {@link Storage}, `writeRun` returns `MODEL_INVALID`
  * for a run that does not match `RunSchema` or that repeats a `testId`, or an
@@ -88,7 +90,7 @@ export async function openSqliteStorage(
   let client: Database.Database | undefined;
   try {
     client = new Database(file, { timeout: SQLITE_BUSY_TIMEOUT_MS });
-    const mode: unknown = client.pragma("journal_mode = WAL", { simple: true });
+    const mode: unknown = turnOnWal(client);
     if (mode !== "wal") {
       options.logger.warn("SQLite could not turn on WAL mode; readers may block writes", {
         file,
@@ -97,11 +99,39 @@ export async function openSqliteStorage(
     }
     client.pragma("foreign_keys = ON");
     const db = drizzle({ client });
-    migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+    applyMigrations(db);
     return ok(new SqliteStorage(client, prepareStatements(db), { file, logger: options.logger }));
   } catch (error) {
     client?.close();
     return err(unavailable(`open the SQLite database at ${quoteForMessage(file)}`, error));
+  }
+}
+
+/** Turns on WAL mode and returns the journal mode that SQLite ends up using. */
+function turnOnWal(client: Database.Database): unknown {
+  const setMode = (): unknown => client.pragma("journal_mode = WAL", { simple: true });
+  try {
+    return setMode();
+  } catch {
+    // While another connection writes, this pragma fails at once, without
+    // waiting `SQLITE_BUSY_TIMEOUT_MS`; taking the write lock does wait.
+    client.exec("BEGIN IMMEDIATE; COMMIT");
+    return setMode();
+  }
+}
+
+/** Applies the pending migrations. */
+function applyMigrations(db: BetterSQLite3Database): void {
+  const apply = (): void => {
+    migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  };
+  try {
+    apply();
+  } catch {
+    // Drizzle reads the applied migrations before its transaction, so another
+    // process may have applied them in between. The second attempt sees them;
+    // any other error happens again.
+    apply();
   }
 }
 

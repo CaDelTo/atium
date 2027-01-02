@@ -32,6 +32,59 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - **`test-guard`** bloqueó una redirección de shell a un archivo de prueba del scratchpad, que se rehízo con Write, y recortes prescindibles de `eslint-runner.test.ts`, a los que se renunció.
 - **Siguiente paso:** una persona revisa y mergea #177. Después, `gh pr edit 179 --base main`, merge de `main` en su rama y pasarlo a listo; igual con #180 y #181, en ese orden.
 
+### 2027-01-01 — #130 v1-60-eslint-syntax-shapes
+
+- **Hecho:**
+  - Rama `fix/130-syntax-shapes` desde `origin/main` (`9f55b8f`). PR #178 con `Closes #130`, sin mergear. Plan aprobado por `plan-reviewer` (opus), por delegación de la persona; está comentado en #130 con la etiqueta `plan:approved`.
+  - `c284423` especifica (rojo: 7 tests `AC-n`), `ebf004d` implementa en `packages/eslint-plugin/src/syntax/ast.ts` y actualiza §11.3.1, `e732395` añade los tests a nivel de regla.
+  - Puertas: `/verify` PASS sobre `e732395`; `code-reviewer` sin hallazgos; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - `propertyName` reutiliza `literalText`, así que también acepta `page["click" as const]`. Está en §11.3.1.
+  - `FILE_INDEX_SCHEMA_VERSION` no cambia: `suite-index` da más resultados en archivos con estas formas, pero la forma del índice es la misma. Solo consta en #130 y en el PR.
+- **Problemas:**
+  - **La tarea partía de un dato incorrecto:** `test.only<T>(…)` ya se reconocía. Solo fallaban `(test.only<T>)(…)` y `test.only<T>?.(…)`. El archivo de la tarea está corregido.
+  - **Arreglos inválidos con el callee entre paréntesis, previos y sin issue:** la sugerencia de E2E001 en `(cy.get("a").wait)(500)` y el autofix de E2E009 en `(expect as any)(await …)` generan código que no compila. Con #130 también llega a `(cy.get("a").wait<T>)(500)`.
+  - **Para v1-31 (caché del índice):** un cambio en los helpers de sintaxis cambia el resultado sin cambiar `FILE_INDEX_SCHEMA_VERSION`. La clave de la caché tiene que cubrirlo.
+- **Siguiente paso:** una persona revisa y mergea #178.
+
+### 2027-01-01 — #116 v1-46-sqlite-migration-race
+
+- **Hecho:**
+  - Rama `fix/116-sqlite-migration-race` desde `origin/main` (`6d8ab60`), con merge hasta `9f55b8f`. PR #175 con `Closes #116`, sin mergear.
+  - `96fbcec` `test(storage-sqlite)`: tests de especificación en `test/concurrent-open.test.ts` y su worker; los dos AC-1 en rojo 12 de 12 veces, AC-3 ya pasaba.
+  - `faf0fe0` `fix(storage-sqlite)`: `turnOnWal` y `applyMigrations` en `src/sqlite-storage.ts`, y 15-storage.md §23.6.
+  - `e49f283` y `a875b22` `test(storage-sqlite)`: `test/open-after-race.test.ts`, de `test-writer`, y la nota de Node 22.18 en el README del paquete.
+  - Puertas: `/verify` PASS sobre `aafa313`; `quality-scan` OK; `code-reviewer`, dos importantes en la ronda 1, corregidos, y ninguno en la 2; `security-reviewer` sin hallazgos; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** la CI del PR #175.
+- **Decisiones** (en el comentario "Plan aprobado" de #116; aprobó `plan-reviewer` (opus), por delegación de la persona):
+  - Había una segunda carrera que el issue no cita: `PRAGMA journal_mode = WAL` falla al instante con `SQLITE_BUSY` si otra conexión tiene el lock de escritura. Se arregla en el mismo PR, porque sin eso la apertura concurrente seguía fallando.
+  - Un solo reintento en cada paso. Una base que sigue bloqueada puede tardar unos 10 s en dar el error, no 5.
+- **Problemas:**
+  - `bench-compare.mjs` también falla con los cambios de `packages/storage/sqlite`: no construye `@atium/core` en la base exportada. Se midió a mano, sin regresión. Sin issue.
+  - Los tests con workers necesitan Node 22.18 o posterior. El README raíz sigue diciendo "22 or later".
+- **Siguiente paso:** una persona revisa y mergea #175. #123 (v1-53) puede reutilizar `test/open-storage.worker.ts` para sus escrituras concurrentes.
+
+### 2027-01-01 — #172 tests lentos que fallan en runners de CI cargados
+
+- **Hecho:**
+  - Rama `test/172-slow-test-timeouts` desde `origin/main` (`9f55b8f`). PR #174 con `Closes #172`, sin mergear.
+  - `fe67464` `test(eslint-plugin)` y `54a348f` `test(cli)`: `HEAVY_TEST_TIMEOUT_MS` como tercer argumento de once `it`: 2 en `entropy.edge.test.ts`, 1 en `selectors.edge.test.ts` y 8 en `run-doctor.test.ts`. El resto de esos commits es formato de Prettier.
+  - `0e8721c` `test(eslint-plugin)`: el presupuesto de `stays fast on 1 MiB of %s` (`selectors.edge.test.ts`, dos casos) pasa de 2000 a 10 000 ms, también con `HEAVY_TEST_TIMEOUT_MS`.
+  - Plan aprobado por `plan-reviewer` (opus, ronda 1), por delegación de la persona; está comentado en #172 con la etiqueta `plan:approved`.
+  - Puertas: `/verify` PASS sobre `54a348f` y sobre `0e8721c`. En la ronda 1, `code-reviewer` y `security-reviewer` sin hallazgos y `delivery-auditor` APROBADO; la revisión de la ampliación consta en el PR.
+- **En curso:** la CI del PR #174. Pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (en "## Plan aprobado" y "## Actualización del plan aprobado" de #172):
+  - La persona amplió los seis tests del issue a once, por tener el mismo coste. Los cuatro añadidos de `run-doctor` no habían fallado en los runs revisados y, en local, ninguno de los ocho llega a los 0,8 s de 04-testing.md.
+  - Sin tests nuevos, por indicación de la persona.
+  - La persona añadió después el presupuesto de 1 MiB, que había fallado dos veces en CI sin regresión (2197 y 2117 ms). Sin `SELECTOR_MAX_LENGTH`, `parsel-js` no termina en 40 s con ninguno de los dos casos, así que 10 s siguen detectándolo.
+- **Problemas:**
+  - **Causa en `entropy.edge`:** construir `fc.string({ unit: "binary" })` por primera vez en un proceso cuesta unos 0,3 s, y 5,3 s en una medida con la máquina cargada. Lo paga el primer test que la construye, y el orden es aleatorio. Un test nuevo que la construya dentro del `it` puede fallar igual; `entropy.test.ts` la construye a nivel de módulo, fuera del límite del test.
+  - **Otros presupuestos de tiempo:** los de `selectors.test.ts` y `no-hardcoded-secret.edge.test.ts` no se tocaron, por indicación de la persona.
+  - **`bench-compare.mjs`** sigue fallando con cualquier cambio en `packages/cli` (ver la entrada de #65). Aquí no se comparó; el cambio no toca producción.
+  - **Hook de formato:** Prettier no se ejecutó al editar en `.claude/worktrees/task-172`, creado a mano. No se investigó por qué.
+- **Siguiente paso:** una persona revisa y mergea #174. Cierra el problema "Timeouts de CI en tests ajenos" de la entrada de #65.
+
 ### 2027-01-01 — #65 v1-25-reporter-console
 
 - **Hecho:**
@@ -164,99 +217,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Renovate propondrá eslint-plugin-cypress 7, que exige ESLint 10. `renovate.json` no lo limita.
   - `test-guard` bloqueó a `spec-tester` al crear sus dos tests nuevos con una redirección de shell. Los creó con Write, que el hook revisa y permitió, y luego corrigió su lint con un script de Python, que el hook no ve. No se tocó ningún test existente.
 - **Siguiente paso:** con la CI de #161 en verde, una persona revisa y mergea. Después quedan desbloqueadas las tareas que dependen de v1-20, como v1-37 cuando se cierren las demás.
-
-### 2026-12-14 — #59 v1-19-rule-e2e012-secrets
-
-- **Hecho:**
-  - Rama `feat/59-rule-no-hardcoded-secret`, creada desde `origin/main` (`ef7005f`). PR #160 en borrador, con `Closes #59` y sin mergear.
-  - Plan aprobado por la persona, con cambios: está en el comentario "## Plan aprobado" de #59 y el issue tiene la etiqueta `plan:approved`. `plan-reviewer` (opus) pidió CAMBIOS en 2 rondas, todos aplicados.
-  - Commits:
-    - `4cca626` `test(eslint-plugin): specify no-hardcoded-secret`. Stubs, tests AC, constantes en `defaults.ts`, export de `REDACT_DEFAULTS` desde `@atium/core` y `@atium/core/pure`, y viñeta E2E012 en 03-linter.md §11.3.1. Rojo: 142 de 144 tests.
-    - `d6c2c14` `feat(eslint-plugin): add no-hardcoded-secret (E2E012)`. Contiene `rules/no-hardcoded-secret.ts`, `rules/entropy.ts`, el registro, `docs/rules/e2e012.md` y el README.
-    - `e0873c4` `test(eslint-plugin): cover no-hardcoded-secret edge cases`, de `test-writer`, que no encontró bugs.
-    - `21890d4` `docs(design)`. Detalla en §11.3.1 los 7 casos que `design-auditor` vio sin especificar: asignación compuesta, claves calculadas, alias, `new`, varios patrones y otros.
-  - Puertas:
-    - `/verify`: PASS.
-    - `quality-scan`: OK.
-    - `code-reviewer`: solo sugerencias.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: RECHAZADO en la ronda 1 (solo por el tamaño) y APROBADO en la ronda 2.
-    - `delivery-approval.mjs 59` marcado y push con `open-pr.mjs`.
-- **En curso:** el PR #160 sigue en borrador. Falta ejecutar `gh pr ready 160` cuando los checks `verify (…)` estén en verde.
-- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E012", y en el comentario "Plan aprobado" de #59):
-  - **Nombres:** se reutilizan `REDACT_DEFAULTS.bodyFields` sin `cardnumber` ni `cvv`, más `authorization`. Se comparan con el `nameMatcher` de core, a través de `redactHeaders`.
-  - **Valores ficticios:** cuentan la entropía y 8 palabras (test, example, dummy, fake, mock, sample, placeholder, changeme). Las palabras también se aplican a los patrones.
-  - **Patrones:** jwt, aws-key, gcp-key y azure-key. `bearer` no, porque daría un falso positivo con `test("rejects bearer tokens")`.
-  - **Longitud mínima:** no hay constante. Basta con log2(11) = 3.46 < 3.5.
-  - **Excepción de tamaño del PR** (1279 líneas, unas 930 de tests), aprobada por la persona en issuecomment-7690283158.
-  - `REDACT_DEFAULTS` también sale de la raíz de `@atium/core`, porque `pure/index.test.ts` lo exige. No lleva changeset porque el paquete es `private`.
-- **Problemas:**
-  - **Huella del hallazgo (v1-22, `lintFingerprint`):** hashea el código del nodo reportado, que en E2E012 es el propio secreto. Es un SHA-1 recortado a 16 caracteres y no contiene el literal, así que AC-3 se cumple. Aun así, v1-22 tiene que tenerlo en cuenta.
-  - **Sugerencias de `code-reviewer` sin aplicar:**
-    - Comparar nombres a través de `redactHeaders` es indirecto. Si aparece otra consumidora, convendría exponer un helper en core.
-    - Una clave string no pasa por `looksLikeSecret` antes de usarse como nombre.
-  - La regla no se ha ejecutado sobre `examples/`. Lo comprueba la aceptación de la fase.
-- **Siguiente paso:** con la CI de #160 en verde, `gh pr ready 160`. Después, una persona revisa y mergea.
-
-### 2026-12-13 — #58 v1-18-rule-e2e006-assertions
-
-- **Hecho:**
-  - Rama `feat/58-rule-require-assertion` creada desde `origin/main` y rebasada sobre `6746946` (#152). PR #159 en borrador con `Closes #58`, sin mergear.
-  - Plan aprobado por la persona (comentario "## Plan aprobado" en #58, etiqueta `plan:approved`). `plan-reviewer` (opus) dio APROBADO en la ronda 3, tras REQUIRE PERSONA (P1-P3) y CAMBIOS.
-  - Commits:
-    - `776c241` `test(eslint-plugin): specify require-assertion`: 71 tests AC en rojo contra el stub. Incluye las decisiones de #58 en 03-linter.md §11.3 y §11.3.1, `REQUIRE_ASSERTION_DEFAULTS`, el export de `importsModule` y `callbackHeader` en `test/test-size.ts`.
-    - `27faf32` `feat(eslint-plugin): add require-assertion (E2E006)`: la regla, su registro, `docs/rules/e2e006.md` y el README.
-    - `e33ec6f` `test(eslint-plugin): cover require-assertion edge cases` (de `test-writer`).
-    - `4b498c4` `fix(eslint-plugin)`, de `/review`: una función declarada dentro del test ya no cuenta dos veces, las sobrecargas de TS se resuelven a la implementación y la página lista todos los módulos de framework y avisa de que `require()` no cuenta.
-  - Puertas:
-    - `/verify`: PASS sobre `4b498c4`.
-    - `quality-scan`: OK.
-    - `code-reviewer`: APROBADO en la segunda pasada.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: APROBADO en la ronda 3. La ronda 1 rechazó por el rebase y la página; la ronda 2, por el tamaño.
-    - `delivery-approval.mjs 58` marcado. Push con `open-pr.mjs`.
-- **En curso:** PR #159 en borrador. Falta `gh pr ready 159` cuando los checks `verify (…)` estén en verde.
-- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E006", y en el comentario "Plan aprobado" de #58):
-  - De la persona:
-    - P1: opción `minAssertions`, entero ≥ 1, por defecto 1. Una llamada a helper cuenta 1.
-    - P2: un helper importado es un import directo, una variable con `init` `new X()` con `X` importado, o `new X()`. E2E006b usa la misma definición.
-    - P3: cuenta cualquier import salvo los de `FRAMEWORK_MODULES`.
-    - Documentar el falso positivo de `cy.contains()`/`cy.get()` y la salida `assertFunctionNames: ["contains"]`.
-    - Excepción de tamaño del PR (~1123 líneas, ~720 de tests), en issuecomment-7669325706.
-  - Mías, aprobadas con el plan: `new X().open()` cuenta como helper importado, `cy.contains()` es una acción, solo cuenta el `init` y las reasignaciones se ignoran.
-  - Mías, durante `/review` y escritas en §11.3.1: una función declarada dentro del test no suma al llamarla, las sobrecargas cuentan por su implementación y una `var` redeclarada no se resuelve.
-- **Problemas:**
-  - No se ejecutó la regla sobre `examples/playwright-demo`. Lo esperado es E2E006 en `profile.spec.ts:46` y nada en `orders.spec.ts:11`; lo comprueba la aceptación de v1-38.
-  - E2E006b (v1-33) tiene que aplicar exactamente la definición de "helper importado" de §11.3.1. Si no, habrá tests reportados dos veces o ninguna.
-  - `@atium/eslint-plugin` sigue siendo `private`, así que no lleva changeset.
-- **Siguiente paso:** con la CI de #159 en verde, `gh pr ready 159`. Después, una persona revisa y mergea.
-
-### 2026-12-11 — Orquestador: #62 (PR #152), #69 (PR #153) y estado de #149, #150 y #151
-
-- **Hecho:**
-  - **PRs mergeados desde la entrada anterior** (las entradas de #64, #57 y #69 PR 1 decían "en borrador"; ya no aplica):
-    - #149 (#69 PR 1, `feat/69-suite-index-file`), mergeado el 2026-11-14.
-    - #151 (#57, E2E005), mergeado el 2026-11-14. #57 está cerrada.
-    - #150 (#64, modelo del reporte), mergeado el 2026-11-14. #64 está cerrada.
-  - **#152 (#62, fingerprint de lint):** `gh pr ready 152` con los 7 checks en verde, incluido `audit`. Sigue abierto, a la espera de revisión. Su entrada de handoff está en su rama (`feat/62-lint-fingerprint`), no en `main`.
-  - **#69 PR 2:** retomado desde el worktree `.claude/worktrees/agent-a21444ec566e2f6df`, que tenía sin commit el diseño, el esquema, los stubs y los tests de especificación (rojo: 23 de 48). Lo terminó un `task-runner`, que entregó el PR #153 (detalle en la entrada de #69 PR 2, justo debajo).
-  - **Comentarios en issues:**
-    - #69: excepción de tamaño del PR 2 (issuecomment-7610588147).
-    - #75 (v1-35, E2E011): `expect.extend({...})` hoy se indexa como fixture. Antes de implementar E2E011 hay que excluirlo en `suite-index` y corregir la frase de §11.4.
-- **En curso:** PR #153 listo para revisión. Tras el último push (el handoff del runner), los `verify` estaban pendientes y `audit` fallaba (ver Problemas).
-- **Decisiones** (todas de la persona):
-  - Cambios en `extract-file-index.test.ts` de #69 aprobados: solo añaden a lo esperado los campos nuevos del esquema. Está escrito en la descripción del PR #153 y en el anexo del plan de #69 (A2(a)).
-  - Excepción de tamaño del PR 2 de #69: escrita en #69.
-  - `expect.extend` se queda como dice §11.4 en #153: escrito en #75.
-- **Problemas:**
-  - **`audit` falla en #153** por `cross-spawn` <7.1.1, que llega vía `eslint` (GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f).
-    - El runner lo tomó como preexistente porque el lockfile de `origin/main` da los mismos avisos, y marcó el PR como listo.
-    - Pero el criterio literal de `.claude/commands/deliver.md` es "falla también en el último PR mergeado", y #151 pasó `audit` porque corrió antes de que salieran los avisos. Así que la regla no cubre este caso: o se ajusta `deliver.md`, o #153 vuelve a borrador hasta que haya un `overrides` de seguridad (06-security.md) en un cambio aparte.
-    - Es probable que #152 también falle `audit` si se vuelve a ejecutar su CI.
-  - **`docs/progress.md` en conflicto:** #152 y #153 añaden cada uno su entrada al inicio, así que el que se mergee segundo tendrá un conflicto trivial ahí.
-  - **corepack/pnpm:** el shim de pnpm de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid". La persona actualizó corepack y pnpm 12.6.0 funciona. No se desactivó la verificación de firmas.
-  - **Sin explicación:** #69 se cerró 3 s después del merge de #149, aunque ese PR no llevaba `Closes`. La persona lo reabrió.
-- **Siguiente paso:**
-  1. La persona decide qué hacer con `audit`: un `overrides` de `cross-spawn` en un PR aparte, y si ajusta `deliver.md`.
-  2. Después revisa y mergea #152 y #153.
-  3. Luego, `/task` sin argumentos para la siguiente tarea de V1 (v1-30 usa el índice de #69).
