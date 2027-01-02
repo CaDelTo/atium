@@ -1,5 +1,5 @@
 /** The line breaks of ESLint, which positions count lines with. */
-const LINE_BREAK = /\r\n|[\r\n\u2028\u2029]/gu;
+export const LINE_BREAK = /\r\n|[\r\n\u2028\u2029]/gu;
 
 /** A position as ESLint gives it: 1-based line and column. */
 export interface SourcePosition {
@@ -42,6 +42,7 @@ export function createSourceText(source: string): SourceText {
   }
   const startOf = (line: number): number => starts[line - 1] ?? text.length;
   const offsetOf = ({ line, column }: SourcePosition): number => startOf(line) + column - 1;
+  // shortcut: linear in the lines of the file, binary search if linting huge files gets slow.
   const lineOf = (offset: number): number => starts.findLastIndex((start) => start <= offset) + 1;
   return {
     between: (start, end) => text.slice(offsetOf(start), offsetOf(end)),

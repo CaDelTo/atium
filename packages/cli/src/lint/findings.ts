@@ -7,7 +7,7 @@ import { OWN_RULE_PREFIX } from "./rule-catalog.js";
 import type { CatalogRule, RuleCatalog } from "./rule-catalog.js";
 import { touchesSecret } from "./snippets.js";
 import type { LintNode, SecretLines } from "./snippets.js";
-import { createSourceText } from "./source-text.js";
+import { createSourceText, LINE_BREAK } from "./source-text.js";
 import type { SourcePosition, SourceText } from "./source-text.js";
 
 /** What ESLint found in a file. */
@@ -121,15 +121,15 @@ function draftsOf(file: LintedFile, { byEslintName }: RuleCatalog): Draft[] {
 /** Titles of the innermost test at a position; outside every test, of the innermost describe. */
 function titlePathAt(position: SourcePosition, index: LintedFile["index"]): readonly string[] {
   const contains = ({ range }: { range: FileIndex["describes"][number]["range"] }): boolean =>
-    isBefore(range.start, position) && !isBefore(range.end, position);
+    !isBefore(position, range.start) && isBefore(position, range.end);
   // Both are in source order, so the last one that contains it is the innermost.
   const container = index?.tests.findLast(contains) ?? index?.describes.findLast(contains);
   return container?.titlePath ?? [];
 }
 
-/** Whether `a` is at or before `b`. */
+/** Whether `a` is before `b`. */
 function isBefore(a: SourcePosition, b: SourcePosition): boolean {
-  return a.line < b.line || (a.line === b.line && a.column <= b.column);
+  return a.line < b.line || (a.line === b.line && a.column < b.column);
 }
 
 function findingOf(
@@ -169,7 +169,7 @@ function suggestedCode(
   ) {
     return undefined;
   }
-  const lines = source.replacedLines(fix.range, fix.text).trimEnd().split(/\r?\n/u);
+  const lines = source.replacedLines(fix.range, fix.text).trimEnd().split(LINE_BREAK);
   const indents = lines.filter((line) => line.trim() !== "").map((line) => line.search(/\S/u));
   const indent = Math.min(...indents);
   return lines.map((line) => line.slice(indent)).join("\n") || undefined;

@@ -26,7 +26,12 @@ export function touchesSecret(
   start: number,
   end: number,
 ): boolean {
-  return [...(secrets ?? [])].some((line) => start <= line && line <= end);
+  for (let line = start; line <= end; line += 1) {
+    if (secrets?.has(line) === true) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**

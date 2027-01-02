@@ -112,6 +112,15 @@ describe("toFindings", () => {
     expect(findings[0]?.fingerprint).toBe(fingerprint("wait()", titlePath));
   });
 
+  it("leaves out of a describe the code that starts right where it ends", () => {
+    const range = { start: { line: 1, column: 1 }, end: { line: 1, column: 7 } };
+    const index = { describes: [{ titlePath: ["cart"], range }], tests: [] };
+
+    const { findings } = convert("suite;wait()", [report(WAIT, [1, 7, 1, 13])], { index });
+
+    expect(findings[0]?.fingerprint).toBe(fingerprint("wait()"));
+  });
+
   it("numbers identical findings by position", () => {
     const messages = [report(WAIT, [2, 1, 2, 7]), report(WAIT, [1, 1, 1, 7])];
 
