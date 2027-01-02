@@ -452,6 +452,15 @@ export const LINT = Object.freeze({
   ignoredFile: (file: string): string =>
     `${file} was not analyzed, because lint.exclude or the ESLint config ignores it.`,
   /**
+   * Warning for the files that a symlink takes outside the working directory.
+   *
+   * @param amount - How many there are.
+   * @param file - One of them, quoted.
+   * @returns The message.
+   */
+  outsideFiles: (amount: number, file: string): string =>
+    `Left out ${count(amount, "file")} that symlinks take outside the working directory, such as ${file}.`,
+  /**
    * Warning for a file with a syntax error.
    *
    * @param file - The file, quoted.

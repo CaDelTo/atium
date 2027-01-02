@@ -108,11 +108,15 @@ function checkPaths(cwd: string, paths: readonly string[]): void {
   }
 }
 
-function warnAbout({ files, hasProjectConfig, hasOwnRules }: EslintRun, logger: Logger): void {
+function warnAbout(run: EslintRun, logger: Logger): void {
+  const { files, outside, hasProjectConfig, hasOwnRules } = run;
   if (!hasProjectConfig) {
     logger.warn(LINT.noEslintConfig);
   } else if (!hasOwnRules) {
     logger.warn(LINT.noAtiumRules);
+  }
+  if (outside[0] !== undefined) {
+    logger.warn(LINT.outsideFiles(outside.length, quoteForMessage(outside[0])));
   }
   for (const { file, messages } of files) {
     for (const { fatal, line, message } of messages) {

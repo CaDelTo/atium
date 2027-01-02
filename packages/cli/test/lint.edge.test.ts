@@ -1,13 +1,16 @@
+import { symlink, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 import { lintFingerprint } from "@atium/core";
 import { HEAVY_TEST_TIMEOUT_MS } from "@atium/core/testing";
 import { describe, expect, it } from "vitest";
 import { LINT } from "../src/messages.js";
 import { eslintConfig, findingsOf, useLintProject } from "./lint-project.js";
+import { useTempDir } from "./temp-dir.js";
 
 // Expected values come from 03-linter.md §11.5 and §11.10, and 18-cli-config.md §26.1 and §26.2.
 
 const { cwd, lint } = useLintProject();
+const other = useTempDir("atium-lint-outside-");
 
 const FILE = "tests/a.spec.ts";
 const WAIT = "page.waitForTimeout(1);\n";
@@ -42,6 +45,16 @@ describe("atium lint at the edges", { timeout: HEAVY_TEST_TIMEOUT_MS }, () => {
     const { stdout } = await lint({ files: { [FILE]: WAIT }, argv });
 
     expect(findingsOf(stdout)).toMatchObject([{ location: { file: FILE } }]);
+  });
+
+  it("warns about the files that a symlink takes outside the working directory", async () => {
+    await writeFile(path.join(other(), "a.spec.ts"), WAIT);
+    await symlink(other(), path.join(cwd(), "link"), "junction");
+
+    const { stdout, stderr } = await lint({ files: {}, argv: ["link"] });
+
+    expect(stderr).toContain(LINT.outsideFiles(1, '"link/a.spec.ts"'));
+    expect(stdout).toBe("No findings.\n");
   });
 
   it("rejects an empty path with code 2", async () => {

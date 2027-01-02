@@ -17,7 +17,7 @@
 | Terminal | picocolors, cli-table3; respeta `NO_COLOR` | Ligeros |
 | Logs de depuración | Sintaxis de `DEBUG` del paquete debug (`DEBUG=atium:*`), leída por el logger de core sin la dependencia | Estándar en Node; el paquete usa estado global y escribe solo en stderr, sin redacción ni stream inyectado ([ADR-0022](../adr/0022-logger-reloj-en-core.md)) |
 | Detección de CI | env-ci + reglas propias | Cubre los proveedores comunes |
-| Linter | ESLint 9 + typescript-eslint (project service); reglas con `RuleCreator` de `@typescript-eslint/utils`; los helpers de `@atium/eslint-plugin/syntax` usan `@typescript-eslint/types`, que no carga ESLint, y sus tests parsean con `@typescript-eslint/typescript-estree`; `@atium/suite-index` parsea los archivos con `@typescript-eslint/typescript-estree`, importado de forma diferida, y resuelve los ámbitos de las variables con `@typescript-eslint/scope-manager`; los presets analizan TypeScript con `@typescript-eslint/parser` | Editor, autofix, resolución entre archivos |
+| Linter | ESLint 9 + typescript-eslint (project service); reglas con `RuleCreator` de `@typescript-eslint/utils`; los helpers de `@atium/eslint-plugin/syntax` usan `@typescript-eslint/types`, que no carga ESLint, y sus tests parsean con `@typescript-eslint/typescript-estree`; `@atium/suite-index` parsea los archivos con `@typescript-eslint/typescript-estree`, importado de forma diferida, y resuelve los ámbitos de las variables con `@typescript-eslint/scope-manager`; los presets analizan TypeScript con `@typescript-eslint/parser`; `@atium/cli` usa la API de Node de ESLint y vuelve a parsear con `@typescript-eslint/typescript-estree` los archivos que el proyecto analiza con otro parser | Editor, autofix, resolución entre archivos |
 | Reglas externas de lint | eslint-plugin-playwright 2.x y eslint-plugin-cypress 6.x (la 7.x exige ESLint 10) | Los presets activan sus reglas relevantes (03-linter.md §11.1; decidido en #60) |
 | Parser CSS | parsel-js | Tokeniza selectores CSS para E2E002, E2E007 y la clasificación de §14.1 |
 | Similitud | fastest-levenshtein | Renombres y duplicados |
@@ -39,7 +39,7 @@
 | Mutation (opcional) | Stryker | No reinventar |
 | Documentación | Astro Starlight o VitePress | Una página por regla |
 
-Las dependencias se fijan en la última versión estable, con una excepción: TypeScript se queda en la serie 6.x. TypeScript 7 es la versión nativa y su paquete npm ya no expone la API JS del compilador, que necesitan tsup (para generar las declaraciones) y typescript-eslint. Se pasa a 7 cuando ambas herramientas la soporten ([ADR-0021](../adr/0021-typescript-6.md)). Las versiones transitivas solo se fuerzan con los `overrides` de seguridad de [06-security.md](../engineering/06-security.md#dependencias).
+Las dependencias se fijan en la última versión estable, con una excepción: TypeScript se queda en la serie 6.x. TypeScript 7 es la versión nativa y su paquete npm ya no expone la API JS del compilador, que necesitan tsup (para generar las declaraciones) y typescript-eslint. Se pasa a 7 cuando ambas herramientas la soporten ([ADR-0021](../adr/0021-typescript-6.md)). `@atium/cli` no fija `eslint` ni `typescript`: declara rangos dentro de los peers de `@atium/eslint-plugin`, para compartir la copia del proyecto si es compatible. Las versiones transitivas solo se fuerzan con los `overrides` de seguridad de [06-security.md](../engineering/06-security.md#dependencias).
 
 ### Calidad de código
 
