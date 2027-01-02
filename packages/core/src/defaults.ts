@@ -312,3 +312,11 @@ export const RUN_DIRECTORY_MODE = 0o700;
  * Source: 15-storage.md §23.2.1.
  */
 export const RUN_FILE_TEMPORARY_REMOVE_RETRIES = 3;
+
+/**
+ * Most runs that one call to `StorageReader.listRuns` may ask for. It bounds
+ * the memory of a page: a backend returns whole runs.
+ *
+ * Source: 15-storage.md §23.2.2 and ADR-0032.
+ */
+export const LIST_RUNS_MAX_LIMIT: number = Number.MAX_SAFE_INTEGER;
