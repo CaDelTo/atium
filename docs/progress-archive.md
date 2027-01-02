@@ -4,6 +4,72 @@ Entradas antiguas de [progress.md](progress.md), de la más reciente a la más a
 
 ## Entradas
 
+### 2026-12-14 — #59 v1-19-rule-e2e012-secrets
+
+- **Hecho:**
+  - Rama `feat/59-rule-no-hardcoded-secret`, creada desde `origin/main` (`ef7005f`). PR #160 en borrador, con `Closes #59` y sin mergear.
+  - Plan aprobado por la persona, con cambios: está en el comentario "## Plan aprobado" de #59 y el issue tiene la etiqueta `plan:approved`. `plan-reviewer` (opus) pidió CAMBIOS en 2 rondas, todos aplicados.
+  - Commits:
+    - `4cca626` `test(eslint-plugin): specify no-hardcoded-secret`. Stubs, tests AC, constantes en `defaults.ts`, export de `REDACT_DEFAULTS` desde `@atium/core` y `@atium/core/pure`, y viñeta E2E012 en 03-linter.md §11.3.1. Rojo: 142 de 144 tests.
+    - `d6c2c14` `feat(eslint-plugin): add no-hardcoded-secret (E2E012)`. Contiene `rules/no-hardcoded-secret.ts`, `rules/entropy.ts`, el registro, `docs/rules/e2e012.md` y el README.
+    - `e0873c4` `test(eslint-plugin): cover no-hardcoded-secret edge cases`, de `test-writer`, que no encontró bugs.
+    - `21890d4` `docs(design)`. Detalla en §11.3.1 los 7 casos que `design-auditor` vio sin especificar: asignación compuesta, claves calculadas, alias, `new`, varios patrones y otros.
+  - Puertas:
+    - `/verify`: PASS.
+    - `quality-scan`: OK.
+    - `code-reviewer`: solo sugerencias.
+    - `design-auditor`: CONFORME.
+    - `delivery-auditor`: RECHAZADO en la ronda 1 (solo por el tamaño) y APROBADO en la ronda 2.
+    - `delivery-approval.mjs 59` marcado y push con `open-pr.mjs`.
+- **En curso:** el PR #160 sigue en borrador. Falta ejecutar `gh pr ready 160` cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E012", y en el comentario "Plan aprobado" de #59):
+  - **Nombres:** se reutilizan `REDACT_DEFAULTS.bodyFields` sin `cardnumber` ni `cvv`, más `authorization`. Se comparan con el `nameMatcher` de core, a través de `redactHeaders`.
+  - **Valores ficticios:** cuentan la entropía y 8 palabras (test, example, dummy, fake, mock, sample, placeholder, changeme). Las palabras también se aplican a los patrones.
+  - **Patrones:** jwt, aws-key, gcp-key y azure-key. `bearer` no, porque daría un falso positivo con `test("rejects bearer tokens")`.
+  - **Longitud mínima:** no hay constante. Basta con log2(11) = 3.46 < 3.5.
+  - **Excepción de tamaño del PR** (1279 líneas, unas 930 de tests), aprobada por la persona en issuecomment-7690283158.
+  - `REDACT_DEFAULTS` también sale de la raíz de `@atium/core`, porque `pure/index.test.ts` lo exige. No lleva changeset porque el paquete es `private`.
+- **Problemas:**
+  - **Huella del hallazgo (v1-22, `lintFingerprint`):** hashea el código del nodo reportado, que en E2E012 es el propio secreto. Es un SHA-1 recortado a 16 caracteres y no contiene el literal, así que AC-3 se cumple. Aun así, v1-22 tiene que tenerlo en cuenta.
+  - **Sugerencias de `code-reviewer` sin aplicar:**
+    - Comparar nombres a través de `redactHeaders` es indirecto. Si aparece otra consumidora, convendría exponer un helper en core.
+    - Una clave string no pasa por `looksLikeSecret` antes de usarse como nombre.
+  - La regla no se ha ejecutado sobre `examples/`. Lo comprueba la aceptación de la fase.
+- **Siguiente paso:** con la CI de #160 en verde, `gh pr ready 160`. Después, una persona revisa y mergea.
+
+### 2026-12-13 — #58 v1-18-rule-e2e006-assertions
+
+- **Hecho:**
+  - Rama `feat/58-rule-require-assertion` creada desde `origin/main` y rebasada sobre `6746946` (#152). PR #159 en borrador con `Closes #58`, sin mergear.
+  - Plan aprobado por la persona (comentario "## Plan aprobado" en #58, etiqueta `plan:approved`). `plan-reviewer` (opus) dio APROBADO en la ronda 3, tras REQUIRE PERSONA (P1-P3) y CAMBIOS.
+  - Commits:
+    - `776c241` `test(eslint-plugin): specify require-assertion`: 71 tests AC en rojo contra el stub. Incluye las decisiones de #58 en 03-linter.md §11.3 y §11.3.1, `REQUIRE_ASSERTION_DEFAULTS`, el export de `importsModule` y `callbackHeader` en `test/test-size.ts`.
+    - `27faf32` `feat(eslint-plugin): add require-assertion (E2E006)`: la regla, su registro, `docs/rules/e2e006.md` y el README.
+    - `e33ec6f` `test(eslint-plugin): cover require-assertion edge cases` (de `test-writer`).
+    - `4b498c4` `fix(eslint-plugin)`, de `/review`: una función declarada dentro del test ya no cuenta dos veces, las sobrecargas de TS se resuelven a la implementación y la página lista todos los módulos de framework y avisa de que `require()` no cuenta.
+  - Puertas:
+    - `/verify`: PASS sobre `4b498c4`.
+    - `quality-scan`: OK.
+    - `code-reviewer`: APROBADO en la segunda pasada.
+    - `design-auditor`: CONFORME.
+    - `delivery-auditor`: APROBADO en la ronda 3. La ronda 1 rechazó por el rebase y la página; la ronda 2, por el tamaño.
+    - `delivery-approval.mjs 58` marcado. Push con `open-pr.mjs`.
+- **En curso:** PR #159 en borrador. Falta `gh pr ready 159` cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E006", y en el comentario "Plan aprobado" de #58):
+  - De la persona:
+    - P1: opción `minAssertions`, entero ≥ 1, por defecto 1. Una llamada a helper cuenta 1.
+    - P2: un helper importado es un import directo, una variable con `init` `new X()` con `X` importado, o `new X()`. E2E006b usa la misma definición.
+    - P3: cuenta cualquier import salvo los de `FRAMEWORK_MODULES`.
+    - Documentar el falso positivo de `cy.contains()`/`cy.get()` y la salida `assertFunctionNames: ["contains"]`.
+    - Excepción de tamaño del PR (~1123 líneas, ~720 de tests), en issuecomment-7669325706.
+  - Mías, aprobadas con el plan: `new X().open()` cuenta como helper importado, `cy.contains()` es una acción, solo cuenta el `init` y las reasignaciones se ignoran.
+  - Mías, durante `/review` y escritas en §11.3.1: una función declarada dentro del test no suma al llamarla, las sobrecargas cuentan por su implementación y una `var` redeclarada no se resuelve.
+- **Problemas:**
+  - No se ejecutó la regla sobre `examples/playwright-demo`. Lo esperado es E2E006 en `profile.spec.ts:46` y nada en `orders.spec.ts:11`; lo comprueba la aceptación de v1-38.
+  - E2E006b (v1-33) tiene que aplicar exactamente la definición de "helper importado" de §11.3.1. Si no, habrá tests reportados dos veces o ninguna.
+  - `@atium/eslint-plugin` sigue siendo `private`, así que no lleva changeset.
+- **Siguiente paso:** con la CI de #159 en verde, `gh pr ready 159`. Después, una persona revisa y mergea.
+
 ### 2026-12-11 — Orquestador: #62 (PR #152), #69 (PR #153) y estado de #149, #150 y #151
 
 - **Hecho:**

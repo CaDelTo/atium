@@ -1,9 +1,11 @@
 import { HELPER_LEVELS } from "./defaults.js";
-import type { IndexedHelper, IndexedHelperCall, IndexedTest } from "./file-index.js";
+import type { IndexedExport, IndexedHelper, IndexedHelperCall, IndexedTest } from "./file-index.js";
 import type { ResolveModule } from "./module-resolver.js";
 import type { Definition } from "./name-resolver.js";
 import { NameResolver } from "./name-resolver.js";
+import { sortedNames } from "./sorted-names.js";
 import type {
+  ExportReference,
   HelperRef,
   ReachedHelper,
   ResolvedCall,
@@ -92,6 +94,89 @@ function suiteTestOf(test: IndexedTest, calls: CallsByOwner): SuiteTest {
   return { test, helpers: [...helpers.values()], hasUnknownCalls };
 }
 
+/** The exports of a module that one import or re-export uses. */
+interface Use extends Omit<ExportReference, "file"> {
+  readonly source: string;
+  /** The used name, `*` for `export *` and `null` for the whole module. */
+  readonly name: string | null;
+}
+
+/** What a file uses from other modules: its imports and then its re-exports. */
+function usesOf({ index }: SuiteFile): readonly Use[] {
+  return [
+    ...index.imports.flatMap(({ source, bindings }) =>
+      bindings.map(({ imported, typeOnly }): Use => {
+        const name = imported === "*" ? null : imported;
+        return { source, name, kind: "import", typeOnly };
+      }),
+    ),
+    ...index.exports.flatMap(({ exported, local, source, typeOnly }): Use[] => {
+      const name = exported === "*" ? "*" : local;
+      return source === null ? [] : [{ source, name, kind: "re-export", typeOnly }];
+    }),
+  ];
+}
+
+/** The names of its module that a use takes. */
+function namesUsedBy(file: SuiteFile, { source, name }: Use, names: NameResolver): string[] {
+  if (name !== null && name !== "*") {
+    return [name];
+  }
+  const target = names.moduleOf(file, source);
+  const all = target === undefined ? [] : [...names.exportedNames(target)];
+  return name === null
+    ? all
+    : all.filter((candidate) => {
+        // An own export or an earlier `export *` with the same name hides it.
+        const first = names.resolveExport(file, candidate)?.passed[0];
+        return first?.exported === "*" && first.source === source;
+      });
+}
+
+/** The exports a use counts in, once each. */
+function exportsUsedBy(file: SuiteFile, use: Use, names: NameResolver): ReadonlySet<IndexedExport> {
+  const target = names.moduleOf(file, use.source);
+  if (target === undefined) {
+    return new Set();
+  }
+  return new Set(
+    namesUsedBy(file, use, names).flatMap((name) => {
+      const passed = names.resolveExport(target, name)?.passed ?? [];
+      // A re-export counts only in the export it re-exports, not in those behind it.
+      const end = passed.findIndex(({ exported }) => exported !== "*") + 1;
+      return use.kind === "import" ? passed : passed.slice(0, end);
+    }),
+  );
+}
+
+/** The export that a name leads to: overloads, or a value and a type, may share it. */
+function firstNamedAs(entry: IndexedExport, { index }: SuiteFile): IndexedExport {
+  const named = index.exports.find(({ exported }) => exported === entry.exported);
+  return entry.exported === "*" ? entry : (named ?? entry);
+}
+
+/** The references to each export a name leads to, by file. */
+function referencesIn(
+  files: Iterable<SuiteFile>,
+  names: NameResolver,
+): ReadonlyMap<IndexedExport, readonly ExportReference[]> {
+  const references = new Map<IndexedExport, ExportReference[]>();
+  for (const file of files) {
+    for (const use of usesOf(file)) {
+      const reference = { file: file.path, kind: use.kind, typeOnly: use.typeOnly };
+      for (const used of exportsUsedBy(file, use, names)) {
+        const list = references.get(used);
+        if (list === undefined) {
+          references.set(used, [reference]);
+        } else {
+          list.push(reference);
+        }
+      }
+    }
+  }
+  return references;
+}
+
 /**
  * Follows imports, re-exports and calls between the files of a suite
  * (03-linter.md §11.4). Pure: it only reads the indexes, and what it tells of
@@ -114,9 +199,15 @@ export function resolveSuite(
     ]),
   );
   const callsByOwner = groupByOwner(calls);
+  const sorted = sortedNames([...byPath.keys()]).flatMap((file) => byPath.get(file) ?? []);
+  const references = referencesIn(sorted, names);
   return files.map((file) => ({
     ...file,
     tests: file.index.tests.map((test) => suiteTestOf(test, callsByOwner)),
     calls: calls.get(file) ?? [],
+    exports: file.index.exports.map((entry) => ({
+      export: entry,
+      references: references.get(firstNamedAs(entry, file)) ?? [],
+    })),
   }));
 }

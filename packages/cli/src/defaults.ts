@@ -71,3 +71,15 @@ export const ATIUM_DIRECTORY = ".atium";
  * Source: 18-cli-config.md §26.1.
  */
 export const DOCTOR_FORMATS = Object.freeze(["text", "json"] as const);
+
+/**
+ * `analyzer` of the Findings of the per-file rules.
+ * Source: 03-linter.md §11.10.
+ */
+export const LINT_ANALYZER = "lint";
+
+/**
+ * Code of the rule that reports secrets: no line it reports is ever shown.
+ * Source: 03-linter.md §11.2 and §11.8.
+ */
+export const SECRET_RULE_CODE = "E2E012";

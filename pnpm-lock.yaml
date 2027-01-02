@@ -242,9 +242,21 @@ importers:
       '@atium/core':
         specifier: workspace:*
         version: link:../core
+      '@atium/eslint-plugin':
+        specifier: workspace:*
+        version: link:../eslint-plugin
+      '@atium/suite-index':
+        specifier: workspace:*
+        version: link:../suite-index
       commander:
         specifier: 15.0.0
         version: 15.0.0
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
+      typescript:
+        specifier: '>=4.8.4 <6.1.0'
+        version: 6.0.3
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -267,9 +279,6 @@ importers:
       tsup:
         specifier: 8.5.1
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.35)(supports-color@7.2.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
-      typescript:
-        specifier: 6.0.3
-        version: 6.0.3
       vitest:
         specifier: 5.0.3
         version: 5.0.3(@types/node@22.20.4)(@vitest/coverage-v8@5.0.3)(vite@8.4.4(@types/node@22.20.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))

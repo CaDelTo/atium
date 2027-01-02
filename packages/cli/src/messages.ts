@@ -371,3 +371,22 @@ function quotedNames(names: readonly string[]): string {
 function count(amount: number, noun: string): string {
   return `${String(amount)} ${noun}${amount === 1 ? "" : "s"}`;
 }
+
+/** Texts of `atium lint`. */
+export const LINT = Object.freeze({
+  /**
+   * Title of each per-file rule in every format, by code: what it found
+   * (03-linter.md §11.8).
+   */
+  titles: Object.freeze({
+    E2E001: "Hard wait detected",
+    E2E002: "Fragile CSS selector",
+    E2E003: "Positional XPath",
+    E2E004: "Positional locator",
+    E2E005: "Test too large",
+    E2E006: "Insufficient assertions",
+    E2E009: "Assertion that is not web-first",
+    E2E010: "Forgotten .only",
+    E2E012: "Secrets in tests",
+  } as const),
+});
