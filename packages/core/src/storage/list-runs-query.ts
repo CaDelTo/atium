@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LIST_RUNS_MAX_LIMIT } from "../defaults.js";
 import type { Run } from "../model/run.js";
 import { quoteForMessage } from "../quote.js";
 import type { ListRunsQuery } from "./storage.js";
@@ -15,7 +16,7 @@ export interface ParsedListRunsQuery {
   readonly branch?: string;
   /** `since` in milliseconds since the epoch; absent to match every run. */
   readonly sinceMs?: number;
-  /** Maximum number of runs: an integer from 1 to `Number.MAX_SAFE_INTEGER`. */
+  /** Maximum number of runs: an integer from 1 to 500. */
   readonly limit: number;
 }
 
@@ -30,9 +31,9 @@ interface StartedRun {
  *
  * @param query - Query passed to `listRuns`.
  * @returns The query with `since` as an instant in milliseconds.
- * @throws `RangeError` if `limit` is not an integer from 1 to
- *   `Number.MAX_SAFE_INTEGER` or `since` is not an ISO 8601 date-time with a
- *   zone: both are bugs in the caller.
+ * @throws `RangeError` if `limit` is not an integer from 1 to 500 or
+ *   `since` is not an ISO 8601 date-time with a zone: both are bugs in the
+ *   caller.
  *
  * @example
  * ```ts
@@ -41,9 +42,9 @@ interface StartedRun {
  * ```
  */
 export function parseListRunsQuery(query: ListRunsQuery): ParsedListRunsQuery {
-  if (!Number.isSafeInteger(query.limit) || query.limit < 1) {
+  if (!Number.isInteger(query.limit) || query.limit < 1 || query.limit > LIST_RUNS_MAX_LIMIT) {
     throw new RangeError(
-      `listRuns limit must be an integer from 1 to ${String(Number.MAX_SAFE_INTEGER)}, got ${String(query.limit)}.`,
+      `listRuns limit must be an integer from 1 to ${String(LIST_RUNS_MAX_LIMIT)}, got ${String(query.limit)}.`,
     );
   }
   const sinceMs = parseSince(query.since);

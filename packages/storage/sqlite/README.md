@@ -88,7 +88,8 @@ The tables are defined with Drizzle in `src/schema.ts`. After changing them,
 generate the migration with `pnpm --filter @atium/storage-sqlite db:generate`
 and commit the files it writes in `drizzle/`. Migrations are applied when the
 database is opened. `pnpm --filter @atium/storage-sqlite bench` measures
-writes of runs of 1,000 and 5,000 tests.
+writes of runs of 1,000 and 5,000 tests, and `listRuns` over runs of those
+sizes.
 
 The tests need Node.js 22.18 or later: they open the database from worker
 threads that run the TypeScript sources directly.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIST_RUNS_MAX_LIMIT } from "../defaults.js";
 import { parseListRunsQuery } from "./list-runs-query.js";
 
 describe("parseListRunsQuery", () => {
@@ -17,10 +18,8 @@ describe("parseListRunsQuery", () => {
     expect(withOffset).toStrictEqual(utc);
   });
 
-  it("accepts the largest safe integer as limit", () => {
-    expect(parseListRunsQuery({ limit: Number.MAX_SAFE_INTEGER }).limit).toBe(
-      Number.MAX_SAFE_INTEGER,
-    );
+  it("accepts the largest allowed limit", () => {
+    expect(parseListRunsQuery({ limit: LIST_RUNS_MAX_LIMIT }).limit).toBe(LIST_RUNS_MAX_LIMIT);
   });
 
   it.each([0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(

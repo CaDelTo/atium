@@ -396,7 +396,7 @@ can be shorter. If none of the selected runs can be read, the result is
 
 `since` must be an ISO 8601 date-time with `Z` or an offset, such as
 `2026-10-01T00:00:00Z`; one without a zone throws `RangeError`, like a
-`limit` that is not an integer of at least 1.
+`limit` that is not an integer from 1 to 500.
 
 A backend checks the query with `parseListRunsQuery` before doing anything
 else, so every backend rejects the same queries. It returns `since` as

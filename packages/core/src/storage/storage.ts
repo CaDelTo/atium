@@ -16,7 +16,10 @@ export interface ListRunsQuery {
    * time zone.
    */
   readonly since?: string;
-  /** Maximum number of runs returned. An integer from 1 to `Number.MAX_SAFE_INTEGER`. */
+  /**
+   * Maximum number of runs returned. An integer from 1 to 500: a page holds
+   * whole runs in memory (ADR-0032).
+   */
   readonly limit: number;
 }
 
@@ -53,10 +56,9 @@ export interface StorageReader {
    * @returns At most `query.limit` runs, `STORAGE_UNAVAILABLE` if the
    *   storage cannot be read or was closed, or `MODEL_INVALID` if there are
    *   matching runs but none of those selected can be read.
-   * @throws `RangeError` if `query.limit` is not an integer from 1 to
-   *   `Number.MAX_SAFE_INTEGER` or `query.since` is not a date-time with a
-   *   zone: both are bugs in the caller. The query is checked first, so this
-   *   happens even after `close`.
+   * @throws `RangeError` if `query.limit` is not an integer from 1 to 500
+   *   or `query.since` is not a date-time with a zone: both are bugs in the
+   *   caller. The query is checked first, so this happens even after `close`.
    */
   listRuns(query: ListRunsQuery): Promise<Result<readonly Run[]>>;
 }

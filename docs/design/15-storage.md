@@ -79,7 +79,7 @@ El formato, los topes y los límites están en [ADR-0018](../adr/0018-formato-ar
   - Orden: `startedAt` descendente (el más reciente primero) y, en empate, `id` descendente. Así `limit` toma los últimos N runs.
   - `branch`: coincidencia exacta con `git.branch`. Los runs sin rama no coinciden con ningún filtro de rama.
   - `since`: fecha y hora ISO 8601 con `Z` o un offset, inclusiva (`startedAt >= since`). Se compara como instante, no como texto. Una fecha y hora sin zona se rechaza, porque `Date.parse` la leería en la zona horaria de la máquina y el resultado cambiaría entre CI y local.
-  - `limit`: obligatorio, entero ≥ 1 y como mucho `Number.MAX_SAFE_INTEGER`.
+  - `limit`: obligatorio, entero de 1 a 500 (`LIST_RUNS_MAX_LIMIT`, [ADR-0032](../adr/0032-listruns-tope-de-limit.md)). Acota la memoria de una página, que contiene runs completos. Por encima se rechaza, no se recorta.
   - Runs ilegibles ([ADR-0031](../adr/0031-listruns-ejecuciones-ilegibles.md)): si al menos uno de los runs seleccionados es legible, devuelve los legibles y registra un solo aviso por llamada en el `logger`. Si ninguno lo es, devuelve el `MODEL_INVALID` del primero, sin aviso. `limit` cuenta también los ilegibles: no se leen runs más antiguos para completarlo, así que puede devolver menos de `limit`. Un fallo del storage sigue dando `STORAGE_UNAVAILABLE` para toda la lista.
   - Un `limit` o un `since` inválidos son un bug del llamador: `RangeError`, no `Result`. Se comprueban antes que nada, así que también se lanza con el storage cerrado. Todos los backends usan `parseListRunsQuery` de `@atium/core`, que además devuelve `since` como instante en milisegundos.
 - **`close`:** es idempotente. Después de cerrar, toda operación con argumentos válidos devuelve `STORAGE_UNAVAILABLE`.
@@ -172,6 +172,7 @@ En V0 existen `runs`, `test_cases`, `test_results`, `attempts` y `errors` (`@ati
   - Un `testId` repetido en un run o un `index` de intento repetido en un resultado chocan con las claves: dan `MODEL_INVALID` sin guardar nada. Pendiente: `atium stress` (`--repeat-each`, [07-flaky.md](07-flaky.md)) produce repeticiones del mismo test en un run; habrá que decidir si el adapter las une o si cambia la clave.
 - **Lectura:**
   - Reconstruye el run y lo valida con `RunSchema`.
+  - `listRuns` lee los resultados y los intentos de cada run por separado: 1 + 2·N consultas para N runs. SQLite corre en el mismo proceso, así que una consulta más cuesta muy poco, y leer toda la página con una consulta por tabla resultó más lento y, con páginas grandes, usó más memoria ([ADR-0032](../adr/0032-listruns-tope-de-limit.md)).
   - Dan `MODEL_INVALID`:
     - Un JSON que no se puede parsear. El mensaje dice qué run es pero no cita el texto que da `JSON.parse`, que es contenido del run (§23.2.1).
     - Columnas de un mismo campo que no concuerdan: una ocurrencia de error sin una columna obligatoria, solo una de `ci_shard_index` y `ci_shard_total`, solo una de `location_line` y `location_column`, columnas `ci_*` sin `ci_provider`, o un `detail_truncated` distinto de 1.
@@ -180,4 +181,4 @@ En V0 existen `runs`, `test_cases`, `test_results`, `attempts` y `errors` (`@ati
   - Los mensajes citan rutas e ids con `quoteForMessage`.
   - Cualquier otro error de SQLite da `STORAGE_UNAVAILABLE` con el error como `cause`.
 - **Base bloqueada:** si el error de SQLite, o uno de su cadena de `cause`, es `SQLITE_BUSY` o `SQLITE_LOCKED` (o un código extendido, como `SQLITE_BUSY_SNAPSHOT`), al abrir, leer o escribir, la pista del `STORAGE_UNAVAILABLE` es `Another program is using the database. Wait for it to finish, or close it, and try again.` Nunca propone borrar el archivo, que está sano. Los demás errores conservan la pista general.
-- **Rendimiento:** escribir un run de 1.000 tests tarda menos de 1 s. El benchmark está en `packages/storage/sqlite/bench/` y también mide un run de 5.000 tests, sin presupuesto.
+- **Rendimiento:** escribir un run de 1.000 tests tarda menos de 1 s. El benchmark está en `packages/storage/sqlite/bench/` y también mide, sin presupuesto, escribir un run de 5.000 tests y `listRuns` sobre 30 runs de 1.000 tests y 10 de 5.000.
