@@ -423,6 +423,8 @@ export const LINT = Object.freeze({
    * @returns The message.
    */
   noFiles: (reason: string): string => `atium lint has nothing to analyze: ${reason}`,
+  /** Reason of {@link LINT.noFiles} for an empty argument, such as an unset variable in quotes. */
+  emptyPath: "a path is empty.",
   /** Hint of {@link LINT.noFiles}. */
   noFilesHint:
     "Check the paths given, lint.include and lint.exclude in the Atium config, and the files and ignores of the ESLint config.",

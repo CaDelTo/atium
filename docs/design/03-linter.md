@@ -351,7 +351,7 @@ Una regla que sale de `recommended` por falsos positivos (§11.7) se actualiza e
 
 ### 11.10 `atium lint`
 
-- **Config de ESLint:** si ESLint encuentra un `eslint.config.*` desde el directorio de trabajo, se usa ese, con sus `settings.atium` (§11.1), sus `files`, sus `ignores` y los comentarios `eslint-disable`. Si no hay ninguno, se usa un preset interno equivalente a `atium/recommended`, y se avisa por stderr. Si la config del usuario no activa ninguna regla de Atium, también se avisa.
+- **Config de ESLint:** si ESLint encuentra un `eslint.config.*` desde el directorio de trabajo, se usa ese, con sus `settings.atium` (§11.1), sus `files`, sus `ignores` y los comentarios `eslint-disable`. Si no hay ninguno, se usa el preset `atium/recommended`, y se avisa por stderr. De la config solo se ejecutan las reglas `atium/*` y las externas equivalentes. Si la config del usuario no activa ninguna regla de Atium, también se avisa.
 - **Archivos:** los de `lint.include` (por defecto `["."]`) menos los de `lint.exclude` (por defecto `[]`), en `atium.config` (18-cli-config.md §26.3). Los argumentos `atium lint [paths...]` reemplazan a `lint.include`. El índice de la suite (§11.4) usa los mismos archivos, con los `settings.atium` que ESLint resuelve para cada uno, o los defaults con el preset interno.
 - **Mensajes de ESLint:**
   - Los de las reglas `atium/*` se convierten en Findings con el código de la regla y los valores del catálogo (§11.8).
