@@ -62,8 +62,12 @@ Besides the results of every `Storage`:
 - `writeRun` validates the run with `RunSchema` and returns `MODEL_INVALID`,
   storing nothing, if it does not match or if it repeats a `testId`, or an
   attempt `index` within a result.
-- `getRun` and `listRuns` return `MODEL_INVALID` for a stored run that no
-  longer matches `RunSchema`, such as after editing the database by hand.
+- `getRun` returns `MODEL_INVALID` for a stored run that no longer matches
+  `RunSchema`, such as one written by a newer version or edited by hand.
+  `listRuns` skips those runs and logs one warning per call; it returns
+  `MODEL_INVALID` only if none of the selected runs can be read.
+- When another program locks the database, the hint of `STORAGE_UNAVAILABLE`
+  says to wait or to close it.
 
 The database uses WAL mode and stores each run in one transaction; if the file
 system does not support WAL, it logs a warning and works without it. `close`

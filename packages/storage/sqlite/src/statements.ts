@@ -30,6 +30,36 @@ function fromLatestRun(column: SQLiteColumn): SQL {
   return sql`CASE WHEN ${excluded(testCases.lastSeenMs)} >= ${testCases.lastSeenMs} THEN ${excluded(column)} ELSE ${column} END`;
 }
 
+/** The columns of `runs`, with `framework_config` still as its JSON text. */
+const storedRunColumns = {
+  ...getTableColumns(runs),
+  frameworkConfig: sql<string | null>`${runs.frameworkConfig}`,
+};
+
+/** A row of `runs` as the statements read it; see {@link parseRunRow}. */
+export type StoredRunRow = Omit<RunRow, "frameworkConfig"> & {
+  readonly frameworkConfig: string | null;
+};
+
+/**
+ * Parses the JSON column of a row of `runs`. The statements leave it as text
+ * because Drizzle parses a whole page at once, so one broken value would make
+ * every run of the page unreadable.
+ *
+ * @param row - The row as it was read.
+ * @returns The row with its JSON parsed.
+ * @throws `SyntaxError` if the column does not parse.
+ */
+export function parseRunRow(row: StoredRunRow): RunRow {
+  const { frameworkConfig } = row;
+  return {
+    ...row,
+    // Unchecked, like the other JSON columns: `RunSchema` validates the rebuilt run.
+    frameworkConfig:
+      frameworkConfig === null ? null : (JSON.parse(frameworkConfig) as RunRow["frameworkConfig"]),
+  };
+}
+
 function readStatements(db: BetterSQLite3Database) {
   return {
     runExists: db
@@ -38,7 +68,7 @@ function readStatements(db: BetterSQLite3Database) {
       .where(eq(runs.id, sql.placeholder("id")))
       .prepare(),
     runById: db
-      .select()
+      .select(storedRunColumns)
       .from(runs)
       .where(eq(runs.id, sql.placeholder("id")))
       .prepare(),
@@ -84,7 +114,7 @@ function writeStatements(db: BetterSQLite3Database) {
 
 function prepareListRuns(db: BetterSQLite3Database, hasBranch: boolean, hasSince: boolean) {
   return db
-    .select()
+    .select(storedRunColumns)
     .from(runs)
     .where(
       and(
@@ -101,7 +131,7 @@ function prepareListRuns(db: BetterSQLite3Database, hasBranch: boolean, hasSince
 export type Statements = ReturnType<typeof readStatements> &
   ReturnType<typeof writeStatements> & {
     /** Rows of the runs that match `query`, most recent first. */
-    listRuns(query: ParsedListRunsQuery): RunRow[];
+    listRuns(query: ParsedListRunsQuery): StoredRunRow[];
   };
 
 /**

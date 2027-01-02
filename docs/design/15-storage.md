@@ -74,12 +74,13 @@ El formato, los topes y los límites están en [ADR-0018](../adr/0018-formato-ar
   - Un run inexistente es `ok(undefined)`, no un error.
   - Un `id` repetido da `STORAGE_CONFLICT` y el run guardado queda intacto (ADR-0007).
   - Un storage inaccesible o ya cerrado da `STORAGE_UNAVAILABLE`.
-  - Un backend que valida lo que escribe devuelve `MODEL_INVALID`, sin guardar nada, para un run que no cumple `RunSchema` o que no puede guardar tal cual. Si valida lo que lee, devuelve `MODEL_INVALID` para un run guardado que ya no cumple `RunSchema`. El fake en memoria no valida; SQLite valida en los dos sentidos (§23.6).
+  - Un backend que valida lo que escribe devuelve `MODEL_INVALID`, sin guardar nada, para un run que no cumple `RunSchema` o que no puede guardar tal cual. Si valida lo que lee, `getRun` devuelve `MODEL_INVALID` para un run ilegible, es decir, uno guardado que ya no cumple `RunSchema`; `listRuns` los salta (abajo). El fake en memoria no valida; SQLite valida en los dos sentidos (§23.6).
 - **`listRuns`:**
-  - Orden: `startedAt` descendente (el más reciente primero) y, en empate, `id` descendente. Así `limit` devuelve los últimos N runs.
+  - Orden: `startedAt` descendente (el más reciente primero) y, en empate, `id` descendente. Así `limit` toma los últimos N runs.
   - `branch`: coincidencia exacta con `git.branch`. Los runs sin rama no coinciden con ningún filtro de rama.
   - `since`: fecha y hora ISO 8601 con `Z` o un offset, inclusiva (`startedAt >= since`). Se compara como instante, no como texto. Una fecha y hora sin zona se rechaza, porque `Date.parse` la leería en la zona horaria de la máquina y el resultado cambiaría entre CI y local.
   - `limit`: obligatorio, entero ≥ 1 y como mucho `Number.MAX_SAFE_INTEGER`.
+  - Runs ilegibles ([ADR-0031](../adr/0031-listruns-ejecuciones-ilegibles.md)): si al menos uno de los runs seleccionados es legible, devuelve los legibles y registra un solo aviso por llamada en el `logger`. Si ninguno lo es, devuelve el `MODEL_INVALID` del primero, sin aviso. `limit` cuenta también los ilegibles: no se leen runs más antiguos para completarlo, así que puede devolver menos de `limit`. Un fallo del storage sigue dando `STORAGE_UNAVAILABLE` para toda la lista.
   - Un `limit` o un `since` inválidos son un bug del llamador: `RangeError`, no `Result`. Se comprueban antes que nada, así que también se lanza con el storage cerrado. Todos los backends usan `parseListRunsQuery` de `@atium/core`, que además devuelve `since` como instante en milisegundos.
 - **`close`:** es idempotente. Después de cerrar, toda operación con argumentos válidos devuelve `STORAGE_UNAVAILABLE`.
 - **Contrato:** todo backend pasa la suite `packages/core/test-contracts/storage.contract.ts` (`storageContract`, exportada como `@atium/core/test-contracts`), que cubre lo anterior y las escrituras concurrentes: N runs distintos escritos a la vez se leen todos, y de varias escrituras simultáneas del mismo `id` gana exactamente una. La suite usa runs dentro de los topes de ADR-0018, porque un backend de archivos los aplica al escribir.
@@ -175,6 +176,8 @@ En V0 existen `runs`, `test_cases`, `test_results`, `attempts` y `errors` (`@ati
     - Un JSON que no se puede parsear. El mensaje dice qué run es pero no cita el texto que da `JSON.parse`, que es contenido del run (§23.2.1).
     - Columnas de un mismo campo que no concuerdan: una ocurrencia de error sin una columna obligatoria, solo una de `ci_shard_index` y `ci_shard_total`, solo una de `location_line` y `location_column`, columnas `ci_*` sin `ci_provider`, o un `detail_truncated` distinto de 1.
     - Un run que no cumple el esquema. El mensaje incluye el resumen acotado de `describeIssues`.
+  - El aviso de `listRuns` cuando salta runs es `Skipped stored runs that cannot be read`, con el contexto `{ file, skipped, reason }`: la ruta de la base, cuántos saltó y el mensaje de error del primero. No lleva el `AtiumError`, porque el logger escribiría su pista, que propone borrar el archivo. `reason` puede citar ids y nombres de clave del run, escapados y recortados, pero no sus valores.
   - Los mensajes citan rutas e ids con `quoteForMessage`.
   - Cualquier otro error de SQLite da `STORAGE_UNAVAILABLE` con el error como `cause`.
+- **Base bloqueada:** si el error de SQLite, o uno de su cadena de `cause`, es `SQLITE_BUSY` o `SQLITE_LOCKED` (o un código extendido, como `SQLITE_BUSY_SNAPSHOT`), al abrir, leer o escribir, la pista del `STORAGE_UNAVAILABLE` es `Another program is using the database. Wait for it to finish, or close it, and try again.` Nunca propone borrar el archivo, que está sano. Los demás errores conservan la pista general.
 - **Rendimiento:** escribir un run de 1.000 tests tarda menos de 1 s. El benchmark está en `packages/storage/sqlite/bench/` y también mide un run de 5.000 tests, sin presupuesto.

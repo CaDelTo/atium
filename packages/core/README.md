@@ -389,6 +389,11 @@ async function recentOnMain(storage: StorageReader, logger: Logger): Promise<rea
 }
 ```
 
+A backend that validates what it reads skips the stored runs it cannot read
+and logs one warning per call. Those runs count towards `limit`, so the list
+can be shorter. If none of the selected runs can be read, the result is
+`MODEL_INVALID`.
+
 `since` must be an ISO 8601 date-time with `Z` or an offset, such as
 `2026-10-01T00:00:00Z`; one without a zone throws `RangeError`, like a
 `limit` that is not an integer of at least 1.

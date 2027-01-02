@@ -395,9 +395,8 @@ function truncationFlag(value: number | null): { readonly detailTruncated?: true
     return {};
   }
   if (value !== 1) {
-    throw new CorruptRowError(
-      `Column detail_truncated holds ${String(value)} instead of 1 or null.`,
-    );
+    // SQLite also stores texts in integer columns, so the value is not cited.
+    throw new CorruptRowError("Column detail_truncated holds a value other than 1 or null.");
   }
   return { detailTruncated: true };
 }
