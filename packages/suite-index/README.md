@@ -9,13 +9,13 @@ which ESLint cannot check one file at a time.
 
 It provides:
 
-- `buildSuiteIndex`, which finds, reads and parses the files of a suite and
-  gives its `SuiteIndex`;
+- `buildSuiteIndex`, which finds, reads and parses the files of a suite,
+  follows their imports and helper calls, and gives its `SuiteIndex`;
 - `extractFileIndex`, which extracts the `FileIndex` of one parsed file;
 - `FileIndexSchema` with `FILE_INDEX_SCHEMA_VERSION`.
 
-Resolving references between files and the cache arrive with the next changes
-of the V1 phase.
+Path aliases of `tsconfig.json` and the cache arrive with the next changes of
+the V1 phase.
 
 ## Installation
 
@@ -45,10 +45,17 @@ const suite = await buildSuiteIndex({
   settingsOf: (file) => ({ assertFunctionNames: ["verify*"], i18n: false }),
   logger,
 });
-for (const { path, index } of suite.files) {
-  console.log(path, index.tests.length);
+for (const { path, tests } of suite.files) {
+  for (const { test, helpers, hasUnknownCalls } of tests) {
+    console.log(path, test.fullTitle, helpers.length, hasUnknownCalls);
+  }
 }
 ```
+
+Besides its `index`, each file has what the other files tell about it: the
+helpers each test reaches up to two calls away and the helper each call goes
+to. Only relative imports to indexed files are
+followed; `hasUnknownCalls` tells when a test calls something else.
 
 It never reads a file whose real path is outside `root`. A file that cannot be
 read or parsed is left out with a warning.

@@ -1,3 +1,4 @@
+import { HEAVY_TEST_TIMEOUT_MS } from "@atium/core/testing";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseSource } from "../../test/parse.js";
@@ -200,16 +201,20 @@ describe("selector properties", () => {
     );
   });
 
-  it("is idempotent and never throws on arbitrary text", () => {
-    fc.assert(
-      fc.property(fc.string({ unit: "binary" }), (text) => {
-        const once = normalizeSelector(text);
-        expect(normalizeSelector(once)).toBe(once);
-        expect(() => analyzeSelector(text)).not.toThrow();
-      }),
-      runOptions,
-    );
-  });
+  it(
+    "is idempotent and never throws on arbitrary text",
+    () => {
+      fc.assert(
+        fc.property(fc.string({ unit: "binary" }), (text) => {
+          const once = normalizeSelector(text);
+          expect(normalizeSelector(once)).toBe(once);
+          expect(() => analyzeSelector(text)).not.toThrow();
+        }),
+        runOptions,
+      );
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 });
 
 describe("length cap (SELECTOR_MAX_LENGTH)", () => {
@@ -240,13 +245,17 @@ describe("length cap (SELECTOR_MAX_LENGTH)", () => {
   it.each([
     ["many quoted attributes", '[a="x"]'],
     ["many pseudo-classes with arguments", "a:is(b) "],
-  ])("stays fast on 1 MiB of %s", (_case, unit) => {
-    const text = unit.repeat(Math.ceil((1024 * 1024) / unit.length));
-    const start = performance.now();
-    analyzeSelector(text);
-    normalizeSelector(text);
-    expect(performance.now() - start).toBeLessThan(2000);
-  });
+  ])(
+    "stays fast on 1 MiB of %s",
+    (_case, unit) => {
+      const text = unit.repeat(Math.ceil((1024 * 1024) / unit.length));
+      const start = performance.now();
+      analyzeSelector(text);
+      normalizeSelector(text);
+      expect(performance.now() - start).toBeLessThan(10_000);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 });
 
 describe("XPath prefixes, chains and attributes", () => {

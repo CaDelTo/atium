@@ -4,6 +4,66 @@ Entradas antiguas de [progress.md](progress.md), de la más reciente a la más a
 
 ## Entradas
 
+### 2026-12-11 — Orquestador: #62 (PR #152), #69 (PR #153) y estado de #149, #150 y #151
+
+- **Hecho:**
+  - **PRs mergeados desde la entrada anterior** (las entradas de #64, #57 y #69 PR 1 decían "en borrador"; ya no aplica):
+    - #149 (#69 PR 1, `feat/69-suite-index-file`), mergeado el 2026-11-14.
+    - #151 (#57, E2E005), mergeado el 2026-11-14. #57 está cerrada.
+    - #150 (#64, modelo del reporte), mergeado el 2026-11-14. #64 está cerrada.
+  - **#152 (#62, fingerprint de lint):** `gh pr ready 152` con los 7 checks en verde, incluido `audit`. Sigue abierto, a la espera de revisión. Su entrada de handoff está en su rama (`feat/62-lint-fingerprint`), no en `main`.
+  - **#69 PR 2:** retomado desde el worktree `.claude/worktrees/agent-a21444ec566e2f6df`, que tenía sin commit el diseño, el esquema, los stubs y los tests de especificación (rojo: 23 de 48). Lo terminó un `task-runner`, que entregó el PR #153 (detalle en la entrada de #69 PR 2, justo debajo).
+  - **Comentarios en issues:**
+    - #69: excepción de tamaño del PR 2 (issuecomment-7610588147).
+    - #75 (v1-35, E2E011): `expect.extend({...})` hoy se indexa como fixture. Antes de implementar E2E011 hay que excluirlo en `suite-index` y corregir la frase de §11.4.
+- **En curso:** PR #153 listo para revisión. Tras el último push (el handoff del runner), los `verify` estaban pendientes y `audit` fallaba (ver Problemas).
+- **Decisiones** (todas de la persona):
+  - Cambios en `extract-file-index.test.ts` de #69 aprobados: solo añaden a lo esperado los campos nuevos del esquema. Está escrito en la descripción del PR #153 y en el anexo del plan de #69 (A2(a)).
+  - Excepción de tamaño del PR 2 de #69: escrita en #69.
+  - `expect.extend` se queda como dice §11.4 en #153: escrito en #75.
+- **Problemas:**
+  - **`audit` falla en #153** por `cross-spawn` <7.1.1, que llega vía `eslint` (GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f).
+    - El runner lo tomó como preexistente porque el lockfile de `origin/main` da los mismos avisos, y marcó el PR como listo.
+    - Pero el criterio literal de `.claude/commands/deliver.md` es "falla también en el último PR mergeado", y #151 pasó `audit` porque corrió antes de que salieran los avisos. Así que la regla no cubre este caso: o se ajusta `deliver.md`, o #153 vuelve a borrador hasta que haya un `overrides` de seguridad (06-security.md) en un cambio aparte.
+    - Es probable que #152 también falle `audit` si se vuelve a ejecutar su CI.
+  - **`docs/progress.md` en conflicto:** #152 y #153 añaden cada uno su entrada al inicio, así que el que se mergee segundo tendrá un conflicto trivial ahí.
+  - **corepack/pnpm:** el shim de pnpm de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid". La persona actualizó corepack y pnpm 12.6.0 funciona. No se desactivó la verificación de firmas.
+  - **Sin explicación:** #69 se cerró 3 s después del merge de #149, aunque ese PR no llevaba `Closes`. La persona lo reabrió.
+- **Siguiente paso:**
+  1. La persona decide qué hacer con `audit`: un `overrides` de `cross-spawn` en un PR aparte, y si ajusta `deliver.md`.
+  2. Después revisa y mergea #152 y #153.
+  3. Luego, `/task` sin argumentos para la siguiente tarea de V1 (v1-30 usa el índice de #69).
+
+### 2026-12-11 — #69 v1-29-suite-index-file (PR 2 de 2)
+
+- **Hecho:**
+  - **Contexto:** la ejecutó un `task-runner` de `/task` en el worktree `agent-a21444ec566e2f6df`, sin tareas en paralelo.
+  - **Rama y PR:**
+    - Rama `feat/69-suite-index-declarations`, desde `origin/main` (`b9e2e7d`).
+    - PR #153 en borrador, con `Closes #69` y sin mergear.
+    - Plan: comentarios "## Plan aprobado" y "## Plan aprobado (PR 2, addendum)" de #69.
+    - Excepción de tamaño del PR 2 aprobada por la persona en #69 (issuecomment-7610588147): unas 780 líneas sin tests ni lockfile.
+  - **Commits:**
+    - `0da2b9d` `docs`: §11.4 de 03-linter.md con describes, helpers, fixtures, imports, exports y estado de módulo y de archivos.
+    - `815e3f9` `test`: revisión de AC-1, AC-2 y AC-3 del PR 1 (A2(a)); solo añade los valores esperados de los campos nuevos.
+    - `e1a4253` `test(suite-index): specify declarations and module state`: esquema, `defaults.ts`, stubs y tests AC en rojo (23 de 48).
+    - `636e994` `feat`: `declarations.ts`, `module-state.ts` (scope-manager), `position.ts`; `@typescript-eslint/scope-manager` como dependencia directa y fila de 17-tech-stack.md.
+    - `27b29b1` `test`: casos borde de test-writer.
+    - `b7a92c8` `refactor(eslint-plugin)`: `literalText` compartido en `syntax/ast.ts`; `syntax` exporta `calleeName`, `isFunctionNode`, `isStringLiteral` y `literalText`.
+    - `9959c85` `refactor(suite-index)`: reutiliza esos helpers; sin tests no ejecuta `analyze`.
+    - `ad4662a` `docs`: §11.4 aclara que un `const` no cuenta; notas en v1-34 y v1-35 de que ampliarán `suite-index`.
+  - **Verificación:** `pnpm verify` exit 0 sobre `ad4662a`. `/review` sin bloqueantes; `delivery-auditor` APROBADO en la segunda ronda (la primera rechazó por las notas de v1-34/v1-35 y por el tamaño).
+- **En curso:** PR #153 listo para revisión: los 6 jobs `verify` pasan. El job `audit` falla por `cross-spawn` <7.1.1 (vía `eslint`; GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f). Es preexistente: el lockfile de `origin/main` da los mismos 5 avisos con `pnpm audit --audit-level high`. Hace falta un `overrides` de seguridad (06-security.md) en un cambio aparte.
+- **Decisiones:**
+  - De la persona: excepción de tamaño del PR 2 (en #69); `expect.extend({ … })` cuenta como fixture, como dice §11.4, con una nota en #75 (v1-35).
+  - En la tarea, escritas en §11.4: la redacción de que asignar una propiedad es una lectura y un `const` no cuenta.
+  - Sin escribir en el diseño (detalles de implementación, en tests): las rutas de archivo se guardan como están escritas; una ruta `""` y una clave `""` se ignoran; el rango de un helper es el de la `FunctionDeclaration` o del declarador, sin `export`; `export default` anónimo da `local: null`; `export import A = B.C` cuenta como export `A`.
+- **Problemas:**
+  - `perf-benchmarker`: sin presupuesto para `extractFileIndex`; en un spec sintético de 2000 tests pasa de 88 a 112 ms (+27 %), unos 15 ms de `analyze`. Lo revisará v1-31 o v1-38 si el lint de 1000 archivos se acerca al presupuesto.
+  - Durante la sesión, el shim `pnpm` de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid"; la persona actualizó corepack y ya funciona.
+  - `extract-file-index.declarations.test.ts` (test de especificación) tiene 470 líneas: aviso `max-lines`, no error.
+- **Siguiente paso:** que la persona revise y mergee #153 y decida el `overrides` de `cross-spawn`; después, la siguiente tarea de V1 (v1-30 usa este índice).
+
 ### 2026-11-13 — #62 v1-22-lint-fingerprint
 
 - **Hecho:**
