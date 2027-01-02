@@ -8,6 +8,21 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #125 v1-55-init-manifest-bom
+
+- **Hecho:**
+  - Rama `fix/125-manifest-bom` desde `origin/main` (`1897fb4`). PR #187 con `Closes #125`, sin mergear.
+  - `1a80922` `test(cli)`: tests AC-1 en `packages/cli/src/project/manifest.test.ts`; los dos casos con BOM en rojo antes del arreglo.
+  - `8b94365` `fix(cli)`: `readProjectManifest` quita un BOM inicial antes de `JSON.parse`, y 18-cli-config.md §26.1. Cubre también el check `frameworks` de `atium doctor`, que usa la misma función.
+  - `9f6109f` `test(cli)`: `manifest.edge.test.ts`, de `test-writer`.
+  - Puertas: `/verify` PASS y `quality-scan` OK sobre `9f6109f`; `code-reviewer` (una sugerencia) y `security-reviewer` sin bloqueantes ni importantes; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** la CI del PR #187.
+- **Decisiones** (en "## Plan aprobado" de #125; aprobó `plan-reviewer`, por delegación de la persona): solo se quita un BOM, el del inicio, y cuenta para el límite de 1 MiB.
+- **Problemas:**
+  - Sugerencia no aplicada: los dos tests nuevos crean su directorio temporal a mano en lugar de usar `useTempDir` (`packages/cli/test/temp-dir.ts`).
+  - No se ejecutó `bench-compare.mjs`, que falla con los cambios del CLI (ver la entrada de #116).
+- **Siguiente paso:** una persona revisa y mergea #187.
+
 ### 2027-01-01 — #116 v1-46-sqlite-migration-race
 
 - **Hecho:**
@@ -210,36 +225,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
     - Una clave string no pasa por `looksLikeSecret` antes de usarse como nombre.
   - La regla no se ha ejecutado sobre `examples/`. Lo comprueba la aceptación de la fase.
 - **Siguiente paso:** con la CI de #160 en verde, `gh pr ready 160`. Después, una persona revisa y mergea.
-
-### 2026-12-13 — #58 v1-18-rule-e2e006-assertions
-
-- **Hecho:**
-  - Rama `feat/58-rule-require-assertion` creada desde `origin/main` y rebasada sobre `6746946` (#152). PR #159 en borrador con `Closes #58`, sin mergear.
-  - Plan aprobado por la persona (comentario "## Plan aprobado" en #58, etiqueta `plan:approved`). `plan-reviewer` (opus) dio APROBADO en la ronda 3, tras REQUIRE PERSONA (P1-P3) y CAMBIOS.
-  - Commits:
-    - `776c241` `test(eslint-plugin): specify require-assertion`: 71 tests AC en rojo contra el stub. Incluye las decisiones de #58 en 03-linter.md §11.3 y §11.3.1, `REQUIRE_ASSERTION_DEFAULTS`, el export de `importsModule` y `callbackHeader` en `test/test-size.ts`.
-    - `27faf32` `feat(eslint-plugin): add require-assertion (E2E006)`: la regla, su registro, `docs/rules/e2e006.md` y el README.
-    - `e33ec6f` `test(eslint-plugin): cover require-assertion edge cases` (de `test-writer`).
-    - `4b498c4` `fix(eslint-plugin)`, de `/review`: una función declarada dentro del test ya no cuenta dos veces, las sobrecargas de TS se resuelven a la implementación y la página lista todos los módulos de framework y avisa de que `require()` no cuenta.
-  - Puertas:
-    - `/verify`: PASS sobre `4b498c4`.
-    - `quality-scan`: OK.
-    - `code-reviewer`: APROBADO en la segunda pasada.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: APROBADO en la ronda 3. La ronda 1 rechazó por el rebase y la página; la ronda 2, por el tamaño.
-    - `delivery-approval.mjs 58` marcado. Push con `open-pr.mjs`.
-- **En curso:** PR #159 en borrador. Falta `gh pr ready 159` cuando los checks `verify (…)` estén en verde.
-- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E006", y en el comentario "Plan aprobado" de #58):
-  - De la persona:
-    - P1: opción `minAssertions`, entero ≥ 1, por defecto 1. Una llamada a helper cuenta 1.
-    - P2: un helper importado es un import directo, una variable con `init` `new X()` con `X` importado, o `new X()`. E2E006b usa la misma definición.
-    - P3: cuenta cualquier import salvo los de `FRAMEWORK_MODULES`.
-    - Documentar el falso positivo de `cy.contains()`/`cy.get()` y la salida `assertFunctionNames: ["contains"]`.
-    - Excepción de tamaño del PR (~1123 líneas, ~720 de tests), en issuecomment-7669325706.
-  - Mías, aprobadas con el plan: `new X().open()` cuenta como helper importado, `cy.contains()` es una acción, solo cuenta el `init` y las reasignaciones se ignoran.
-  - Mías, durante `/review` y escritas en §11.3.1: una función declarada dentro del test no suma al llamarla, las sobrecargas cuentan por su implementación y una `var` redeclarada no se resuelve.
-- **Problemas:**
-  - No se ejecutó la regla sobre `examples/playwright-demo`. Lo esperado es E2E006 en `profile.spec.ts:46` y nada en `orders.spec.ts:11`; lo comprueba la aceptación de v1-38.
-  - E2E006b (v1-33) tiene que aplicar exactamente la definición de "helper importado" de §11.3.1. Si no, habrá tests reportados dos veces o ninguna.
-  - `@atium/eslint-plugin` sigue siendo `private`, así que no lleva changeset.
-- **Siguiente paso:** con la CI de #159 en verde, `gh pr ready 159`. Después, una persona revisa y mergea.
