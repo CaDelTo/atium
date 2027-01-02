@@ -46,7 +46,7 @@ SQLite corre en el mismo proceso, así que una consulta más cuesta muy poco. Co
 
 - Una página de 500 ejecuciones de 5.000 tests cabe en el heap por defecto de Node de una máquina de 8 GB.
 - Quien pedía más de 500 recibe un `RangeError`. Hoy `listRuns` solo lo llaman los tests.
-- Lo anterior a las 500 ejecuciones más recientes que coinciden no se puede leer con `listRuns`, que no tiene cursor ni fecha final. Con 30 ejecuciones al día (15-storage.md §23.4) caben los 14 días de datos raw (420), pero no los 30 de la ventana de análisis (900), que usa stats y rollups.
+- Lo anterior a las 500 ejecuciones más recientes que coinciden no se puede leer con `listRuns`, que no tiene cursor ni fecha final. Con 30 ejecuciones al día (15-storage.md §23.4) caben los 14 días de datos raw (420), pero no los 30 de la ventana de análisis (900), que usa stats y rollups. Si la suite se divide en shards, cada uno guarda su propia ejecución ([02-data-model.md §9.4](../design/02-data-model.md)): con 2 shards, esos 14 días son 840 y tampoco caben.
 - El tope acota la memoria, no el tiempo: una página llena de ejecuciones de 5.000 tests supera por sí sola los 15 s de `analyze` (01-requirements.md).
 
 ## Alternativas descartadas

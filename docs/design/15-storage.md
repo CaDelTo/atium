@@ -172,7 +172,7 @@ En V0 existen `runs`, `test_cases`, `test_results`, `attempts` y `errors` (`@ati
   - Un `testId` repetido en un run o un `index` de intento repetido en un resultado chocan con las claves: dan `MODEL_INVALID` sin guardar nada. Pendiente: `atium stress` (`--repeat-each`, [07-flaky.md](07-flaky.md)) produce repeticiones del mismo test en un run; habrá que decidir si el adapter las une o si cambia la clave.
 - **Lectura:**
   - Reconstruye el run y lo valida con `RunSchema`.
-  - `listRuns` lee los resultados y los intentos de cada run por separado: 1 + 2·N consultas para N runs. SQLite corre en el mismo proceso, así que una consulta más cuesta muy poco, y leer toda la página con una consulta por tabla resultó más lento y usó más memoria ([ADR-0032](../adr/0032-listruns-tope-de-limit.md)).
+  - `listRuns` lee los resultados y los intentos de cada run por separado: 1 + 2·N consultas para N runs. SQLite corre en el mismo proceso, así que una consulta más cuesta muy poco, y leer toda la página con una consulta por tabla resultó más lento y, con páginas grandes, usó más memoria ([ADR-0032](../adr/0032-listruns-tope-de-limit.md)).
   - Dan `MODEL_INVALID`:
     - Un JSON que no se puede parsear. El mensaje dice qué run es pero no cita el texto que da `JSON.parse`, que es contenido del run (§23.2.1).
     - Columnas de un mismo campo que no concuerdan: una ocurrencia de error sin una columna obligatoria, solo una de `ci_shard_index` y `ci_shard_total`, solo una de `location_line` y `location_column`, columnas `ci_*` sin `ci_provider`, o un `detail_truncated` distinto de 1.
