@@ -22,11 +22,11 @@ Para dar esas opciones, el project service carga el programa completo del `tscon
 
 - El índice cumple su regla de la raíz también con `tsconfig`, y no cambia nada en el ESLint del mismo proceso.
 - Cada `tsconfig` se procesa una vez, y los archivos se consultan uno a uno en su lista, sin agruparlos por directorio.
-- Atium decide qué `tsconfig` cubre un archivo: el más cercano o, si no lo incluye, los que ese referencia. Es lo que hace el project service en los casos comunes, con cuatro diferencias:
+- Atium decide qué `tsconfig` cubre un archivo: el más cercano o, si no lo incluye, los que ese referencia. Es lo que hace el project service en los casos comunes, con estas diferencias:
   - **Un archivo que no está en `include` ni en `files` y al que solo se llega por un import no está cubierto.** El project service sí le daba opciones. Con `include: ["tests"]`, un `helpers/login.ts` que importa por un alias deja esa llamada como desconocida y esa referencia sin contar; se arregla añadiendo `helpers` a `include`. Saberlo sin esa ayuda exigiría seguir los imports del programa.
   - No sigue buscando en directorios superiores cuando el más cercano no cubre el archivo.
   - Si dos `references` cubren el mismo archivo, las de la primera van antes que la segunda; el project service mira antes todas las directas.
-  - Un `jsconfig.json` no cuenta.
+  - Un `jsconfig.json` y `disableReferencedProjectLoad` no cuentan.
 - Para saber qué archivos cubre, TypeScript recorre los directorios de `include`, que pueden estar fuera de la raíz, y lista nombres sin leer el código. Un `include` muy amplio, o un `tsconfig.json` suelto en un directorio superior con muchos archivos, cuesta lo mismo que en `tsc` y no se puede cancelar a medias.
 - Un error en un `tsconfig` puede citar en el aviso nombres de opciones y rutas de ese archivo, aunque esté fuera de la raíz.
 
