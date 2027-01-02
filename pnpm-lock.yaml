@@ -248,6 +248,9 @@ importers:
       '@atium/suite-index':
         specifier: workspace:*
         version: link:../suite-index
+      '@typescript-eslint/typescript-estree':
+        specifier: 8.70.1
+        version: 8.70.1(supports-color@7.2.0)(typescript@6.0.3)
       commander:
         specifier: 15.0.0
         version: 15.0.0

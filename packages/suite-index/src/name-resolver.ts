@@ -11,9 +11,11 @@ export type Definition =
 export interface Resolution {
   /** `undefined` when it cannot be followed to the end. */
   readonly definition: Definition | undefined;
+  /** The exports it goes through, from the importing file to the definition. */
+  readonly passed: readonly IndexedExport[];
 }
 
-const UNRESOLVED: Resolution = { definition: undefined };
+const UNRESOLVED: Resolution = { definition: undefined, passed: [] };
 
 /** Follows names through the imports and re-exports of a suite. */
 export class NameResolver {
@@ -64,7 +66,7 @@ export class NameResolver {
         return this.#follow(this.moduleOf(file, source), imported, visited);
       }
     }
-    return { definition: { kind: "local", file, name } };
+    return { definition: { kind: "local", file, name }, passed: [] };
   }
 
   /**
@@ -99,15 +101,40 @@ export class NameResolver {
   #findExport(file: SuiteFile, name: string, visited: Set<string>): Resolution | undefined {
     const own = file.index.exports.find(({ exported }) => exported === name);
     if (own !== undefined) {
-      return this.#followExport(file, own, visited);
+      const { definition, passed } = this.#followExport(file, own, visited);
+      return { definition, passed: [own, ...passed] };
     }
-    for (const target of name === "default" ? [] : this.#starsOf(file)) {
+    for (const { star, target } of name === "default" ? [] : this.#starsOf(file)) {
       const found = this.resolveExport(target, name, visited);
       if (found !== undefined) {
-        return found;
+        return { definition: found.definition, passed: [star, ...found.passed] };
       }
     }
     return undefined;
+  }
+
+  /**
+   * Every name a file exports, those of its `export *` included.
+   *
+   * @param file - The file.
+   * @returns The names.
+   */
+  exportedNames(file: SuiteFile): ReadonlySet<string> {
+    const names = new Set<string>();
+    // A set grows while it is walked, so each file behind a star is walked once.
+    const modules = new Set([file]);
+    for (const current of modules) {
+      for (const { exported } of current.index.exports) {
+        // `export *` leaves out the `default` of its module.
+        if (exported !== "*" && (exported !== "default" || current === file)) {
+          names.add(exported);
+        }
+      }
+      for (const { target } of this.#starsOf(current)) {
+        modules.add(target);
+      }
+    }
+    return names;
   }
 
   /** Follows a name of a module, or the whole module with `null`. */
@@ -116,7 +143,7 @@ export class NameResolver {
       return UNRESOLVED;
     }
     return name === null
-      ? { definition: { kind: "module", file: target } }
+      ? { definition: { kind: "module", file: target }, passed: [] }
       : (this.resolveExport(target, name, visited) ?? UNRESOLVED);
   }
 
@@ -133,11 +160,12 @@ export class NameResolver {
     return local === null ? UNRESOLVED : this.resolveName(file, local, visited);
   }
 
-  /** The indexed files behind the `export * from` of a file, in source order. */
-  #starsOf(file: SuiteFile): SuiteFile[] {
-    return file.index.exports.flatMap(({ exported, source }) => {
+  /** The `export * from` of a file that lead to an indexed file. */
+  #starsOf(file: SuiteFile): { star: IndexedExport; target: SuiteFile }[] {
+    return file.index.exports.flatMap((star) => {
+      const { exported, source } = star;
       const target = exported === "*" && source !== null ? this.moduleOf(file, source) : undefined;
-      return target ?? [];
+      return target === undefined ? [] : [{ star, target }];
     });
   }
 }

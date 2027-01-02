@@ -389,4 +389,23 @@ export const LINT = Object.freeze({
     E2E010: "Forgotten .only",
     E2E012: "Secrets in tests",
   } as const),
+  /**
+   * Error when a path has no file to analyze.
+   *
+   * @param reason - Why, as ESLint explains it, naming the path.
+   * @returns The message.
+   */
+  noFiles: (reason: string): string => `atium lint has nothing to analyze: ${reason}`,
+  /** Hint of {@link LINT.noFiles}. */
+  noFilesHint:
+    "Check the paths given, lint.include and lint.exclude in the Atium config, and the files and ignores of the ESLint config.",
+  /**
+   * Error when the project's ESLint config cannot be loaded or is invalid.
+   *
+   * @param reason - Why, as ESLint explains it.
+   * @returns The message.
+   */
+  invalidEslintConfig: (reason: string): string => `The ESLint config cannot be used: ${reason}`,
+  /** Hint of {@link LINT.invalidEslintConfig}. */
+  invalidEslintConfigHint: "Fix the eslint.config.* of the project, then run atium lint again.",
 });
