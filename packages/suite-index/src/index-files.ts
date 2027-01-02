@@ -1,8 +1,9 @@
-import { readFile, realpath } from "node:fs/promises";
+import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import type { Logger } from "@atium/core";
 import { isAtiumError, toPosixRelative } from "@atium/core/pure";
 import type { TSESTree } from "@typescript-eslint/types";
+import { MAX_INDEXED_FILE_BYTES } from "./defaults.js";
 import { extractFileIndex } from "./extract-file-index.js";
 import { sortedNames } from "./sorted-names.js";
 import type { SettingsOf, SuiteFile } from "./suite-index.js";
@@ -80,8 +81,9 @@ async function loadParser(): Promise<(source: string, file: string) => TSESTree.
  * Reads, parses and indexes the given files (03-linter.md §11.4). The result
  * does not depend on the order of `files`.
  *
- * A file that cannot be read or parsed is left out with a warning. A file whose
- * real path is outside the root is never read; one warning counts them all.
+ * A file that cannot be read or parsed, or is over the size limit, is left out
+ * with a warning. A file whose real path is outside the root is never read; one
+ * warning counts them all.
  *
  * @param options - See {@link IndexFilesOptions}.
  * @returns The indexed files, sorted by path.
@@ -102,6 +104,15 @@ export async function indexFiles(options: IndexFilesOptions): Promise<readonly S
     let source: string;
     let program: TSESTree.Program;
     try {
+      const { size } = await stat(realPath);
+      if (size > MAX_INDEXED_FILE_BYTES) {
+        logger.warn("A file is too large; it is left out of the suite index", {
+          file,
+          bytes: size,
+          limit: MAX_INDEXED_FILE_BYTES,
+        });
+        continue;
+      }
       // ESLint drops the byte order mark too, so columns match on the first line.
       source = (await readFile(realPath, "utf8")).replace(/^\uFEFF/u, "");
       program = parseFile(source, realPath);

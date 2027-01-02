@@ -59,7 +59,7 @@ and the uses of each export. Only relative imports to indexed files are
 followed; `hasUnknownCalls` tells when a test calls something else.
 
 It never reads a file whose real path is outside `root`. A file that cannot be
-read or parsed is left out with a warning.
+read or parsed, or is over 1 MiB, is left out with a warning.
 
 To index a file that is already parsed:
 
