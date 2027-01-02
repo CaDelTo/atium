@@ -46,6 +46,14 @@ export const INDEXED_EXTENSIONS = Object.freeze([
 export const IGNORED_PATHS = Object.freeze(["**/node_modules/**", ".git/**"] as const);
 
 /**
+ * Largest file the suite index reads, in bytes: 1 MiB. A larger one is
+ * generated code or a bundle, and is left out with a warning.
+ *
+ * Source: 03-linter.md §11.4 (#70).
+ */
+export const MAX_INDEXED_FILE_BYTES = 1_048_576;
+
+/**
  * Calls the suite index follows from a test to a helper: 2 reaches a helper
  * that a helper of the test calls (E2E006b).
  *
