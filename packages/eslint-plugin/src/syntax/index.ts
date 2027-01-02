@@ -1,13 +1,15 @@
 /**
  * Shared E2E syntax of the linter (ADR-0023): pure functions over the ESTree
  * AST of typescript-eslint that recognize the framework, tests and their
- * `titlePath`, actions, assertions, locators, selectors and fixed waits. The rules of
+ * `titlePath`, actions, assertions, locators, selectors and fixed waits, plus the
+ * paths that `pageObjectDirs` cover. The rules of
  * `@atium/eslint-plugin`, `@atium/suite-index` and the analyzers use them.
  *
  * Internal: not part of the public API. It never loads ESLint.
  *
  * @packageDocumentation
  */
+export { isPageObjectFile } from "../page-objects.js";
 export type { Action } from "./actions.js";
 export { actionOf } from "./actions.js";
 export type { Assertion, AssertionKind, NameMatcher } from "./assertions.js";

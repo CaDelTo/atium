@@ -2,6 +2,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import type { Logger } from "@atium/core";
 import { isAtiumError, toPosixRelative } from "@atium/core/pure";
+import { isPageObjectFile } from "@atium/eslint-plugin/syntax";
 import type { TSESTree } from "@typescript-eslint/types";
 import { MAX_INDEXED_FILE_BYTES } from "./defaults.js";
 import { extractFileIndex } from "./extract-file-index.js";
@@ -123,7 +124,11 @@ export async function indexFiles(options: IndexFilesOptions): Promise<readonly S
       });
       continue;
     }
-    indexed.push({ path: file, index: extractFileIndex(program, source, settings) });
+    indexed.push({
+      path: file,
+      index: extractFileIndex(program, source, settings),
+      isPageObject: isPageObjectFile(file, root, settings.pageObjectDirs ?? []),
+    });
   }
   // An abort while the files were searched leaves a short list, which is not the suite.
   signal?.throwIfAborted();

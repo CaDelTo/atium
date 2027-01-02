@@ -12,6 +12,8 @@ It provides:
 - `buildSuiteIndex`, which finds, reads and parses the files of a suite,
   follows their imports and helper calls, and gives its `SuiteIndex`;
 - `extractFileIndex`, which extracts the `FileIndex` of one parsed file;
+- `titlePathAt`, which gives the titles of the test or describe at a position of
+  an indexed file, for the fingerprint of a finding;
 - `FileIndexSchema` with `FILE_INDEX_SCHEMA_VERSION`.
 
 The cache arrives with the next changes of the V1 phase.
@@ -103,6 +105,10 @@ Settings of each file, also the options of `extractFileIndex`:
 | `framework`           | detected from the imports | `settings.atium.framework` of the file.                                   |
 | `assertFunctionNames` | (required)                | `settings.atium.assertFunctionNames`: helpers that count as an assertion. |
 | `i18n`                | (required)                | `settings.atium.i18n`: whether selectors by visible text drop a level.    |
+
+For `buildSuiteIndex`, `settingsOf` can also give `pageObjectDirs`
+(`settings.atium.pageObjectDirs`, by default none): globs relative to `root`. Each
+file says in `isPageObject` whether they cover it.
 
 ## Documentation
 

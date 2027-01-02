@@ -14,9 +14,10 @@
 ## Hacer
 
 - En `atium lint`:
-  - construir el índice (v1-30) con los mismos archivos que analizó ESLint y, para cada uno, los `settings.atium` que ESLint resuelve, o los defaults con el preset interno (03-linter.md §11.10);
+  - construir el índice (v1-30) con los mismos archivos que analizó ESLint y, para cada uno, los `settings.atium` que ESLint resuelve, o los defaults con el preset interno (03-linter.md §11.10). `settingsOf` tiene que dar también `pageObjectDirs`: sin él, E2E007 cuenta y reporta los Page Objects sin ningún error;
   - ejecutar `lint-crossfile` con el orquestador (v1-23);
-  - unir sus Findings con los de ESLint, sin duplicados entre E2E006 y E2E006b (v1-33).
+  - unir sus Findings con los de ESLint, sin duplicados entre E2E006 y E2E006b (v1-33);
+  - usar `titlePathAt` de `@atium/suite-index` (v1-32) en lugar de la copia de `packages/cli/src/lint/findings.ts`.
 - Leer `.atium/baseline.json` si existe:
   - marcar cada Finding como nuevo o en baseline (v1-28);
   - un baseline inválido da `CONFIG_INVALID` con `hint`;
