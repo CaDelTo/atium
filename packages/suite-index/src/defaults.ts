@@ -44,3 +44,11 @@ export const INDEXED_EXTENSIONS = Object.freeze([
  * Source: 03-linter.md §11.4 and §11.10 (#70).
  */
 export const IGNORED_PATHS = Object.freeze(["**/node_modules/**", ".git/**"] as const);
+
+/**
+ * Calls the suite index follows from a test to a helper: 2 reaches a helper
+ * that a helper of the test calls (E2E006b).
+ *
+ * Source: 03-linter.md §11.4.
+ */
+export const HELPER_LEVELS = 2;
