@@ -27,6 +27,9 @@
   "dependencies": {
     "@atium/core": "workspace:*",
     "@atium/eslint-plugin": "workspace:*",
+    "@atium/reporter-console": "workspace:*",
+    "@atium/reporter-json": "workspace:*",
+    "@atium/reporter-sarif": "workspace:*",
     "@atium/suite-index": "workspace:*",
     "commander": "15.0.0",
     "eslint": "^9.39.5",

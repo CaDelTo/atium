@@ -1,0 +1,25 @@
+tests/checkout.spec.ts
+
+E2E001 warning Hard wait detected                 tests/checkout.spec.ts:6
+
+  page.waitForTimeout(5000)
+
+Fixed waits slow down the suite and cause flakiness when the app is slower than expected. Wait for a condition instead.
+
+Suggestion:
+  await expect(page.getByRole("TODO")).toBeVisible();
+
+Docs: https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e001.md
+
+E2E010 error Forgotten .only                      tests/checkout.spec.ts:11
+
+  only
+
+Unexpected focused test.
+
+Suggestion:
+  test("empty cart", async ({ page }) => {
+
+Docs: https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e010.md
+
+2 findings: 1 error, 1 warning, 0 info.
