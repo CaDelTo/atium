@@ -13,9 +13,10 @@ export class UsageError extends Error {
   /**
    * @param message - What happened and why.
    * @param hint - How to fix it.
+   * @param options - `cause`, the error behind it, which `--verbose` shows.
    */
-  constructor(message: string, hint: string) {
-    super(message);
+  constructor(message: string, hint: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "UsageError";
     this.hint = hint;
   }

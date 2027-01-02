@@ -1,3 +1,4 @@
+import { realpath } from "node:fs/promises";
 import * as path from "node:path";
 import { toPosixRelative } from "@atium/core";
 import atium from "@atium/eslint-plugin";
@@ -35,6 +36,11 @@ export interface EslintRunOptions {
 export interface EslintRun {
   /** Every file analyzed, with or without problems. */
   readonly files: readonly LintedFile[];
+  /**
+   * The files left out because a symlink takes them outside the working
+   * directory: their code must not reach a report.
+   */
+  readonly outside: readonly string[];
   /** Whether the project has an ESLint config; without one, `recommended` was used. */
   readonly hasProjectConfig: boolean;
   /** Whether a rule of Atium was on for some file, or no file could be parsed to know. */
@@ -76,8 +82,22 @@ export async function runEslint(options: EslintRunOptions): Promise<EslintRun> {
   const results = await eslint.lintFiles([...paths]).catch((error: unknown) => {
     throw toUserError(error);
   });
+  const root = await realpath(cwd);
+  const files: LintedFile[] = [];
+  const outside: string[] = [];
+  for (const result of results) {
+    // ESLint follows symlinks, and its paths are those of the links.
+    const isInside = isInsideRoot(root, await realpath(result.filePath));
+    const linted = toLintedFile(cwd, result, indexes.get(result.filePath));
+    if (isInside) {
+      files.push(linted);
+    } else {
+      outside.push(linted.file);
+    }
+  }
   return {
-    files: results.map((result) => toLintedFile(cwd, result, indexes.get(result.filePath))),
+    files,
+    outside,
     hasProjectConfig,
     hasOwnRules:
       indexes.size === 0 || [...ruleIds].some((ruleId) => ruleId.startsWith(OWN_RULE_PREFIX)),
@@ -89,8 +109,9 @@ function indexerConfig(indexes: Map<string, FileIndex | undefined>): Linter.Conf
   const rule: Rule.RuleModule = {
     create: ({ filename, sourceCode }) => ({
       "Program:exit": () => {
-        const program = typescriptProgram(filename, sourceCode);
+        // Only its titles and ranges are used, which these settings do not change.
         const settings = { assertFunctionNames: [], i18n: false };
+        const program = typescriptProgram(filename, sourceCode);
         const index = program && extractFileIndex(program, sourceCode.text, settings);
         indexes.set(filename, index);
       },
@@ -129,7 +150,7 @@ async function loadProjectConfig(eslint: ESLint, cwd: string): Promise<void> {
   try {
     await eslint.calculateConfigForFile(path.join(cwd, "any.js"));
   } catch (error) {
-    throw invalidConfig(error instanceof Error ? error.message : String(error));
+    throw invalidConfig(error);
   }
 }
 
@@ -139,16 +160,23 @@ function toUserError(error: unknown): unknown {
     return error;
   }
   if ("messageTemplate" in error && NO_FILES_TEMPLATES.includes(error.messageTemplate)) {
-    return new UsageError(LINT.noFiles(error.message), LINT.noFilesHint);
+    return new UsageError(LINT.noFiles(error.message), LINT.noFilesHint, { cause: error });
   }
   // ESLint validates the config of each file when it reaches it. It throws a
   // `ConfigError`, or an error that starts with the wrong key, as in `Key "rules": …`.
   const isConfigError = error.name === "ConfigError" || error.message.startsWith('Key "');
-  return isConfigError ? invalidConfig(error.message) : error;
+  return isConfigError ? invalidConfig(error) : error;
 }
 
-function invalidConfig(reason: string): UsageError {
-  return new UsageError(LINT.invalidEslintConfig(reason), LINT.invalidEslintConfigHint);
+function invalidConfig(cause: unknown): UsageError {
+  const reason = cause instanceof Error ? cause.message : String(cause);
+  return new UsageError(LINT.invalidEslintConfig(reason), LINT.invalidEslintConfigHint, { cause });
+}
+
+/** Whether a real path is inside another one. */
+function isInsideRoot(root: string, file: string): boolean {
+  const relative = path.relative(root, file);
+  return !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
 function toLintedFile(

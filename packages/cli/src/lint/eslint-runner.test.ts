@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 import { HEAVY_TEST_TIMEOUT_MS } from "@atium/core/testing";
 import atium from "@atium/eslint-plugin";
@@ -16,6 +16,7 @@ import { readRuleCatalog } from "./rule-catalog.js";
 type Files = Readonly<Record<string, string>>;
 
 const cwd = useTempDir("atium-runner-");
+const other = useTempDir("atium-runner-outside-");
 const catalog = readRuleCatalog(atium.rules);
 
 const WAIT = "page.waitForTimeout(1);\n";
@@ -189,6 +190,23 @@ describe("runEslint", { timeout: HEAVY_TEST_TIMEOUT_MS }, () => {
     const run = analyze({ "a.spec.ts": WAIT, ...config });
 
     await expect(run).rejects.toMatchObject({ name: "AtiumError", code: "CONFIG_INVALID" });
+  });
+
+  it("keeps the error of the config as the cause", async () => {
+    const run = analyze({ "a.spec.ts": WAIT, "eslint.config.mjs": 'throw new Error("broken");' });
+
+    await expect(run).rejects.toMatchObject({ cause: { message: "broken" } });
+  });
+
+  it("leaves out the files that a symlink takes outside the working directory", async () => {
+    // A junction, which Windows creates without privileges.
+    await symlink(other(), path.join(cwd(), "link"), "junction");
+    await writeFile(path.join(other(), "out.spec.ts"), WAIT);
+
+    const run = await analyze({ "a.spec.ts": WAIT }, ["a.spec.ts", "link"]);
+
+    expect(Object.keys(reported(run))).toEqual(["a.spec.ts"]);
+    expect(run.outside).toEqual(["link/out.spec.ts"]);
   });
 
   it("passes the error of a rule on as it is, being internal", async () => {
