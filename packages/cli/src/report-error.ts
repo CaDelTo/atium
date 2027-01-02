@@ -1,3 +1,4 @@
+import type { Redactor } from "@atium/core";
 import { createCliLogger, createCliRedactor } from "./command-context.js";
 import { exitCodeFor, isUserError } from "./error-kind.js";
 import type { ExitCode } from "./exit-codes.js";
@@ -14,6 +15,8 @@ export interface FailedCommand {
   readonly name: string;
   /** The global options given, or `undefined` if they were not parsed yet. */
   readonly globals: GlobalOptions | undefined;
+  /** The redaction of the config, once it is loaded; by default, {@link createCliRedactor}. */
+  readonly redactor?: Redactor;
 }
 
 /**
@@ -34,14 +37,14 @@ export interface FailedCommand {
  * message, not the exit code.
  */
 export function reportError(error: unknown, failed: FailedCommand): ExitCode {
-  const logger = createCliLogger(failed.io, failed.globals);
+  const { redactor = createCliRedactor() } = failed;
+  const logger = createCliLogger(failed.io, failed.globals, redactor);
   const strict = failed.globals?.strict === true;
   if (!isUserError(error)) {
     logger.error(ERRORS.internal(failed.name, strict), { error });
     return exitCodeFor("internal", strict);
   }
   const hint = error.hint === undefined ? "" : `  ${ERRORS.hintPrefix}${error.hint}\n`;
-  const redactor = createCliRedactor();
   try {
     failed.io.stderr.write(terminalText(redactor.redact(`${error.message}\n${hint}`)));
   } catch {

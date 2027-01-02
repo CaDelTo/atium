@@ -73,6 +73,12 @@ export const ATIUM_DIRECTORY = ".atium";
 export const DOCTOR_FORMATS = Object.freeze(["text", "json"] as const);
 
 /**
+ * Values of `--format` that `atium lint` accepts; the first is the default.
+ * Source: 18-cli-config.md §26.1 and 03-linter.md §11.6.
+ */
+export const LINT_FORMATS = Object.freeze(["console", "json", "sarif"] as const);
+
+/**
  * `analyzer` of the Findings of the per-file rules.
  * Source: 03-linter.md §11.10.
  */

@@ -8,7 +8,10 @@
 export const EXIT_CODES = Object.freeze({
   /** The command finished. */
   ok: 0,
-  /** `atium gate`: new Findings over the threshold or failed tests outside quarantine. */
+  /**
+   * `atium gate`: new Findings over the threshold or failed tests outside
+   * quarantine. `atium lint`: a new Finding of severity `error`.
+   */
   gateFailed: 1,
   /** Configuration or usage error. */
   usage: 2,

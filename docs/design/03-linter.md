@@ -64,10 +64,10 @@ E2E001 warning Hard wait detected                 login.spec.ts:42
 
   page.waitForTimeout(5000)
 
-Fixed waits slow down the suite and cause flakiness when the app is slower than expected.
+Fixed waits slow down the suite and cause flakiness when the app is slower than expected. Wait for a condition instead.
 
 Suggestion:
-  await expect(page.getByRole("TODO")).toBeVisible()
+  await expect(page.getByRole("TODO")).toBeVisible();
 
 Docs: https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e001.md
 
@@ -370,7 +370,7 @@ Una regla que sale de `recommended` por falsos positivos (§11.7) se actualiza e
   - Los de una regla externa que la tabla de equivalencias de los presets (§11.1) declara equivalente a una propia (§11.9) se convierten en Findings con el código de la regla propia.
   - Si una regla propia y su equivalente reportan la misma posición, queda el Finding de la propia. Un Finding que solo viene de la equivalente lleva el mensaje de la regla externa.
   - Los de las demás reglas se ignoran.
-  - Un error de parseo se avisa por stderr con el archivo y no es un Finding.
+  - Un error de parseo se avisa por stderr con el archivo y la línea, sin el mensaje del parser, que puede citar código en el que ninguna regla ha buscado secretos, y no es un Finding.
 - **Findings de las reglas por archivo** (decidido en #77): `analyzer` es `"lint"`, `message` y `suggestion` se redactan con el `redact` de la config (§28.1), que es lo único que protege `message`, y el fingerprint usa el código sin redactar. El `titlePath` del fingerprint (§11.5) sale de `extractFileIndex` sobre el AST de ESLint o, si no lo generó el parser de typescript-eslint, sobre el archivo parseado de nuevo; si tampoco así se puede, como en un `.vue`, es `[]`. `suggestion.description` es el código ya corregido: la primera sugerencia de ESLint o, si no hay, el autofix, aplicado al archivo, del que se toman las líneas que toca sin su sangría común. No hay `suggestion` si no queda texto o si alguna de esas líneas coincide con la de un E2E012.
 - **Reglas cross-file:** sus umbrales y cuáles se ejecutan se configuran en `analyzers["lint-crossfile"]`, validado por el `configSchema` del analizador. `rules` es un objeto de código a `"on"` u `"off"` (por ejemplo, `{ E2E011: "on" }`); los códigos que no aparecen toman el valor por defecto del catálogo (§11.8). El CLI construye el índice y crea el analizador con él (14-architecture.md §22.2).
 - **Código de salida:** 1 si hay algún Finding nuevo (fuera del baseline, [13-score-baseline-reports.md §21.3](13-score-baseline-reports.md#213-baseline-clean-as-you-code)) con severidad `error`; 0 si solo hay `warning` o `info` (18-cli-config.md §26.2).

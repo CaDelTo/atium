@@ -1,0 +1,29 @@
+{
+  "findings": [
+    { "analyzer": "lint", "baselineState": "new", "category": "reliability", "confidence": "high", "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e001.md", "fingerprint": "<E2E001>", "location": { "column": 11, "file": "tests/checkout.spec.ts", "line": 6 },
+      "message": "Fixed waits slow down the suite and cause flakiness when the app is slower than expected. Wait for a condition instead.",
+      "ruleId": "E2E001", "severity": "warning", "source": "rule", "suggestion": { "description": "await expect(page.getByRole(\"TODO\")).toBeVisible();" } },
+    { "analyzer": "lint", "baselineState": "new", "category": "reliability", "confidence": "high", "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e010.md", "fingerprint": "<E2E010>", "location": { "column": 6, "file": "tests/checkout.spec.ts", "line": 11 },
+      "message": "Unexpected focused test.",
+      "ruleId": "E2E010", "severity": "error", "source": "rule", "suggestion": { "description": "test(\"empty cart\", async ({ page }) => {" } }
+  ],
+  "rules": [
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e001.md", "id": "E2E001", "name": "no-hard-wait", "shortDescription": "Hard wait detected" },
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e002.md", "id": "E2E002", "name": "no-fragile-css-selector", "shortDescription": "Fragile CSS selector" },
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e003.md", "id": "E2E003", "name": "no-positional-xpath", "shortDescription": "Positional XPath" },
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e004.md", "id": "E2E004", "name": "no-positional-locator", "shortDescription": "Positional locator" },
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e005.md", "id": "E2E005", "name": "max-test-size", "shortDescription": "Test too large" },
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e006.md", "id": "E2E006", "name": "require-assertion", "shortDescription": "Insufficient assertions" },
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e009.md", "id": "E2E009", "name": "prefer-web-first-assertion", "shortDescription": "Assertion that is not web-first" },
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e010.md", "id": "E2E010", "name": "no-focused-test", "shortDescription": "Forgotten .only" },
+    { "docsUrl": "https://github.com/CaDelTo/atium/blob/main/docs/rules/e2e012.md", "id": "E2E012", "name": "no-hardcoded-secret", "shortDescription": "Secrets in tests" }
+  ],
+  "schemaVersion": 1,
+  "skippedAnalyzers": [],
+  "summary": {
+    "byRule": [{ "new": 1, "ruleId": "E2E001", "total": 1 }, { "new": 1, "ruleId": "E2E010", "total": 1 }],
+    "bySeverity": { "error": { "new": 1, "total": 1 }, "info": { "new": 0, "total": 0 }, "warning": { "new": 1, "total": 1 } },
+    "overall": { "new": 2, "total": 2 }
+  },
+  "toolVersion": "<version>"
+}
