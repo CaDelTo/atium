@@ -8,6 +8,20 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-02 — #72 v1-32-crossfile-e2e007
+
+- **Hecho:** dos PRs apilados sobre #189, sin mergear; el plan y la división están comentados en #72.
+  - #191 (`feat/72-suite-index-page-objects`, `Part of #72`): `isPageObject` y `titlePathAt` en `@atium/suite-index`.
+  - #192 (`feat/72-crossfile-e2e007`, `Closes #72`): paquete `@atium/analyzer-lint-crossfile` con E2E007 y su página. Rojo en `ce243e7` (29 de 30 tests).
+  - Puertas de los dos: `/verify` PASS, `code-reviewer` sin bloqueantes ni importantes y `delivery-auditor` APROBADO en la ronda 1; `design-auditor` CONFORME en #192.
+- **En curso:** los dos siguen en borrador y sin CI, que solo corre en PRs hacia `main`.
+- **Decisiones:** de la persona, en `03-linter.md` §11.4 y §11.10: `options.E2E007.minFiles` (mínimo 2), mensaje sin el selector y alias de Cypress excluidos.
+- **Problemas:**
+  - **Cadenas:** en `page.locator("#a").locator("#b")`, dos selectores repetidos dan dos hallazgos en la misma posición y con un mensaje que no los distingue. Cambiar la posición cambiaría los fingerprints: conviene decidirlo antes de que haya baselines. Sin issue.
+  - **Caché de turbo:** `test` no declara `docs/` ni `examples/` como entradas, aunque hay tests que los leen. Sin issue.
+  - **`test-guard`:** bloqueó dos recortes prescindibles en tests nuevos; se quedaron como estaban.
+- **Siguiente paso:** mergear #189; después, cambiar la base de #191 a `main`, incorporar `main` y esperar su CI, y lo mismo con #192. #73 a #76 añaden su regla en `src/rules/index.ts`, `defaults.ts` y `config.ts`.
+
 ### 2027-01-01 — #70 v1-30-suite-index-build
 
 - **Hecho:**
@@ -185,20 +199,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - **`__proto__`:** Zod descarta esa clave de `evidence` en `FindingSchema` (core), sin aviso. Sin issue.
   - **Sugerencia sin aplicar:** `render` lanzaría de forma síncrona si `safeParse` o `JSON.stringify` lanzan (`evidence` cíclica o muy profunda).
 - **Siguiente paso:** una persona revisa y mergea #162. #65 reutiliza la regla `reporters-only-core`, que ya cubre todo `packages/reporters/*`.
-
-### 2027-01-01 — #163 avisos de auditoría en vite, pnpm, es-toolkit y js-yaml
-
-- **Hecho:**
-  - Rama `chore/163-audit-advisories` desde `origin/main` (`5225cf2`). PR #165 con `Closes #163`, sin mergear. El issue no tiene archivo en `docs/tasks/`.
-  - `2ea490b` `chore(deps): fix audit advisories…`: pnpm 12.6.0 → 12.10.1, dependency-cruiser 18.4.0 → 18.7.2 y, solo en el lockfile, vite 8.4.4, es-toolkit 1.54.0, js-yaml 4.3.3 y semver 7.8.6. Sin overrides nuevos.
-  - Puertas: `pnpm audit --audit-level high` termina con 0; `/verify` PASS en la segunda ejecución; `code-reviewer` y `delivery-auditor` en APROBADO, sin hallazgos.
-- **En curso:** la CI del PR #165.
-- **Decisiones** (en el comentario "Plan aprobado" de #163 y en el PR):
-  - El plan lo aprobó `plan-reviewer` (opus), por delegación de la persona en la sesión.
-  - dependency-cruiser se sube porque hasta 18.7.1 fija `semver` 7.8.5 exacto.
-  - `minimatch` (moderate) no se actualiza: 11.0.18, la versión que hoy cumple los 14 días, trae avisos nuevos.
-- **Problemas:**
-  - `pnpm audit` sigue mostrando dos avisos moderate de `minimatch` 10.2.6, que llega por `eslint-plugin-sonarjs` y `typescript-eslint`. No bloquean la CI. `minimatch` 11.0.25 cumple los 14 días el 2027-01-08; para retirar los avisos hay que subir `eslint-plugin-sonarjs` a 4.2.3 o posterior y `typescript-eslint` a 8.74.0 o posterior, también en `packages/eslint-plugin` y `packages/suite-index`. No hay issue creado.
-  - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
-  - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
-- **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
