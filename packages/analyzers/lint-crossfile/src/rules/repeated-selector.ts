@@ -3,7 +3,7 @@ import type { IndexedLocator } from "@atium/suite-index";
 import type { CrossfileRule } from "../crossfile-rule.js";
 
 /** Code of the rule that reports repeated selectors (03-linter.md §11.4, E2E007). */
-export const RULE_REPEATED_SELECTOR = "E2E007";
+const RULE_REPEATED_SELECTOR = "E2E007";
 
 /** Whether the query has a selector that counts (decided in #72). */
 function hasSelector({ method, framework, selector }: IndexedLocator): boolean {

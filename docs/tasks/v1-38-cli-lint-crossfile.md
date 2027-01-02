@@ -18,7 +18,8 @@
   - ejecutar `lint-crossfile` con el orquestador (v1-23);
   - unir sus Findings con los de ESLint, sin duplicados entre E2E006 y E2E006b (v1-33);
   - añadir al reporte el descriptor de cada regla cross-file, con el título y el nombre de 03-linter.md §11.8, y el fragmento de sus Findings;
-  - usar `titlePathAt` de `@atium/suite-index` (v1-32) en lugar de la copia de `packages/cli/src/lint/findings.ts`.
+  - usar `titlePathAt` de `@atium/suite-index` (v1-32) en lugar de la copia de `packages/cli/src/lint/findings.ts`;
+  - quitar de `docs/rules/e2e007.md` y del README de `lint-crossfile` el aviso de que `atium lint` aún no ejecuta estas reglas.
 - Leer `.atium/baseline.json` si existe:
   - marcar cada Finding como nuevo o en baseline (v1-28);
   - un baseline inválido da `CONFIG_INVALID` con `hint`;
