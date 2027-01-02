@@ -16,13 +16,34 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - `b84fbe4` `fix(core)`: `runAnalyzers` junta los hallazgos con un `for` en lugar de un spread.
   - `08b2bcc` `test(core)`: orden de los hallazgos empatados, en `run-analyzers.order.test.ts` (de `test-writer`; detecta el mutante `unshift`).
   - Puertas sobre `08b2bcc`: `/verify` PASS, `code-reviewer` sin hallazgos y `delivery-auditor` APROBADO en la ronda 1.
-- **En curso:** la CI del PR #182. Pasa a listo cuando los checks `verify (…)` estén en verde.
+- **En curso:** la rama se actualizó con merge de `origin/main` (`0f92844`: #173, #174 y #177); solo hubo conflicto en esta bitácora. Falta la CI del PR #182, que pasa a listo cuando los checks `verify (…)` estén en verde.
 - **Decisiones:** ninguna nueva. Sin changeset, porque `@atium/core` es `private`.
 - **Problemas:**
   - **Regla de la sesión incumplida:** `spec-tester` cambió con `sed` una assertion del test AC-1 nuevo, antes de su primer commit, aunque los tests nuevos solo se escriben con Write o Edit. Consta en el PR.
   - **`test-guard`:** bloqueó a `test-writer` un comando sobre una copia temporal con un test; no se reintentó.
   - **Spread en `packages/suite-index/src/extract-file-index.ts:324`:** se dejó, porque está acotado a los fixtures de una sola llamada. Sin issue.
+  - **Primera CI del PR #182:** falló `selectors.edge.test.ts` (presupuesto de 2000 ms) en macOS con Node 24, el caso que corrige #174; pasó al relanzar el job. El test AC-1 tardó entre 2,4 y 17,5 s en los runners, con un límite de 60 s.
 - **Siguiente paso:** una persona revisa y mergea #182.
+
+### 2027-01-01 — #172 tests lentos que fallan en runners de CI cargados
+
+- **Hecho:**
+  - Rama `test/172-slow-test-timeouts` desde `origin/main` (`9f55b8f`). PR #174 con `Closes #172`, sin mergear.
+  - `fe67464` `test(eslint-plugin)` y `54a348f` `test(cli)`: `HEAVY_TEST_TIMEOUT_MS` como tercer argumento de once `it`: 2 en `entropy.edge.test.ts`, 1 en `selectors.edge.test.ts` y 8 en `run-doctor.test.ts`. El resto de esos commits es formato de Prettier.
+  - `0e8721c` `test(eslint-plugin)`: el presupuesto de `stays fast on 1 MiB of %s` (`selectors.edge.test.ts`, dos casos) pasa de 2000 a 10 000 ms, también con `HEAVY_TEST_TIMEOUT_MS`.
+  - Plan aprobado por `plan-reviewer` (opus, ronda 1), por delegación de la persona; está comentado en #172 con la etiqueta `plan:approved`.
+  - Puertas: `/verify` PASS sobre `54a348f` y sobre `0e8721c`. En la ronda 1, `code-reviewer` y `security-reviewer` sin hallazgos y `delivery-auditor` APROBADO; la revisión de la ampliación consta en el PR.
+- **En curso:** la CI del PR #174. Pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones** (en "## Plan aprobado" y "## Actualización del plan aprobado" de #172):
+  - La persona amplió los seis tests del issue a once, por tener el mismo coste. Los cuatro añadidos de `run-doctor` no habían fallado en los runs revisados y, en local, ninguno de los ocho llega a los 0,8 s de 04-testing.md.
+  - Sin tests nuevos, por indicación de la persona.
+  - La persona añadió después el presupuesto de 1 MiB, que había fallado dos veces en CI sin regresión (2197 y 2117 ms). Sin `SELECTOR_MAX_LENGTH`, `parsel-js` no termina en 40 s con ninguno de los dos casos, así que 10 s siguen detectándolo.
+- **Problemas:**
+  - **Causa en `entropy.edge`:** construir `fc.string({ unit: "binary" })` por primera vez en un proceso cuesta unos 0,3 s, y 5,3 s en una medida con la máquina cargada. Lo paga el primer test que la construye, y el orden es aleatorio. Un test nuevo que la construya dentro del `it` puede fallar igual; `entropy.test.ts` la construye a nivel de módulo, fuera del límite del test.
+  - **Otros presupuestos de tiempo:** los de `selectors.test.ts` y `no-hardcoded-secret.edge.test.ts` no se tocaron, por indicación de la persona.
+  - **`bench-compare.mjs`** sigue fallando con cualquier cambio en `packages/cli` (ver la entrada de #65). Aquí no se comparó; el cambio no toca producción.
+  - **Hook de formato:** Prettier no se ejecutó al editar en `.claude/worktrees/task-172`, creado a mano. No se investigó por qué.
+- **Siguiente paso:** una persona revisa y mergea #174. Cierra el problema "Timeouts de CI en tests ajenos" de la entrada de #65.
 
 ### 2027-01-01 — #65 v1-25-reporter-console
 
@@ -222,33 +243,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - E2E006b (v1-33) tiene que aplicar exactamente la definición de "helper importado" de §11.3.1. Si no, habrá tests reportados dos veces o ninguna.
   - `@atium/eslint-plugin` sigue siendo `private`, así que no lleva changeset.
 - **Siguiente paso:** con la CI de #159 en verde, `gh pr ready 159`. Después, una persona revisa y mergea.
-
-### 2026-12-11 — Orquestador: #62 (PR #152), #69 (PR #153) y estado de #149, #150 y #151
-
-- **Hecho:**
-  - **PRs mergeados desde la entrada anterior** (las entradas de #64, #57 y #69 PR 1 decían "en borrador"; ya no aplica):
-    - #149 (#69 PR 1, `feat/69-suite-index-file`), mergeado el 2026-11-14.
-    - #151 (#57, E2E005), mergeado el 2026-11-14. #57 está cerrada.
-    - #150 (#64, modelo del reporte), mergeado el 2026-11-14. #64 está cerrada.
-  - **#152 (#62, fingerprint de lint):** `gh pr ready 152` con los 7 checks en verde, incluido `audit`. Sigue abierto, a la espera de revisión. Su entrada de handoff está en su rama (`feat/62-lint-fingerprint`), no en `main`.
-  - **#69 PR 2:** retomado desde el worktree `.claude/worktrees/agent-a21444ec566e2f6df`, que tenía sin commit el diseño, el esquema, los stubs y los tests de especificación (rojo: 23 de 48). Lo terminó un `task-runner`, que entregó el PR #153 (detalle en la entrada de #69 PR 2, justo debajo).
-  - **Comentarios en issues:**
-    - #69: excepción de tamaño del PR 2 (issuecomment-7610588147).
-    - #75 (v1-35, E2E011): `expect.extend({...})` hoy se indexa como fixture. Antes de implementar E2E011 hay que excluirlo en `suite-index` y corregir la frase de §11.4.
-- **En curso:** PR #153 listo para revisión. Tras el último push (el handoff del runner), los `verify` estaban pendientes y `audit` fallaba (ver Problemas).
-- **Decisiones** (todas de la persona):
-  - Cambios en `extract-file-index.test.ts` de #69 aprobados: solo añaden a lo esperado los campos nuevos del esquema. Está escrito en la descripción del PR #153 y en el anexo del plan de #69 (A2(a)).
-  - Excepción de tamaño del PR 2 de #69: escrita en #69.
-  - `expect.extend` se queda como dice §11.4 en #153: escrito en #75.
-- **Problemas:**
-  - **`audit` falla en #153** por `cross-spawn` <7.1.1, que llega vía `eslint` (GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f).
-    - El runner lo tomó como preexistente porque el lockfile de `origin/main` da los mismos avisos, y marcó el PR como listo.
-    - Pero el criterio literal de `.claude/commands/deliver.md` es "falla también en el último PR mergeado", y #151 pasó `audit` porque corrió antes de que salieran los avisos. Así que la regla no cubre este caso: o se ajusta `deliver.md`, o #153 vuelve a borrador hasta que haya un `overrides` de seguridad (06-security.md) en un cambio aparte.
-    - Es probable que #152 también falle `audit` si se vuelve a ejecutar su CI.
-  - **`docs/progress.md` en conflicto:** #152 y #153 añaden cada uno su entrada al inicio, así que el que se mergee segundo tendrá un conflicto trivial ahí.
-  - **corepack/pnpm:** el shim de pnpm de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid". La persona actualizó corepack y pnpm 12.6.0 funciona. No se desactivó la verificación de firmas.
-  - **Sin explicación:** #69 se cerró 3 s después del merge de #149, aunque ese PR no llevaba `Closes`. La persona lo reabrió.
-- **Siguiente paso:**
-  1. La persona decide qué hacer con `audit`: un `overrides` de `cross-spawn` en un PR aparte, y si ajusta `deliver.md`.
-  2. Después revisa y mergea #152 y #153.
-  3. Luego, `/task` sin argumentos para la siguiente tarea de V1 (v1-30 usa el índice de #69).

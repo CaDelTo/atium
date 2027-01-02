@@ -163,6 +163,17 @@ export const DEFAULT_LOG_LEVEL = "info" satisfies LogLevel;
 export const QUARANTINE_DEFAULTS = Object.freeze({ mode: "run-and-ignore" } as const);
 
 /**
+ * The `lint` section when the config omits it or one of its keys: `atium lint`
+ * analyzes the whole working directory.
+ *
+ * Source: 18-cli-config.md §26.3 and 03-linter.md §11.10.
+ */
+export const LINT_DEFAULTS = Object.freeze({
+  include: Object.freeze(["."]),
+  exclude: Object.freeze([]),
+} as const);
+
+/**
  * The `llm` section when the config omits it or its `enabled`: the LLM is
  * opt-in.
  *

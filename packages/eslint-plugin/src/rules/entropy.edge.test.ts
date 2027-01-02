@@ -1,3 +1,4 @@
+import { HEAVY_TEST_TIMEOUT_MS } from "@atium/core/testing";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { shannonEntropy } from "./entropy.js";
@@ -29,28 +30,39 @@ describe("shannonEntropy edge cases", () => {
     expect(shannonEntropy("x".repeat(1_000_000))).toBe(0);
   });
 
-  it("does not depend on the order of the symbols", () => {
-    fc.assert(
-      fc.property(fc.array(fc.string({ unit: "binary", minLength: 1, maxLength: 1 })), (units) => {
-        const forward = shannonEntropy(units.join(""));
-        const backward = shannonEntropy([...units].reverse().join(""));
+  it(
+    "does not depend on the order of the symbols",
+    () => {
+      fc.assert(
+        fc.property(
+          fc.array(fc.string({ unit: "binary", minLength: 1, maxLength: 1 })),
+          (units) => {
+            const forward = shannonEntropy(units.join(""));
+            const backward = shannonEntropy([...units].reverse().join(""));
 
-        expect(Math.abs(forward - backward)).toBeLessThan(EPSILON);
-      }),
-    );
-  });
+            expect(Math.abs(forward - backward)).toBeLessThan(EPSILON);
+          },
+        ),
+      );
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("does not change when the whole text repeats", () => {
-    fc.assert(
-      fc.property(
-        fc.string({ unit: "binary", minLength: 1, maxLength: 40 }),
-        fc.integer({ min: 2, max: 5 }),
-        (text, times) => {
-          expect(Math.abs(shannonEntropy(text.repeat(times)) - shannonEntropy(text))).toBeLessThan(
-            EPSILON,
-          );
-        },
-      ),
-    );
-  });
+  it(
+    "does not change when the whole text repeats",
+    () => {
+      fc.assert(
+        fc.property(
+          fc.string({ unit: "binary", minLength: 1, maxLength: 40 }),
+          fc.integer({ min: 2, max: 5 }),
+          (text, times) => {
+            expect(
+              Math.abs(shannonEntropy(text.repeat(times)) - shannonEntropy(text)),
+            ).toBeLessThan(EPSILON);
+          },
+        ),
+      );
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 });

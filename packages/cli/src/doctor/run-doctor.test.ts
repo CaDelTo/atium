@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { chmod, realpath, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 import type { EnvVars } from "@atium/core";
-import { FakeGitClient } from "@atium/core/testing";
+import { FakeGitClient, HEAVY_TEST_TIMEOUT_MS } from "@atium/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeRun } from "../../test/fake-io.js";
 import type { FakeRun } from "../../test/fake-io.js";
@@ -90,71 +90,91 @@ const FAILED_ONE = [
 
 describe("atium doctor", () => {
   describe("when everything is correct", () => {
-    it("writes a table where every check passes and exits with 0", async () => {
-      await healthyProject();
+    it(
+      "writes a table where every check passes and exits with 0",
+      async () => {
+        await healthyProject();
 
-      const { code, options } = await doctor();
+        const { code, options } = await doctor();
 
-      expect(code).toBe(0);
-      const rows = options.stdout.text.split("\n");
-      expect(rows[0]).toMatch(/^CHECK +STATUS +RESULT$/);
-      for (const id of CHECK_IDS) {
-        expect(rows.find((row) => row.startsWith(`${id} `))).toMatch(new RegExp(`^${id} +pass `));
-      }
-      expect(options.stdout.text).toContain(
-        'Loaded "atium.config.json" with the adapters "playwright".',
-      );
-      expect(options.stdout.text).toMatch(/\n\nAll checks passed\.\n$/);
-      expect(options.stderr.text).toBe("");
-    });
+        expect(code).toBe(0);
+        const rows = options.stdout.text.split("\n");
+        expect(rows[0]).toMatch(/^CHECK +STATUS +RESULT$/);
+        for (const id of CHECK_IDS) {
+          expect(rows.find((row) => row.startsWith(`${id} `))).toMatch(new RegExp(`^${id} +pass `));
+        }
+        expect(options.stdout.text).toContain(
+          'Loaded "atium.config.json" with the adapters "playwright".',
+        );
+        expect(options.stdout.text).toMatch(/\n\nAll checks passed\.\n$/);
+        expect(options.stderr.text).toBe("");
+      },
+      HEAVY_TEST_TIMEOUT_MS,
+    );
 
-    it("writes the same checks as JSON with --format json", async () => {
-      await healthyProject();
+    it(
+      "writes the same checks as JSON with --format json",
+      async () => {
+        await healthyProject();
 
-      const { code, report } = await doctorJson();
+        const { code, report } = await doctorJson();
 
-      expect(code).toBe(0);
-      expect(report.ok).toBe(true);
-      expect(report.checks.map(({ id }) => id)).toEqual(CHECK_IDS);
-      expect(new Set(report.checks.map(({ status }) => status))).toEqual(new Set(["pass"]));
-    });
+        expect(code).toBe(0);
+        expect(report.ok).toBe(true);
+        expect(report.checks.map(({ id }) => id)).toEqual(CHECK_IDS);
+        expect(new Set(report.checks.map(({ status }) => status))).toEqual(new Set(["pass"]));
+      },
+      HEAVY_TEST_TIMEOUT_MS,
+    );
 
-    it("accepts --format text, the default", async () => {
-      await healthyProject();
+    it(
+      "accepts --format text, the default",
+      async () => {
+        await healthyProject();
 
-      const { code, options } = await doctor(["--format", "text"]);
+        const { code, options } = await doctor(["--format", "text"]);
 
-      expect(code).toBe(0);
-      expect(options.stdout.text).toContain("All checks passed.");
-    });
+        expect(code).toBe(0);
+        expect(options.stdout.text).toContain("All checks passed.");
+      },
+      HEAVY_TEST_TIMEOUT_MS,
+    );
   });
 
   describe("with an invalid config", () => {
-    it("fails the config check with its hint, runs the other checks and exits with 2", async () => {
-      await healthyProject();
-      await writeFile(path.join(cwd, "atium.config.json"), JSON.stringify({ storgae: {} }));
+    it(
+      "fails the config check with its hint, runs the other checks and exits with 2",
+      async () => {
+        await healthyProject();
+        await writeFile(path.join(cwd, "atium.config.json"), JSON.stringify({ storgae: {} }));
 
-      const { code, options } = await doctor();
+        const { code, options } = await doctor();
 
-      expect(code).toBe(2);
-      expect(options.stdout.text).toMatch(
-        /^config +fail +Invalid config in "atium\.config\.json"/m,
-      );
-      expect(options.stdout.text).toContain('Hint: Did you mean "storage"?');
-      expect(options.stdout.text).toMatch(/^storage +pass /m);
-      expect(options.stderr.text).toBe(FAILED_ONE);
-    });
+        expect(code).toBe(2);
+        expect(options.stdout.text).toMatch(
+          /^config +fail +Invalid config in "atium\.config\.json"/m,
+        );
+        expect(options.stdout.text).toContain('Hint: Did you mean "storage"?');
+        expect(options.stdout.text).toMatch(/^storage +pass /m);
+        expect(options.stderr.text).toBe(FAILED_ONE);
+      },
+      HEAVY_TEST_TIMEOUT_MS,
+    );
 
-    it("reports it in valid JSON", async () => {
-      await healthyProject();
-      await writeFile(path.join(cwd, "atium.config.json"), "{");
+    it(
+      "reports it in valid JSON",
+      async () => {
+        await healthyProject();
+        await writeFile(path.join(cwd, "atium.config.json"), "{");
 
-      const { code, report } = await doctorJson();
+        const { code, report } = await doctorJson();
 
-      expect(code).toBe(2);
-      expect(report.ok).toBe(false);
-      expect(statuses(report)).toMatchObject({ config: "fail", git: "pass", ci: "pass" });
-    });
+        expect(code).toBe(2);
+        expect(report.ok).toBe(false);
+        expect(statuses(report)).toMatchObject({ config: "fail", git: "pass", ci: "pass" });
+      },
+      HEAVY_TEST_TIMEOUT_MS,
+    );
   });
 
   describe("without Git", () => {
@@ -201,18 +221,22 @@ describe("atium doctor", () => {
   describe.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "in a directory without write permission",
     () => {
-      it("fails the storage check and exits with 2", async () => {
-        await healthyProject();
-        await chmod(cwd, 0o500);
+      it(
+        "fails the storage check and exits with 2",
+        async () => {
+          await healthyProject();
+          await chmod(cwd, 0o500);
 
-        const { code, options } = await doctor();
+          const { code, options } = await doctor();
 
-        expect(code).toBe(2);
-        expect(options.stdout.text).toMatch(
-          /^storage +fail +The working directory cannot be written \(EACCES\)/m,
-        );
-        expect(options.stderr.text).toBe(FAILED_ONE);
-      });
+          expect(code).toBe(2);
+          expect(options.stdout.text).toMatch(
+            /^storage +fail +The working directory cannot be written \(EACCES\)/m,
+          );
+          expect(options.stderr.text).toBe(FAILED_ONE);
+        },
+        HEAVY_TEST_TIMEOUT_MS,
+      );
     },
   );
 
@@ -226,34 +250,42 @@ describe("atium doctor", () => {
     );
   });
 
-  it("redacts secrets in messages", async () => {
-    await healthyProject();
-    const token = "ghp_0123456789abcdefghijABCDEFGHIJ012345";
-    await writeFile(
-      path.join(cwd, "atium.config.json"),
-      JSON.stringify({ adapters: [`Bearer ${token}`] }),
-    );
+  it(
+    "redacts secrets in messages",
+    async () => {
+      await healthyProject();
+      const token = "ghp_0123456789abcdefghijABCDEFGHIJ012345";
+      await writeFile(
+        path.join(cwd, "atium.config.json"),
+        JSON.stringify({ adapters: [`Bearer ${token}`] }),
+      );
 
-    const { options } = await doctor();
+      const { options } = await doctor();
 
-    expect(options.stdout.text).not.toContain(token);
-  });
+      expect(options.stdout.text).not.toContain(token);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 
-  it("redacts secrets in every field of the JSON report", async () => {
-    await healthyProject();
-    const token = "ghp_0123456789abcdefghijABCDEFGHIJ012345";
-    await writeFile(
-      path.join(cwd, "atium.config.json"),
-      JSON.stringify({ adapters: [`Bearer ${token}`] }),
-    );
+  it(
+    "redacts secrets in every field of the JSON report",
+    async () => {
+      await healthyProject();
+      const token = "ghp_0123456789abcdefghijABCDEFGHIJ012345";
+      await writeFile(
+        path.join(cwd, "atium.config.json"),
+        JSON.stringify({ adapters: [`Bearer ${token}`] }),
+      );
 
-    const { options } = await doctor(["--format", "json"], {
-      ATIUM_COMMIT_SHA: "0123456789abcdef0123456789abcdef01234567",
-      ATIUM_BRANCH: `Bearer ${token}`,
-    });
+      const { options } = await doctor(["--format", "json"], {
+        ATIUM_COMMIT_SHA: "0123456789abcdef0123456789abcdef01234567",
+        ATIUM_BRANCH: `Bearer ${token}`,
+      });
 
-    expect(options.stdout.text).toContain("[REDACTED]");
-    expect(options.stdout.text).not.toContain(token);
-    expect(DoctorReportSchema.safeParse(JSON.parse(options.stdout.text)).success).toBe(true);
-  });
+      expect(options.stdout.text).toContain("[REDACTED]");
+      expect(options.stdout.text).not.toContain(token);
+      expect(DoctorReportSchema.safeParse(JSON.parse(options.stdout.text)).success).toBe(true);
+    },
+    HEAVY_TEST_TIMEOUT_MS,
+  );
 });
