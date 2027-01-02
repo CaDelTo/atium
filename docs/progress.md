@@ -8,6 +8,19 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #186 más tests lentos que fallan en runners de CI cargados
+
+- **Hecho:**
+  - Rama `test/186-slow-test-timeouts` desde `origin/main` (`f4db0ce`). PR #190 con `Closes #186`, sin mergear. Plan aprobado por `plan-reviewer`, por delegación de la persona; está comentado en #186 con la etiqueta `plan:approved`.
+  - `fb81d77` `test(core)` y `589f451` `test(eslint-plugin)`: `HEAVY_TEST_TIMEOUT_MS` como tercer argumento de nueve `it`: los ocho de `git-client.test.ts` que llaman a `repositoryWithOneCommit()` y uno en `prefer-web-first-assertion.properties.test.ts`. El resto del diff es formato de Prettier.
+  - Puertas: `/verify` PASS, `code-reviewer` sin hallazgos y `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - La persona amplió el alcance de dos tests a nueve: los tres que fallaron en CI y los seis de Git con el mismo coste. Las medidas están en #186 y en el PR.
+  - Los tests de Git no llegan a los 0,8 s en local que pide `04-testing.md`; se incluyen por lo que tardan en CI. La regla no se cambió.
+- **Problemas:** dos tests de esos archivos quedan con el límite por defecto: `fails with GIT_UNAVAILABLE in a repository without commits` (máximo 2953 ms en CI) y `reports exactly one finding per awaited query, whatever the matcher` (2432 ms).
+- **Siguiente paso:** una persona revisa y mergea #190.
+
 ### 2027-01-01 — #127 v1-57-analyzer-findings-spread
 
 - **Hecho:**
@@ -185,28 +198,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
   - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
 - **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
-
-### 2027-01-01 — #60 v1-20-presets
-
-- **Hecho:**
-  - Rama `feat/60-presets`, creada desde `origin/main` (`5225cf2`). PR #161 con `Closes #60`, sin mergear.
-  - Decisiones aprobadas por la persona; el plan lo aprobó `plan-reviewer` (opus, ronda 2) por delegación. Está en el comentario "## Plan aprobado" de #60, con la excepción de tamaño (tope de unas 800 líneas sin lockfile; quedó en 695).
-  - Commits:
-    - `d767673` `test(eslint-plugin)`: especificación en rojo (43 tests AC fallan por assertion), dependencias, constantes, ADR-0029, diseño y `docs/rules/presets.md`.
-    - `c2cf698` `feat(eslint-plugin)`: `createPresets` en `src/presets.ts` y `equivalents` en E2E010.
-    - `f0a2173` `test(eslint-plugin)`: casos borde de `test-writer`, sin bugs.
-    - `51dad17` y `9a2bfcc` `docs(eslint-plugin)`: correcciones de `/review`.
-  - Puertas: `/verify` PASS en `51dad17` (`9a2bfcc` solo añade dos imports a un ejemplo del README); `quality-scan` OK; `code-reviewer` solo sugerencias en 2 pasadas; `design-auditor` CONFORME; `delivery-auditor` RECHAZADO en la ronda 1 (README incompleto) y APROBADO en la 2.
-  - `recommended` sobre `examples/playwright-demo` da exactamente los problemas sembrados de sus reglas.
-- **En curso:** nada en el código. Falta que la CI de #161 termine; el PR pasa a listo con los checks `verify (…)` en verde.
-- **Decisiones** (03-linter.md §11.1, "decidido en #60", y ADR-0029):
-  - Cada preset es un array con un bloque Playwright y otro Cypress por `files`.
-  - Única equivalencia: E2E010 ↔ `playwright/no-focused-test`. `recommended` usa la externa y `strict`, la propia.
-  - Los plugins externos son `dependencies` con rango.
-  - La tabla de equivalencias en código es `meta.docs.equivalents`: v1-37 la lee de `plugin.rules`.
-- **Problemas:**
-  - Límites documentados: una suite de Cypress fuera de `*.cy.*` y `cypress/` no reporta `it.only` con `recommended`, y `playwright/missing-playwright-await` da errores falsos con jest-dom.
-  - `cypress/no-unnecessary-waiting` (6.4.4) lanza un TypeError con `cy.wait(x)` si `x` es un global o no está declarado. No lo usamos; no se ha avisado al proyecto.
-  - Renovate propondrá eslint-plugin-cypress 7, que exige ESLint 10. `renovate.json` no lo limita.
-  - `test-guard` bloqueó a `spec-tester` al crear sus dos tests nuevos con una redirección de shell. Los creó con Write, que el hook revisa y permitió, y luego corrigió su lint con un script de Python, que el hook no ve. No se tocó ningún test existente.
-- **Siguiente paso:** con la CI de #161 en verde, una persona revisa y mergea. Después quedan desbloqueadas las tareas que dependen de v1-20, como v1-37 cuando se cierren las demás.
