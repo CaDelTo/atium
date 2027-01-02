@@ -168,4 +168,66 @@ describe("toFindings", () => {
 
     expect(findings[0]?.fingerprint).toBe(fingerprint(code));
   });
+
+  it("keeps a finding that only the equivalent rule reports, with its message", () => {
+    const external = report("playwright/no-focused-test", [1, 6, 1, 10], { message: "External." });
+
+    const { findings } = convert("test.only()", [external]);
+
+    expect(findings).toMatchObject([{ ruleId: "E2E010", message: "External." }]);
+  });
+
+  it("redacts the message and the suggestion", () => {
+    const fix = { range: [0, 6] as [number, number], text: 'wait("Bearer abc123")' };
+
+    const { findings } = convert("wait()", [
+      report(WAIT, [1, 1, 1, 7], { message: "Got Bearer abc123", fix }),
+    ]);
+
+    expect(findings[0]?.suggestion).toBeDefined();
+    expect(JSON.stringify(findings)).not.toContain("abc123");
+  });
+
+  it.each<[string, [source: string, from: number, to: number, text: string], string?]>([
+    [
+      "without their common indentation only",
+      ["{\n    wait();\n}", 6, 13, "a();\n      b();\n\n    c();"],
+      "a();\n  b();\n\nc();",
+    ],
+    ["joined with \\n when they end in \\r\\n", ["  a(\r\n    x);\r\n", 10, 11, "y"], "y);"],
+    ["on the last one, without a final newline", ["a();\n  wait();", 7, 13, "b()"], "b();"],
+    ["as nothing when no text is left", ["  wait();\n", 2, 9, ""]],
+  ])("suggests the touched lines %s", (_case, [source, from, to, text], description) => {
+    const message = report(WAIT, [1, 1, 1, 2], { fix: { range: [from, to], text } });
+
+    const { findings } = convert(source, [message]);
+
+    expect(findings[0]?.suggestion?.description).toBe(description);
+  });
+
+  it.each([
+    ["before", 1],
+    ["after", 3],
+  ])("suggests a fix with a secret on the line %s it", (_case, secretLine) => {
+    const fix = { range: [5, 11] as [number, number], text: "ready()" };
+
+    const { findings } = convert("key1\nwait()\nkey2", [report(WAIT, [2, 1, 2, 7], { fix })], {
+      suppressedMessages: [report(SECRET, [secretLine, 1, secretLine, 5])],
+    });
+
+    expect(findings[0]?.suggestion).toEqual({ description: "ready()" });
+  });
+
+  it("takes the line of a message without an end as its only line", () => {
+    const start = { severity: 1, message: "Wait.", line: 2, column: 1 } as const;
+    const messages = [
+      { ...start, ruleId: WAIT },
+      { ...start, ruleId: SECRET },
+    ];
+
+    const { nodes, secrets } = convert("a\nwait()\nb", messages);
+
+    expect(nodes.map(({ endLine }) => endLine)).toEqual([2, 2]);
+    expect(secrets.get(FILE)).toEqual(new Set([2]));
+  });
 });
