@@ -8,6 +8,30 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #77 v1-37-cli-lint
+
+- **Hecho:**
+  - Comando `atium lint` con las reglas por archivo, en cuatro PRs apilados, todos sin mergear. Plan aprobado por `plan-reviewer` (opus, ronda 3), por delegación de la persona; está en #77 con la etiqueta `plan:approved`.
+  - #177 (`feat/77-lint-config`, base `main`): config de `lint`. Listo para revisar.
+  - #179 (`feat/77-lint-findings`): de mensajes de ESLint a Findings, fragmentos y catálogo de reglas.
+  - #180 (`feat/77-lint-runner`): ejecución de ESLint.
+  - #181 (`feat/77-cli-lint`, `Closes #77`): el comando, con `--format` y `--output`. Especificación en `e277365`.
+  - Puertas de los cuatro: `/verify` PASS y `delivery-auditor` APROBADO. En #181, la ronda 1 lo rechazó porque el aviso de un archivo que no se puede parsear podía citar código; ahora no lleva el mensaje del parser.
+- **En curso:** nada en el código. #179, #180 y #181 siguen en borrador hasta que su base pueda ser `main`.
+- **Decisiones:**
+  - Las ocho de la persona están en el plan de #77 y en 03-linter.md §11.10 y 18-cli-config.md §26.1 y §26.2.
+  - Son cuatro PRs y no dos porque el plan corta lo que pase de 1.000 líneas. El último tiene 992 sin lockfile ni bitácora.
+  - Con un parser que no es el de typescript-eslint, el archivo se parsea dos veces (§11.10).
+- **Problemas:**
+  - **Pregunta abierta (en #179):** ¿debe `atium lint` omitir los archivos que pasen de cierto tamaño? El diseño no fija ningún límite.
+  - **Parseo duplicado** entre `eslint-runner.ts` y `loadParser` de `packages/suite-index/src/index-files.ts`. Unificarlo cuando termine #70. Sin issue.
+  - **Aviso de parseo:** dice "run ESLint on it to see why", que no sirve en un proyecto sin config de ESLint. Sin issue.
+  - **Sin comprobar:** los reporters JSON y SARIF no escapan los controles C1, y un glob con llaves que salga del directorio daría un error interno.
+  - **Para v1-38:** el aviso de `buildSuiteIndex` (§11.4) lleva el error del parser, que puede citar código.
+  - **CI de Windows, Node 22:** en #177 agotó el tiempo un test de `run-doctor.test.ts` (#172) y pasó al relanzarlo. En #179 falló "returns no branch on a detached HEAD" (`git-client.test.ts`, core, 7,6 s), ajeno al cambio y no incluido en #172.
+  - **`test-guard`** bloqueó una redirección de shell a un archivo de prueba del scratchpad, que se rehízo con Write, y recortes prescindibles de `eslint-runner.test.ts`, a los que se renunció.
+- **Siguiente paso:** una persona revisa y mergea #177. Después, `gh pr edit 179 --base main`, merge de `main` en su rama y pasarlo a listo; igual con #180 y #181, en ese orden.
+
 ### 2027-01-01 — #127 v1-57-analyzer-findings-spread
 
 - **Hecho:**
@@ -185,28 +209,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
   - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
 - **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
-
-### 2027-01-01 — #60 v1-20-presets
-
-- **Hecho:**
-  - Rama `feat/60-presets`, creada desde `origin/main` (`5225cf2`). PR #161 con `Closes #60`, sin mergear.
-  - Decisiones aprobadas por la persona; el plan lo aprobó `plan-reviewer` (opus, ronda 2) por delegación. Está en el comentario "## Plan aprobado" de #60, con la excepción de tamaño (tope de unas 800 líneas sin lockfile; quedó en 695).
-  - Commits:
-    - `d767673` `test(eslint-plugin)`: especificación en rojo (43 tests AC fallan por assertion), dependencias, constantes, ADR-0029, diseño y `docs/rules/presets.md`.
-    - `c2cf698` `feat(eslint-plugin)`: `createPresets` en `src/presets.ts` y `equivalents` en E2E010.
-    - `f0a2173` `test(eslint-plugin)`: casos borde de `test-writer`, sin bugs.
-    - `51dad17` y `9a2bfcc` `docs(eslint-plugin)`: correcciones de `/review`.
-  - Puertas: `/verify` PASS en `51dad17` (`9a2bfcc` solo añade dos imports a un ejemplo del README); `quality-scan` OK; `code-reviewer` solo sugerencias en 2 pasadas; `design-auditor` CONFORME; `delivery-auditor` RECHAZADO en la ronda 1 (README incompleto) y APROBADO en la 2.
-  - `recommended` sobre `examples/playwright-demo` da exactamente los problemas sembrados de sus reglas.
-- **En curso:** nada en el código. Falta que la CI de #161 termine; el PR pasa a listo con los checks `verify (…)` en verde.
-- **Decisiones** (03-linter.md §11.1, "decidido en #60", y ADR-0029):
-  - Cada preset es un array con un bloque Playwright y otro Cypress por `files`.
-  - Única equivalencia: E2E010 ↔ `playwright/no-focused-test`. `recommended` usa la externa y `strict`, la propia.
-  - Los plugins externos son `dependencies` con rango.
-  - La tabla de equivalencias en código es `meta.docs.equivalents`: v1-37 la lee de `plugin.rules`.
-- **Problemas:**
-  - Límites documentados: una suite de Cypress fuera de `*.cy.*` y `cypress/` no reporta `it.only` con `recommended`, y `playwright/missing-playwright-await` da errores falsos con jest-dom.
-  - `cypress/no-unnecessary-waiting` (6.4.4) lanza un TypeError con `cy.wait(x)` si `x` es un global o no está declarado. No lo usamos; no se ha avisado al proyecto.
-  - Renovate propondrá eslint-plugin-cypress 7, que exige ESLint 10. `renovate.json` no lo limita.
-  - `test-guard` bloqueó a `spec-tester` al crear sus dos tests nuevos con una redirección de shell. Los creó con Write, que el hook revisa y permitió, y luego corrigió su lint con un script de Python, que el hook no ve. No se tocó ningún test existente.
-- **Siguiente paso:** con la CI de #161 en verde, una persona revisa y mergea. Después quedan desbloqueadas las tareas que dependen de v1-20, como v1-37 cuando se cierren las demás.
