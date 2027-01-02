@@ -107,7 +107,7 @@ Lo implementa `loadConfig` de `@atium/core` (`packages/core/src/config`, [ADR-00
 - **Esquema:**
   - Nivel superior estricto. `lint`, `quarantine` y `redact` también son estrictos.
   - `adapters` y `plugins` son listas de nombres.
-  - `storage`, `network`, `gate`, `llm` (salvo `enabled`) y cada `analyzers.<nombre>` son objetos abiertos hasta que la fase de cada uno defina su esquema.
+  - `storage`, `network`, `gate`, `llm` (salvo `enabled`) y cada `analyzers.<nombre>` son objetos abiertos hasta que la fase de cada uno defina su esquema. El de `analyzers["lint-crossfile"]` ya existe (`rules` y `options`, [03-linter.md §11.10](03-linter.md#1110-atium-lint)), pero no lo valida `loadConfig`, sino el orquestador con el `configSchema` del analizador.
   - `lint` es estricto: `include` (por defecto `["."]`) y `exclude` (por defecto `[]`), listas de rutas o globs relativos a la raíz con los archivos que analiza `atium lint`; `include` necesita al menos un elemento, y ningún elemento de las dos listas puede ser una cadena vacía ([03-linter.md §11.10](03-linter.md#1110-atium-lint), [ADR-0023](../adr/0023-arquitectura-linter.md)). Los umbrales de las reglas cross-file van en `analyzers["lint-crossfile"]`.
   - Defaults: `quarantine.mode` es `run-and-ignore` ([07-flaky.md](07-flaky.md)), `llm.enabled` es `false`, `lint` toma los de arriba y `redact` toma los de §28.1. El resto no tiene default.
 - **Precedencia en V0:**

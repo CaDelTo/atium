@@ -30,6 +30,21 @@ module.exports = {
       to: { path: "^packages/(adapters|storage|reporters|cli)/" },
     },
     {
+      // 02-code-design.md: an analyzer depends only on `core`, `suite-index` and
+      // `@atium/eslint-plugin/syntax`, never on the rest of the plugin.
+      name: "analyzers-only-core-suite-index-and-syntax",
+      severity: "error",
+      from: { path: "^packages/analyzers/([^/]+)/" },
+      to: {
+        path: "^packages/",
+        pathNot: [
+          "^packages/analyzers/$1/",
+          "^packages/(core|suite-index)/dist/",
+          "^packages/eslint-plugin/dist/syntax/",
+        ],
+      },
+    },
+    {
       name: "adapters-no-analyzers",
       severity: "error",
       from: { path: "^packages/adapters/" },
