@@ -25,9 +25,9 @@ import { prepareDatabaseFile } from "./database-file.js";
 import { SQLITE_BUSY_TIMEOUT_MS } from "./defaults.js";
 import { invalidRunError } from "./invalid-run.js";
 import { CorruptRowError, rowsToRun, runToRows } from "./run-rows.js";
-import type { RunRow, RunRows } from "./run-rows.js";
-import { prepareStatements } from "./statements.js";
-import type { Statements } from "./statements.js";
+import type { RunRows } from "./run-rows.js";
+import { parseRunRow, prepareStatements } from "./statements.js";
+import type { Statements, StoredRunRow } from "./statements.js";
 
 /** Where {@link openSqliteStorage} opens the database. */
 export interface OpenSqliteStorageOptions {
@@ -59,8 +59,9 @@ const MIGRATIONS_FOLDER = fileURLToPath(new URL("../drizzle", import.meta.url));
  *
  * Besides the codes of {@link Storage}, `writeRun` returns `MODEL_INVALID`
  * for a run that does not match `RunSchema` or that repeats a `testId`, or an
- * attempt `index` within a result; `getRun` and `listRuns` return it for a
- * stored run that no longer matches `RunSchema`.
+ * attempt `index` within a result. `getRun` returns it for a stored run that
+ * no longer matches `RunSchema`; `listRuns` skips those runs with a warning
+ * and returns it only if none of the selected runs can be read (ADR-0031).
  *
  * Texts are stored as they come: redact them before `writeRun`
  * (20-security-privacy.md §28.1).
@@ -219,23 +220,39 @@ class SqliteStorage implements Storage {
 
   #list(query: ParsedListRunsQuery): Result<readonly Run[]> {
     const listed: Run[] = [];
+    const unreadable: AtiumError[] = [];
     for (const row of this.#statements.listRuns(query)) {
       const run = this.#assemble(row);
-      if (!run.ok) {
-        return run;
+      if (run.ok) {
+        listed.push(run.value);
+      } else {
+        unreadable.push(run.error);
       }
-      listed.push(run.value);
     }
+    const [first] = unreadable;
+    if (first === undefined) {
+      return ok(listed);
+    }
+    if (listed.length === 0) {
+      // An empty list would look like an empty history (ADR-0031).
+      return err(first);
+    }
+    // Only the message: the hint of the error suggests deleting the file.
+    this.#logger.warn("Skipped stored runs that cannot be read", {
+      file: this.#file,
+      skipped: unreadable.length,
+      reason: first.message,
+    });
     return ok(listed);
   }
 
-  #assemble(row: RunRow): Result<Run> {
+  #assemble(row: StoredRunRow): Result<Run> {
     const which = `run ${quoteForMessage(row.id)}`;
     let unchecked;
     try {
       const results = this.#statements.resultsOf.all({ runId: row.id });
       const attemptRows = this.#statements.attemptsOf.all({ runId: row.id });
-      unchecked = rowsToRun(row, results, attemptRows);
+      unchecked = rowsToRun(parseRunRow(row), results, attemptRows);
     } catch (error) {
       const detail = corruptionOf(error);
       if (detail === undefined) {
@@ -260,14 +277,8 @@ class SqliteStorage implements Storage {
     try {
       return Promise.resolve(action());
     } catch (error) {
-      // A row of `runs` is parsed before `#assemble` knows its id.
-      const detail = corruptionOf(error);
       return Promise.resolve(
-        err(
-          detail === undefined
-            ? unavailable(`${verb} the SQLite database at ${quoteForMessage(this.#file)}`, error)
-            : corruptRunError(this.#file, `a run (${detail})`),
-        ),
+        err(unavailable(`${verb} the SQLite database at ${quoteForMessage(this.#file)}`, error)),
       );
     }
   }
@@ -276,8 +287,19 @@ class SqliteStorage implements Storage {
 function unavailable(what: string, cause: unknown): AtiumError {
   return new AtiumError("STORAGE_UNAVAILABLE", `Could not ${what}.`, {
     cause,
-    hint: "Check that its directory is writable and that no other program locks it. Deleting the file starts a new, empty history.",
+    hint: isLockError(cause)
+      ? "Another program is using the database. Wait for it to finish, or close it, and try again."
+      : "Check that its directory is writable and that no other program locks it. Deleting the file starts a new, empty history.",
   });
+}
+
+/** Whether `error`, or an error it wraps as Drizzle does, says that the database is locked. */
+function isLockError(error: unknown): boolean {
+  if (error instanceof Database.SqliteError) {
+    // Extended codes add a suffix, such as `SQLITE_BUSY_SNAPSHOT`.
+    return /^SQLITE_(?:BUSY|LOCKED)(?:_|$)/.test(error.code);
+  }
+  return error instanceof Error && isLockError(error.cause);
 }
 
 /**
