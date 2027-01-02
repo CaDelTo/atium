@@ -8,6 +8,23 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-01 — #116 v1-46-sqlite-migration-race
+
+- **Hecho:**
+  - Rama `fix/116-sqlite-migration-race` desde `origin/main` (`6d8ab60`), con merge hasta `9f55b8f`. PR #175 con `Closes #116`, sin mergear.
+  - `96fbcec` `test(storage-sqlite)`: tests de especificación en `test/concurrent-open.test.ts` y su worker; los dos AC-1 en rojo 12 de 12 veces, AC-3 ya pasaba.
+  - `faf0fe0` `fix(storage-sqlite)`: `turnOnWal` y `applyMigrations` en `src/sqlite-storage.ts`, y 15-storage.md §23.6.
+  - `e49f283` y `a875b22` `test(storage-sqlite)`: `test/open-after-race.test.ts`, de `test-writer`, y la nota de Node 22.18 en el README del paquete.
+  - Puertas: `/verify` PASS sobre `aafa313`; `quality-scan` OK; `code-reviewer`, dos importantes en la ronda 1, corregidos, y ninguno en la 2; `security-reviewer` sin hallazgos; `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** la CI del PR #175.
+- **Decisiones** (en el comentario "Plan aprobado" de #116; aprobó `plan-reviewer` (opus), por delegación de la persona):
+  - Había una segunda carrera que el issue no cita: `PRAGMA journal_mode = WAL` falla al instante con `SQLITE_BUSY` si otra conexión tiene el lock de escritura. Se arregla en el mismo PR, porque sin eso la apertura concurrente seguía fallando.
+  - Un solo reintento en cada paso. Una base que sigue bloqueada puede tardar unos 10 s en dar el error, no 5.
+- **Problemas:**
+  - `bench-compare.mjs` también falla con los cambios de `packages/storage/sqlite`: no construye `@atium/core` en la base exportada. Se midió a mano, sin regresión. Sin issue.
+  - Los tests con workers necesitan Node 22.18 o posterior. El README raíz sigue diciendo "22 or later".
+- **Siguiente paso:** una persona revisa y mergea #175. #123 (v1-53) puede reutilizar `test/open-storage.worker.ts` para sus escrituras concurrentes.
+
 ### 2027-01-01 — #172 tests lentos que fallan en runners de CI cargados
 
 - **Hecho:**
@@ -226,33 +243,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - E2E006b (v1-33) tiene que aplicar exactamente la definición de "helper importado" de §11.3.1. Si no, habrá tests reportados dos veces o ninguna.
   - `@atium/eslint-plugin` sigue siendo `private`, así que no lleva changeset.
 - **Siguiente paso:** con la CI de #159 en verde, `gh pr ready 159`. Después, una persona revisa y mergea.
-
-### 2026-12-11 — Orquestador: #62 (PR #152), #69 (PR #153) y estado de #149, #150 y #151
-
-- **Hecho:**
-  - **PRs mergeados desde la entrada anterior** (las entradas de #64, #57 y #69 PR 1 decían "en borrador"; ya no aplica):
-    - #149 (#69 PR 1, `feat/69-suite-index-file`), mergeado el 2026-11-14.
-    - #151 (#57, E2E005), mergeado el 2026-11-14. #57 está cerrada.
-    - #150 (#64, modelo del reporte), mergeado el 2026-11-14. #64 está cerrada.
-  - **#152 (#62, fingerprint de lint):** `gh pr ready 152` con los 7 checks en verde, incluido `audit`. Sigue abierto, a la espera de revisión. Su entrada de handoff está en su rama (`feat/62-lint-fingerprint`), no en `main`.
-  - **#69 PR 2:** retomado desde el worktree `.claude/worktrees/agent-a21444ec566e2f6df`, que tenía sin commit el diseño, el esquema, los stubs y los tests de especificación (rojo: 23 de 48). Lo terminó un `task-runner`, que entregó el PR #153 (detalle en la entrada de #69 PR 2, justo debajo).
-  - **Comentarios en issues:**
-    - #69: excepción de tamaño del PR 2 (issuecomment-7610588147).
-    - #75 (v1-35, E2E011): `expect.extend({...})` hoy se indexa como fixture. Antes de implementar E2E011 hay que excluirlo en `suite-index` y corregir la frase de §11.4.
-- **En curso:** PR #153 listo para revisión. Tras el último push (el handoff del runner), los `verify` estaban pendientes y `audit` fallaba (ver Problemas).
-- **Decisiones** (todas de la persona):
-  - Cambios en `extract-file-index.test.ts` de #69 aprobados: solo añaden a lo esperado los campos nuevos del esquema. Está escrito en la descripción del PR #153 y en el anexo del plan de #69 (A2(a)).
-  - Excepción de tamaño del PR 2 de #69: escrita en #69.
-  - `expect.extend` se queda como dice §11.4 en #153: escrito en #75.
-- **Problemas:**
-  - **`audit` falla en #153** por `cross-spawn` <7.1.1, que llega vía `eslint` (GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f).
-    - El runner lo tomó como preexistente porque el lockfile de `origin/main` da los mismos avisos, y marcó el PR como listo.
-    - Pero el criterio literal de `.claude/commands/deliver.md` es "falla también en el último PR mergeado", y #151 pasó `audit` porque corrió antes de que salieran los avisos. Así que la regla no cubre este caso: o se ajusta `deliver.md`, o #153 vuelve a borrador hasta que haya un `overrides` de seguridad (06-security.md) en un cambio aparte.
-    - Es probable que #152 también falle `audit` si se vuelve a ejecutar su CI.
-  - **`docs/progress.md` en conflicto:** #152 y #153 añaden cada uno su entrada al inicio, así que el que se mergee segundo tendrá un conflicto trivial ahí.
-  - **corepack/pnpm:** el shim de pnpm de nvm (corepack 0.29.4) fallaba con "Cannot find matching keyid". La persona actualizó corepack y pnpm 12.6.0 funciona. No se desactivó la verificación de firmas.
-  - **Sin explicación:** #69 se cerró 3 s después del merge de #149, aunque ese PR no llevaba `Closes`. La persona lo reabrió.
-- **Siguiente paso:**
-  1. La persona decide qué hacer con `audit`: un `overrides` de `cross-spawn` en un PR aparte, y si ajusta `deliver.md`.
-  2. Después revisa y mergea #152 y #153.
-  3. Luego, `/task` sin argumentos para la siguiente tarea de V1 (v1-30 usa el índice de #69).
