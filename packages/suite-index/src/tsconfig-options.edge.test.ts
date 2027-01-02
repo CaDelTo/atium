@@ -1,4 +1,4 @@
-import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { FakeLogger, HEAVY_TEST_TIMEOUT_MS } from "@atium/core/testing";
@@ -154,6 +154,23 @@ describe("tsconfig options edge cases", { timeout: HEAVY_TEST_TIMEOUT_MS }, () =
     expect(found).toEqual({ "a.spec.ts": [null] });
     expect(logger.entries.map(({ level }) => level)).toEqual(["warn"]);
   });
+
+  // `/dev/null` stands for `/dev/zero`, which would never end if it were read.
+  it.skipIf(process.platform === "win32")(
+    "does not read a device that a tsconfig extends, and warns",
+    async () => {
+      await symlink("/dev/null", path.join(root, "device.json"));
+
+      const found = await targets({
+        [LOGIN]: LOGIN_SOURCE,
+        "a.spec.ts": specUsing("@helpers/login"),
+        "tsconfig.json": json({ extends: "./device.json", compilerOptions: { paths } }),
+      });
+
+      expect(found).toEqual({ "a.spec.ts": [LOGIN] });
+      expect(logger.entries.map(({ level }) => level)).toEqual(["warn"]);
+    },
+  );
 
   it("warns about an invalid option and still follows the alias", async () => {
     const found = await targets({
