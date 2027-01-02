@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LLM_DEFAULTS, QUARANTINE_DEFAULTS, REDACT_DEFAULTS } from "../defaults.js";
+import { LINT_DEFAULTS, LLM_DEFAULTS, QUARANTINE_DEFAULTS, REDACT_DEFAULTS } from "../defaults.js";
 import type { AtiumError } from "../errors.js";
 import { thrownAtiumError } from "../testing/thrown-error.js";
 import type { ConfigFileContent } from "./resolve-config.js";
@@ -20,6 +20,7 @@ function invalidConfigError(value: unknown): AtiumError {
 describe("resolveConfig", () => {
   describe("defaults", () => {
     const defaults = {
+      lint: LINT_DEFAULTS,
       quarantine: QUARANTINE_DEFAULTS,
       redact: REDACT_DEFAULTS,
       llm: LLM_DEFAULTS,
@@ -51,6 +52,7 @@ describe("resolveConfig", () => {
       const value = {
         adapters: ["playwright"],
         plugins: ["@atium/analyzer-gaps"],
+        lint: { include: ["tests"], exclude: ["tests/fixtures/**"] },
         storage: { type: "s3", bucket: "my-atium-history" },
         network: { hosts: ["api.myapp.test"] },
         analyzers: { flaky: { windowDays: 30 }, chaos: { maxScenariosPerTest: 6 } },
@@ -173,7 +175,7 @@ describe("resolveConfig", () => {
         'Did you mean "storage" instead of "storgae"? ' +
           'Remove "xyz" or use a key valid in "quarantine": "mode", "auto". ' +
           'Remove "reporters" or use a key valid at the top level: "adapters", "plugins", ' +
-          '"storage", "network", "analyzers", "quarantine", "gate", "redact", "llm".',
+          '"lint", "storage", "network", "analyzers", "quarantine", "gate", "redact", "llm".',
       );
     });
 
