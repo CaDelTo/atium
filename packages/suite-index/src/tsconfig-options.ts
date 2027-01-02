@@ -22,6 +22,7 @@ type TypeScript = typeof typescript;
 
 /** What a `tsconfig.json` says. */
 interface Tsconfig {
+  readonly path: string;
   readonly options: CompilerOptions;
   /** The files it covers, by {@link keyOf}. */
   readonly files: ReadonlySet<string>;
@@ -66,6 +67,7 @@ function readTsconfig(ts: TypeScript, configFile: string): Tsconfig {
   const valid = patterns.filter(isPathsPattern);
   const problem = error ?? parsed.errors[0];
   return {
+    path: configFile,
     options: {
       ...parsed.options,
       ...(patterns.length > 0 && { paths: Object.fromEntries(valid) }),
@@ -92,7 +94,16 @@ export async function loadTsconfigOptions(options: LoadTsconfigOptionsOptions): 
   const { root, files, logger, signal } = options;
   const { default: ts } = await import("typescript");
   const read = new Map<string, Tsconfig | undefined>();
-  const reported = new Set<Tsconfig>();
+  const warned = new Set<string>();
+
+  const warn = (configFile: string, error: unknown): void => {
+    if (!warned.has(configFile)) {
+      warned.add(configFile);
+      const file = toPosix(path.relative(root, configFile));
+      const message = "A tsconfig.json has errors; some path aliases may not be followed";
+      logger.warn(message, { file, error });
+    }
+  };
 
   const load = (configFile: string): Tsconfig | undefined => {
     if (!read.has(configFile)) {
@@ -100,10 +111,7 @@ export async function loadTsconfigOptions(options: LoadTsconfigOptionsOptions): 
         read.set(configFile, readTsconfig(ts, configFile));
       } catch (error) {
         read.set(configFile, undefined);
-        logger.warn("Could not read a tsconfig.json; its path aliases are not followed", {
-          file: toPosix(path.relative(root, configFile)),
-          error,
-        });
+        warn(configFile, error);
       }
     }
     return read.get(configFile);
@@ -120,31 +128,29 @@ export async function loadTsconfigOptions(options: LoadTsconfigOptionsOptions): 
     }
     visited.add(configFile);
     const tsconfig = load(configFile);
-    if (!tsconfig?.files.has(file)) {
-      for (const reference of tsconfig?.references ?? []) {
-        const found = covering(reference, file, visited);
-        if (found !== undefined) {
-          return found;
-        }
+    if (tsconfig?.files.has(file)) {
+      return tsconfig;
+    }
+    for (const reference of tsconfig?.references ?? []) {
+      const found = covering(reference, file, visited);
+      if (found !== undefined) {
+        return found;
       }
-      return undefined;
     }
-    if (tsconfig.problem !== undefined && !reported.has(tsconfig)) {
-      reported.add(tsconfig);
-      logger.warn("A tsconfig.json has errors; some path aliases may not be followed", {
-        file: toPosix(path.relative(root, configFile)),
-        error: tsconfig.problem,
-      });
-    }
-    return tsconfig;
+    return undefined;
   };
 
-  const byFile = new Map<string, CompilerOptions | undefined>();
+  const byFile = new Map<string, CompilerOptions>();
   for (const file of files) {
     const realPath = path.join(root, file);
     const nearest = ts.findConfigFile(path.dirname(realPath), (name) => ts.sys.fileExists(name));
     const tsconfig = nearest && covering(nearest, keyOf(ts, realPath), new Set());
-    byFile.set(file, tsconfig ? tsconfig.options : undefined);
+    if (tsconfig) {
+      if (tsconfig.problem !== undefined) {
+        warn(tsconfig.path, tsconfig.problem);
+      }
+      byFile.set(file, tsconfig.options);
+    }
     signal?.throwIfAborted();
   }
   return (file) => byFile.get(file);
