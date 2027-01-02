@@ -14,5 +14,13 @@ export function titlePathAt(
   index: Pick<FileIndex, "tests" | "describes">,
   position: Position,
 ): readonly string[] {
-  throw new Error(`not implemented: ${String(index.tests.length)} ${String(position.line)}`);
+  const contains = ({ range }: FileIndex["describes"][number]): boolean =>
+    !isBefore(position, range.start) && isBefore(position, range.end);
+  // Both are in source order, so the last one that contains it is the innermost.
+  return (index.tests.findLast(contains) ?? index.describes.findLast(contains))?.titlePath ?? [];
+}
+
+/** Whether `a` is before `b`. */
+function isBefore(a: Position, b: Position): boolean {
+  return a.line < b.line || (a.line === b.line && a.column < b.column);
 }
