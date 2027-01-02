@@ -22,4 +22,14 @@ export type {
   IndexedLocator,
   IndexedTest,
 } from "./file-index.js";
-export type { FileSettings, SettingsOf, SuiteFile, SuiteIndex } from "./suite-index.js";
+export type {
+  FileSettings,
+  HelperRef,
+  ReachedHelper,
+  ResolvedCall,
+  ResolvedSuiteFile,
+  SettingsOf,
+  SuiteFile,
+  SuiteIndex,
+  SuiteTest,
+} from "./suite-index.js";
