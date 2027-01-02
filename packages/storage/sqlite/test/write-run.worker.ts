@@ -58,7 +58,8 @@ const progress = { foundIdFree: false };
 /**
  * Runs once `writeRun` has found the id free and before it stores anything.
  * With the write lock taken first, no other writer can be here. Without it,
- * waiting for them makes the race certain: they all read before any commit.
+ * waiting for them makes the race certain: at least two read before the first
+ * commit, and only one of those can store its run.
  */
 function beforeFirstInsert(file: string): void {
   progress.foundIdFree = true;
