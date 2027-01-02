@@ -3,6 +3,8 @@ import path from "node:path";
 import type { Logger } from "@atium/core";
 import { IGNORED_PATHS, INDEXED_EXTENSIONS } from "./defaults.js";
 import { indexFiles } from "./index-files.js";
+import { createModuleResolver } from "./module-resolver.js";
+import { resolveSuite } from "./resolve-suite.js";
 import type { SettingsOf, SuiteIndex } from "./suite-index.js";
 
 /** Options of {@link buildSuiteIndex}. */
@@ -22,7 +24,8 @@ export interface BuildSuiteIndexOptions {
 }
 
 /**
- * Finds the files of a test suite and indexes them (03-linter.md §11.4).
+ * Finds the files of a test suite, indexes them and follows their imports and
+ * helper calls from one file to another (03-linter.md §11.4).
  *
  * A file that cannot be read or parsed is left out with a warning and does not
  * stop the build. TypeScript and the parser load on the first call.
@@ -56,5 +59,10 @@ export async function buildSuiteIndex(options: BuildSuiteIndexOptions): Promise<
   });
   const extensions: ReadonlySet<string> = new Set(INDEXED_EXTENSIONS);
   const files = found.filter((file) => extensions.has(path.extname(file)));
-  return { files: await indexFiles({ root, files, settingsOf, logger, signal }) };
+  const indexed = await indexFiles({ root, files, settingsOf, logger, signal });
+  const resolveModule = await createModuleResolver(
+    root,
+    indexed.map((file) => file.path),
+  );
+  return { files: resolveSuite(indexed, resolveModule) };
 }

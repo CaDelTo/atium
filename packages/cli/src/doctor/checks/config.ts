@@ -1,7 +1,8 @@
-import { displayPath, loadConfig, quoteForMessage } from "@atium/core";
+import { displayPath, quoteForMessage } from "@atium/core";
 import type { LoadedConfig } from "@atium/core";
 import type { CommandContext } from "../../command-context.js";
 import { isUserError } from "../../error-kind.js";
+import { loadCommandConfig } from "../../load-command-config.js";
 import { DOCTOR } from "../../messages.js";
 import type { DoctorCheckOf } from "../report.js";
 import { errorOutcome } from "./error-outcome.js";
@@ -16,17 +17,9 @@ import { errorOutcome } from "./error-outcome.js";
  * @throws Any error of `loadConfig` that is not a configuration error.
  */
 export async function checkConfig(context: CommandContext): Promise<DoctorCheckOf<"config">> {
-  const { config, logLevel } = context.globals;
   let loaded: LoadedConfig;
   try {
-    loaded = await loadConfig({
-      cwd: context.cwd,
-      env: context.env,
-      flags: {
-        ...(config === undefined ? {} : { config }),
-        ...(logLevel === undefined ? {} : { logLevel }),
-      },
-    });
+    loaded = await loadCommandConfig(context);
   } catch (error) {
     if (!isUserError(error)) {
       throw error;
