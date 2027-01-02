@@ -8,6 +8,27 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
 
 ## Entradas
 
+### 2027-01-02 — #122 v1-52-sqlite-list-runs-batch
+
+- **Hecho:**
+  - Rama `feat/122-sqlite-list-runs-batch`, apilada sobre `fix/120-storage-error-hints` (`9ac99b1`). PR #193 en borrador, con esa rama como base y `Closes #122`, sin mergear.
+  - `af0a9a2` `test(core)`: especificación del tope (rojo: 5 de 5).
+  - `deeade7` `feat(core)`: `LIST_RUNS_MAX_LIMIT = 500`; `parseListRunsQuery` lanza `RangeError` por encima, en todos los backends.
+  - `94f2207` `perf(storage-sqlite)`: `bench/list-runs.bench.ts` y los helpers comunes en `bench/synthetic.ts`.
+  - `2045814` y `06dd41f` `docs(repo)`: ADR-0032, 15-storage.md §23.2.2 y §23.6, y el archivo de la tarea.
+  - `016d6b0` `test(core)`: propiedades sobre todo el rango, de `test-writer`.
+  - Puertas: `/verify` PASS sobre `06dd41f`; `code-reviewer`, `security-reviewer` y `design-auditor` sin bloqueantes ni importantes; `delivery-auditor` APROBADO en las rondas 1 (`016d6b0`) y 2 (`06dd41f`).
+- **En curso:** el PR #193 espera el merge de #185.
+- **Decisiones** (de la persona, en ADR-0032, el issue #122 y "## Plan aprobado"; el plan lo aprobó `plan-reviewer` (opus) en la ronda 2, por delegación):
+  - Sin lectura por lotes: el prototipo fue entre un 12 % y un 38 % más lento. Se retiran los criterios 1 y 4 originales.
+  - Tope de 500 y rechazo, no recorte. ADR-0032 aceptado.
+  - Un test existente cambiado: `accepts the largest safe integer as limit` pasa a `accepts the largest allowed limit`.
+- **Problemas:**
+  - 500 cubre los 14 días de datos raw a 30 ejecuciones al día (420) solo sin shards: cada shard guarda su ejecución, así que con 2 son 840. Se vio después de que la persona eligiera el tope; consta en el ADR-0032.
+  - La suite `storageContract` no prueba 501: es un test existente fuera de lo autorizado. Un backend futuro podría omitir el tope y pasarla; se puede añadir en #123.
+  - `bench-compare.mjs` sigue fallando con `packages/storage/sqlite`. Medido a mano con la máquina cargada: `listRuns`, 425 ms con 30 ejecuciones de 1.000 tests y 566 ms con 10 de 5.000.
+- **Siguiente paso:** cuando se mergee #185 (squash), integrar `origin/main`, pasar la base de #193 a `main`, comprobar que el diff solo contiene #122, repetir `/verify` y, con la CI en verde, `gh pr ready 193`.
+
 ### 2027-01-01 — #120 v1-50-storage-error-hints
 
 - **Hecho:**
@@ -199,36 +220,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Renovate propondrá eslint-plugin-cypress 7, que exige ESLint 10. `renovate.json` no lo limita.
   - `test-guard` bloqueó a `spec-tester` al crear sus dos tests nuevos con una redirección de shell. Los creó con Write, que el hook revisa y permitió, y luego corrigió su lint con un script de Python, que el hook no ve. No se tocó ningún test existente.
 - **Siguiente paso:** con la CI de #161 en verde, una persona revisa y mergea. Después quedan desbloqueadas las tareas que dependen de v1-20, como v1-37 cuando se cierren las demás.
-
-### 2026-12-14 — #59 v1-19-rule-e2e012-secrets
-
-- **Hecho:**
-  - Rama `feat/59-rule-no-hardcoded-secret`, creada desde `origin/main` (`ef7005f`). PR #160 en borrador, con `Closes #59` y sin mergear.
-  - Plan aprobado por la persona, con cambios: está en el comentario "## Plan aprobado" de #59 y el issue tiene la etiqueta `plan:approved`. `plan-reviewer` (opus) pidió CAMBIOS en 2 rondas, todos aplicados.
-  - Commits:
-    - `4cca626` `test(eslint-plugin): specify no-hardcoded-secret`. Stubs, tests AC, constantes en `defaults.ts`, export de `REDACT_DEFAULTS` desde `@atium/core` y `@atium/core/pure`, y viñeta E2E012 en 03-linter.md §11.3.1. Rojo: 142 de 144 tests.
-    - `d6c2c14` `feat(eslint-plugin): add no-hardcoded-secret (E2E012)`. Contiene `rules/no-hardcoded-secret.ts`, `rules/entropy.ts`, el registro, `docs/rules/e2e012.md` y el README.
-    - `e0873c4` `test(eslint-plugin): cover no-hardcoded-secret edge cases`, de `test-writer`, que no encontró bugs.
-    - `21890d4` `docs(design)`. Detalla en §11.3.1 los 7 casos que `design-auditor` vio sin especificar: asignación compuesta, claves calculadas, alias, `new`, varios patrones y otros.
-  - Puertas:
-    - `/verify`: PASS.
-    - `quality-scan`: OK.
-    - `code-reviewer`: solo sugerencias.
-    - `design-auditor`: CONFORME.
-    - `delivery-auditor`: RECHAZADO en la ronda 1 (solo por el tamaño) y APROBADO en la ronda 2.
-    - `delivery-approval.mjs 59` marcado y push con `open-pr.mjs`.
-- **En curso:** el PR #160 sigue en borrador. Falta ejecutar `gh pr ready 160` cuando los checks `verify (…)` estén en verde.
-- **Decisiones** (todas en 03-linter.md §11.3.1, viñeta "E2E012", y en el comentario "Plan aprobado" de #59):
-  - **Nombres:** se reutilizan `REDACT_DEFAULTS.bodyFields` sin `cardnumber` ni `cvv`, más `authorization`. Se comparan con el `nameMatcher` de core, a través de `redactHeaders`.
-  - **Valores ficticios:** cuentan la entropía y 8 palabras (test, example, dummy, fake, mock, sample, placeholder, changeme). Las palabras también se aplican a los patrones.
-  - **Patrones:** jwt, aws-key, gcp-key y azure-key. `bearer` no, porque daría un falso positivo con `test("rejects bearer tokens")`.
-  - **Longitud mínima:** no hay constante. Basta con log2(11) = 3.46 < 3.5.
-  - **Excepción de tamaño del PR** (1279 líneas, unas 930 de tests), aprobada por la persona en issuecomment-7690283158.
-  - `REDACT_DEFAULTS` también sale de la raíz de `@atium/core`, porque `pure/index.test.ts` lo exige. No lleva changeset porque el paquete es `private`.
-- **Problemas:**
-  - **Huella del hallazgo (v1-22, `lintFingerprint`):** hashea el código del nodo reportado, que en E2E012 es el propio secreto. Es un SHA-1 recortado a 16 caracteres y no contiene el literal, así que AC-3 se cumple. Aun así, v1-22 tiene que tenerlo en cuenta.
-  - **Sugerencias de `code-reviewer` sin aplicar:**
-    - Comparar nombres a través de `redactHeaders` es indirecto. Si aparece otra consumidora, convendría exponer un helper en core.
-    - Una clave string no pasa por `looksLikeSecret` antes de usarse como nombre.
-  - La regla no se ha ejecutado sobre `examples/`. Lo comprueba la aceptación de la fase.
-- **Siguiente paso:** con la CI de #160 en verde, `gh pr ready 160`. Después, una persona revisa y mergea.
