@@ -84,12 +84,15 @@ describe("atium lint at the edges", { timeout: HEAVY_TEST_TIMEOUT_MS }, () => {
     expect(code).toBe(2);
   });
 
-  it("does not quote the code of a file that cannot be parsed", async () => {
-    const files = { ...eslintConfig("[{}]"), "a.js": 'const password "hunter2";\n' };
+  it.each([
+    ["an unexpected token", 'const password "hunter2";\n'],
+    ["an invalid regular expression", "const password = /(hunter2/;\n"],
+  ])("does not quote the code of a file with %s", async (_case, code) => {
+    const files = { ...eslintConfig("[{}]"), "a.js": code };
 
     const { stderr } = await lint({ files, argv: ["a.js"] });
 
-    expect(stderr).toContain(LINT.notParsed('"a.js"', 1, "Parsing error: Unexpected token"));
+    expect(stderr).toContain(LINT.notParsed('"a.js"', 1, LINT.notParsedReason));
     expect(stderr).not.toContain("hunter2");
   });
 

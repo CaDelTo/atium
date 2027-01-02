@@ -122,14 +122,12 @@ function warnAbout(run: EslintRun, logger: Logger): void {
     logger.warn(LINT.outsideFiles(outside.length, quoteForMessage(outside[0])));
   }
   for (const { file, messages } of files) {
-    for (const { fatal, line, message } of messages) {
+    for (const { fatal, line } of messages) {
       // ESLint's types only declare `true`, but its notice about an ignored file
       // given by name, and no other message, has `false`.
       const kind = fatal as boolean | undefined;
       if (kind === true) {
-        // Some parsers quote the token, which can be a secret that no rule reported.
-        const reason = message.replace(/(?<=Unexpected token).*/su, "");
-        logger.warn(LINT.notParsed(quoteForMessage(file), line, reason));
+        logger.warn(LINT.notParsed(quoteForMessage(file), line, LINT.notParsedReason));
       } else if (kind === false) {
         logger.warn(LINT.ignoredFile(quoteForMessage(file)));
       }

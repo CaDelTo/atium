@@ -469,9 +469,14 @@ export const LINT = Object.freeze({
    *
    * @param file - The file, quoted.
    * @param line - Line of the error.
-   * @param reason - Why it cannot be parsed.
+   * @param reason - {@link LINT.notParsedReason}.
    * @returns The message.
    */
   notParsed: (file: string, line: number, reason: string): string =>
     `${file} was not analyzed, because it cannot be parsed (line ${String(line)}): ${reason}`,
+  /**
+   * Instead of the message of the parser, which can quote the code: no rule has
+   * looked for secrets in that file.
+   */
+  notParsedReason: "run ESLint on it to see why.",
 });
