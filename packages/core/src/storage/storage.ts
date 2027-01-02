@@ -44,11 +44,15 @@ export interface StorageReader {
    * descending, and by `id` descending when two runs started at the same
    * instant.
    *
+   * A backend that validates what it reads skips the stored runs that no
+   * longer match `RunSchema`, such as those written by a newer version, and
+   * logs one warning per call. `query.limit` counts the skipped runs too, so
+   * the list can be shorter than `limit` even if older runs match.
+   *
    * @param query - Filters and the maximum number of runs.
    * @returns At most `query.limit` runs, `STORAGE_UNAVAILABLE` if the
-   *   storage cannot be read or was closed, or, in a backend that validates
-   *   what it reads, `MODEL_INVALID` if a matching run no longer matches
-   *   `RunSchema`.
+   *   storage cannot be read or was closed, or `MODEL_INVALID` if there are
+   *   matching runs but none of those selected can be read.
    * @throws `RangeError` if `query.limit` is not an integer from 1 to
    *   `Number.MAX_SAFE_INTEGER` or `query.since` is not a date-time with a
    *   zone: both are bugs in the caller. The query is checked first, so this
