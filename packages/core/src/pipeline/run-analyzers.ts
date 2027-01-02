@@ -173,7 +173,10 @@ export async function runAnalyzers(
   for (const { id, outcome } of await Promise.all(runs)) {
     switch (outcome.kind) {
       case "ran":
-        findings.push(...validFindings(id, outcome.values, context.logger));
+        // Not `push(...)`: a large array exceeds the limit of arguments of a call.
+        for (const finding of validFindings(id, outcome.values, context.logger)) {
+          findings.push(finding);
+        }
         break;
       case "skipped":
         warnSkipped(id, outcome.reason, context.logger);
