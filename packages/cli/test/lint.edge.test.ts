@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { lintFingerprint } from "@atium/core";
 import { HEAVY_TEST_TIMEOUT_MS } from "@atium/core/testing";
 import { describe, expect, it } from "vitest";
-import { LINT } from "../src/messages.js";
+import { ERRORS, LINT } from "../src/messages.js";
 import { eslintConfig, findingsOf, useLintProject } from "./lint-project.js";
 import { useTempDir } from "./temp-dir.js";
 
@@ -70,10 +70,27 @@ describe("atium lint at the edges", { timeout: HEAVY_TEST_TIMEOUT_MS }, () => {
   ])("exits with %i when --output cannot be written", async (expected, strict) => {
     const argv = ["--output", "tests", ...strict];
 
-    const { code, stdout } = await lint({ files: { [FILE]: WAIT }, argv });
+    const { code, stdout, stderr } = await lint({ files: { [FILE]: WAIT }, argv });
 
+    expect(stderr).toContain(ERRORS.internal("atium lint", strict.length > 0));
     expect(stdout).toBe("");
     expect(code).toBe(expected);
+  });
+
+  it("rejects an empty --output with code 2, before analyzing", async () => {
+    const { code, stderr } = await lint({ files: {}, argv: ["--output", ""] });
+
+    expect(stderr).toContain(LINT.emptyOutput);
+    expect(code).toBe(2);
+  });
+
+  it("does not quote the code of a file that cannot be parsed", async () => {
+    const files = { ...eslintConfig("[{}]"), "a.js": 'const password "hunter2";\n' };
+
+    const { stderr } = await lint({ files, argv: ["a.js"] });
+
+    expect(stderr).toContain(LINT.notParsed('"a.js"', 1, "Parsing error: Unexpected token"));
+    expect(stderr).not.toContain("hunter2");
   });
 
   it("warns about a file given by name that the ESLint config does not cover", async () => {

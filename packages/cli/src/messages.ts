@@ -406,6 +406,10 @@ export const LINT = Object.freeze({
   unsupportedFormat: (format: string): string => `atium lint cannot write the format ${format}.`,
   /** Hint of {@link LINT.unsupportedFormat}. */
   formatHint: `Use one of ${quotedNames(LINT_FORMATS)}.`,
+  /** Error for an empty `--output`, such as an unset variable in quotes. */
+  emptyOutput: "--output is empty, so atium lint has no file to write the report to.",
+  /** Hint of {@link LINT.emptyOutput}. */
+  emptyOutputHint: "Give a file, or leave out --output to write to stdout.",
   /**
    * Error for a path outside the working directory.
    *

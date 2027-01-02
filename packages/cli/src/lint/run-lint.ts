@@ -40,14 +40,17 @@ interface LintTask {
  * @param paths - Files, directories or globs to analyze instead of `lint.include`.
  * @returns `1` if there is a new Finding of severity `error`, otherwise `0`; the
  * codes of a failure are those of `reportError` (18-cli-config.md §26.2).
- * @throws {@link UsageError} for an unsupported `--format`, before analyzing
- * anything, and the errors of `loadCommandConfig`.
+ * @throws {@link UsageError} for an unsupported `--format` or an empty `--output`,
+ * before analyzing anything, and the errors of `loadCommandConfig`.
  */
 export async function runLint(
   context: RunningCommandContext,
   paths: readonly string[],
 ): Promise<ExitCode> {
   const format = lintFormat(context.globals.format);
+  if (context.globals.output === "") {
+    throw new UsageError(LINT.emptyOutput, LINT.emptyOutputHint);
+  }
   const { config, logLevel } = await loadCommandConfig(context);
   const redactor = createRedactor(config.redact);
   try {
@@ -124,7 +127,9 @@ function warnAbout(run: EslintRun, logger: Logger): void {
       // given by name, and no other message, has `false`.
       const kind = fatal as boolean | undefined;
       if (kind === true) {
-        logger.warn(LINT.notParsed(quoteForMessage(file), line, message));
+        // Some parsers quote the token, which can be a secret that no rule reported.
+        const reason = message.replace(/(?<=Unexpected token).*/su, "");
+        logger.warn(LINT.notParsed(quoteForMessage(file), line, reason));
       } else if (kind === false) {
         logger.warn(LINT.ignoredFile(quoteForMessage(file)));
       }
