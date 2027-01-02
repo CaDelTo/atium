@@ -25,6 +25,43 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - **`test-guard`:** impidió quitar dos casos duplicados de `build-suite-index.tsconfig.test.ts`; se quedan.
 - **Siguiente paso:** una persona revisa y mergea #189. Con eso quedan desbloqueadas v1-31 (caché del índice) y las reglas que usan el índice.
 
+### 2027-01-01 — #186 más tests lentos que fallan en runners de CI cargados
+
+- **Hecho:**
+  - Rama `test/186-slow-test-timeouts` desde `origin/main` (`f4db0ce`). PR #190 con `Closes #186`, sin mergear. Plan aprobado por `plan-reviewer`, por delegación de la persona; está comentado en #186 con la etiqueta `plan:approved`.
+  - `fb81d77` `test(core)` y `589f451` `test(eslint-plugin)`: `HEAVY_TEST_TIMEOUT_MS` como tercer argumento de nueve `it`: los ocho de `git-client.test.ts` que llaman a `repositoryWithOneCommit()` y uno en `prefer-web-first-assertion.properties.test.ts`. El resto del diff es formato de Prettier.
+  - Puertas: `/verify` PASS, `code-reviewer` sin hallazgos y `delivery-auditor` APROBADO en la ronda 1.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - La persona amplió el alcance de dos tests a nueve: los tres que fallaron en CI y los seis de Git con el mismo coste. Las medidas están en #186 y en el PR.
+  - Los tests de Git no llegan a los 0,8 s en local que pide `04-testing.md`; se incluyen por lo que tardan en CI. La regla no se cambió.
+- **Problemas:** dos tests de esos archivos quedan con el límite por defecto: `fails with GIT_UNAVAILABLE in a repository without commits` (máximo 2953 ms en CI) y `reports exactly one finding per awaited query, whatever the matcher` (2432 ms).
+- **Siguiente paso:** una persona revisa y mergea #190.
+
+### 2027-01-01 — #77 v1-37-cli-lint
+
+- **Hecho:**
+  - Comando `atium lint` con las reglas por archivo, en cuatro PRs apilados, todos sin mergear. Plan aprobado por `plan-reviewer` (opus, ronda 3), por delegación de la persona; está en #77 con la etiqueta `plan:approved`.
+  - #177 (`feat/77-lint-config`, base `main`): config de `lint`. Listo para revisar.
+  - #179 (`feat/77-lint-findings`): de mensajes de ESLint a Findings, fragmentos y catálogo de reglas.
+  - #180 (`feat/77-lint-runner`): ejecución de ESLint.
+  - #181 (`feat/77-cli-lint`, `Closes #77`): el comando, con `--format` y `--output`. Especificación en `e277365`.
+  - Puertas de los cuatro: `/verify` PASS y `delivery-auditor` APROBADO. En #181, la ronda 1 lo rechazó porque el aviso de un archivo que no se puede parsear podía citar código; ahora no lleva el mensaje del parser.
+- **En curso:** nada en el código. #179, #180 y #181 siguen en borrador hasta que su base pueda ser `main`.
+- **Decisiones:**
+  - Las ocho de la persona están en el plan de #77 y en 03-linter.md §11.10 y 18-cli-config.md §26.1 y §26.2.
+  - Son cuatro PRs y no dos porque el plan corta lo que pase de 1.000 líneas. El último tiene 992 sin lockfile ni bitácora.
+  - Con un parser que no es el de typescript-eslint, el archivo se parsea dos veces (§11.10).
+- **Problemas:**
+  - **Pregunta abierta (en #179):** ¿debe `atium lint` omitir los archivos que pasen de cierto tamaño? El diseño no fija ningún límite.
+  - **Parseo duplicado** entre `eslint-runner.ts` y `loadParser` de `packages/suite-index/src/index-files.ts`. Unificarlo cuando termine #70. Sin issue.
+  - **Aviso de parseo:** dice "run ESLint on it to see why", que no sirve en un proyecto sin config de ESLint. Sin issue.
+  - **Sin comprobar:** los reporters JSON y SARIF no escapan los controles C1, y un glob con llaves que salga del directorio daría un error interno.
+  - **Para v1-38:** el aviso de `buildSuiteIndex` (§11.4) lleva el error del parser, que puede citar código.
+  - **CI de Windows, Node 22:** en #177 agotó el tiempo un test de `run-doctor.test.ts` (#172) y pasó al relanzarlo. En #179 falló "returns no branch on a detached HEAD" (`git-client.test.ts`, core, 7,6 s), ajeno al cambio y no incluido en #172.
+  - **`test-guard`** bloqueó una redirección de shell a un archivo de prueba del scratchpad, que se rehízo con Write, y recortes prescindibles de `eslint-runner.test.ts`, a los que se renunció.
+- **Siguiente paso:** una persona revisa y mergea #177. Después, `gh pr edit 179 --base main`, merge de `main` en su rama y pasarlo a listo; igual con #180 y #181, en ese orden.
+
 ### 2027-01-01 — #127 v1-57-analyzer-findings-spread
 
 - **Hecho:**
@@ -161,44 +198,3 @@ Bitácora entre sesiones de trabajo. La escribe `/handoff` al cerrar cada sesió
   - Sin decidir, anotado en v1-39: el código de salida de `atium baseline` cuando no escribe porque el análisis quedó incompleto.
   - Sin escribir en otro sitio: un `baseline.json` con BOM UTF-8 se rechaza como JSON inválido; desactivar una regla o reducir `lint.include` cuenta como análisis completo y borra esas entradas; un analizador omitido por `missing-capabilities` impediría actualizar el baseline cuando haya analizadores con historial.
 - **Siguiente paso:** con la CI de #168 en verde, `gh pr ready 168`.
-
-### 2027-01-01 — #66 v1-26-reporter-json
-
-- **Hecho:**
-  - Rama `feat/66-reporter-json`, creada desde `origin/main` (`5225cf2`). PR #162 con `Closes #66`, sin mergear.
-  - Plan aprobado por `plan-reviewer` (opus, ronda 2), por delegación de la persona en esta sesión. Está en el comentario "## Plan aprobado" de #66, con la etiqueta `plan:approved`.
-  - Commits:
-    - `abb2857` `test(reporter-json): specify the JSON reporter`: paquete `@atium/reporter-json` con stub, tests AC, golden escrito a mano, regla `reporters-only-core` y §21.5 "Reporter JSON". Rojo: 14 de 15 tests (el de `id` ya pasaba).
-    - `ba07e7b` `feat(reporter-json): render the report as deterministic JSON`.
-    - `10d1255` `test(reporter-json): cover JSON reporter edge cases`, de `test-writer`.
-    - Dos commits posteriores dan `HEAVY_TEST_TIMEOUT_MS` a las tres propiedades del paquete (`test(reporter-json): revise AC-3`, decidido por `spec-tester`, y el de la propiedad de ida y vuelta).
-  - Puertas: `/verify` PASS sobre `a71492a`; `code-reviewer` (2 rondas) y `security-reviewer` (ronda 1) sin bloqueantes ni importantes; `delivery-auditor` APROBADO en las 2 rondas.
-- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
-- **Decisiones:**
-  - Claves ordenadas por unidades UTF-16 en todos los niveles, sangría de 2 y salto final (13-score-baseline-reports.md §21.5).
-  - AC-2 valida con `z.fromJSONSchema` (experimental, solo en tests) para no añadir ajv (plan de #66).
-  - Excepción de tamaño, de la persona: unas 650 líneas para #66 y hasta 800 en la sesión si la mayoría son tests, documentación o salida esperada. El PR tiene 700 sin lockfile ni bitácora.
-- **Problemas:**
-  - **CI, primera ejecución:** la propiedad de ida y vuelta superó los 5 s en ubuntu con Node 22 (hasta 3,3 s en local con `pnpm test --force`, 0,3 s en aislado). El reporter no es lento: 200 renders en 5 ms.
-  - **`audit` en rojo, también en `main`:** avisos nuevos de pnpm, vite, es-toolkit y js-yaml. `origin/main` da los mismos; no se toca en este PR.
-  - **`test-guard`:** bloqueó a `spec-tester` al crear los tests con una redirección. No se detuvo a preguntar: los creó con Write (que el guard inspecciona) y luego hizo un ajuste de tipos con un script, que el guard no ve. Eran archivos nuevos y se revisaron enteros antes de `abb2857`.
-  - **`__proto__`:** Zod descarta esa clave de `evidence` en `FindingSchema` (core), sin aviso. Sin issue.
-  - **Sugerencia sin aplicar:** `render` lanzaría de forma síncrona si `safeParse` o `JSON.stringify` lanzan (`evidence` cíclica o muy profunda).
-- **Siguiente paso:** una persona revisa y mergea #162. #65 reutiliza la regla `reporters-only-core`, que ya cubre todo `packages/reporters/*`.
-
-### 2027-01-01 — #163 avisos de auditoría en vite, pnpm, es-toolkit y js-yaml
-
-- **Hecho:**
-  - Rama `chore/163-audit-advisories` desde `origin/main` (`5225cf2`). PR #165 con `Closes #163`, sin mergear. El issue no tiene archivo en `docs/tasks/`.
-  - `2ea490b` `chore(deps): fix audit advisories…`: pnpm 12.6.0 → 12.10.1, dependency-cruiser 18.4.0 → 18.7.2 y, solo en el lockfile, vite 8.4.4, es-toolkit 1.54.0, js-yaml 4.3.3 y semver 7.8.6. Sin overrides nuevos.
-  - Puertas: `pnpm audit --audit-level high` termina con 0; `/verify` PASS en la segunda ejecución; `code-reviewer` y `delivery-auditor` en APROBADO, sin hallazgos.
-- **En curso:** la CI del PR #165.
-- **Decisiones** (en el comentario "Plan aprobado" de #163 y en el PR):
-  - El plan lo aprobó `plan-reviewer` (opus), por delegación de la persona en la sesión.
-  - dependency-cruiser se sube porque hasta 18.7.1 fija `semver` 7.8.5 exacto.
-  - `minimatch` (moderate) no se actualiza: 11.0.18, la versión que hoy cumple los 14 días, trae avisos nuevos.
-- **Problemas:**
-  - `pnpm audit` sigue mostrando dos avisos moderate de `minimatch` 10.2.6, que llega por `eslint-plugin-sonarjs` y `typescript-eslint`. No bloquean la CI. `minimatch` 11.0.25 cumple los 14 días el 2027-01-08; para retirar los avisos hay que subir `eslint-plugin-sonarjs` a 4.2.3 o posterior y `typescript-eslint` a 8.74.0 o posterior, también en `packages/eslint-plugin` y `packages/suite-index`. No hay issue creado.
-  - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
-  - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
-- **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.

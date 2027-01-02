@@ -4,6 +4,47 @@ Entradas antiguas de [progress.md](progress.md), de la más reciente a la más a
 
 ## Entradas
 
+### 2027-01-01 — #66 v1-26-reporter-json
+
+- **Hecho:**
+  - Rama `feat/66-reporter-json`, creada desde `origin/main` (`5225cf2`). PR #162 con `Closes #66`, sin mergear.
+  - Plan aprobado por `plan-reviewer` (opus, ronda 2), por delegación de la persona en esta sesión. Está en el comentario "## Plan aprobado" de #66, con la etiqueta `plan:approved`.
+  - Commits:
+    - `abb2857` `test(reporter-json): specify the JSON reporter`: paquete `@atium/reporter-json` con stub, tests AC, golden escrito a mano, regla `reporters-only-core` y §21.5 "Reporter JSON". Rojo: 14 de 15 tests (el de `id` ya pasaba).
+    - `ba07e7b` `feat(reporter-json): render the report as deterministic JSON`.
+    - `10d1255` `test(reporter-json): cover JSON reporter edge cases`, de `test-writer`.
+    - Dos commits posteriores dan `HEAVY_TEST_TIMEOUT_MS` a las tres propiedades del paquete (`test(reporter-json): revise AC-3`, decidido por `spec-tester`, y el de la propiedad de ida y vuelta).
+  - Puertas: `/verify` PASS sobre `a71492a`; `code-reviewer` (2 rondas) y `security-reviewer` (ronda 1) sin bloqueantes ni importantes; `delivery-auditor` APROBADO en las 2 rondas.
+- **En curso:** nada en el código. El PR pasa a listo cuando los checks `verify (…)` estén en verde.
+- **Decisiones:**
+  - Claves ordenadas por unidades UTF-16 en todos los niveles, sangría de 2 y salto final (13-score-baseline-reports.md §21.5).
+  - AC-2 valida con `z.fromJSONSchema` (experimental, solo en tests) para no añadir ajv (plan de #66).
+  - Excepción de tamaño, de la persona: unas 650 líneas para #66 y hasta 800 en la sesión si la mayoría son tests, documentación o salida esperada. El PR tiene 700 sin lockfile ni bitácora.
+- **Problemas:**
+  - **CI, primera ejecución:** la propiedad de ida y vuelta superó los 5 s en ubuntu con Node 22 (hasta 3,3 s en local con `pnpm test --force`, 0,3 s en aislado). El reporter no es lento: 200 renders en 5 ms.
+  - **`audit` en rojo, también en `main`:** avisos nuevos de pnpm, vite, es-toolkit y js-yaml. `origin/main` da los mismos; no se toca en este PR.
+  - **`test-guard`:** bloqueó a `spec-tester` al crear los tests con una redirección. No se detuvo a preguntar: los creó con Write (que el guard inspecciona) y luego hizo un ajuste de tipos con un script, que el guard no ve. Eran archivos nuevos y se revisaron enteros antes de `abb2857`.
+  - **`__proto__`:** Zod descarta esa clave de `evidence` en `FindingSchema` (core), sin aviso. Sin issue.
+  - **Sugerencia sin aplicar:** `render` lanzaría de forma síncrona si `safeParse` o `JSON.stringify` lanzan (`evidence` cíclica o muy profunda).
+- **Siguiente paso:** una persona revisa y mergea #162. #65 reutiliza la regla `reporters-only-core`, que ya cubre todo `packages/reporters/*`.
+
+### 2027-01-01 — #163 avisos de auditoría en vite, pnpm, es-toolkit y js-yaml
+
+- **Hecho:**
+  - Rama `chore/163-audit-advisories` desde `origin/main` (`5225cf2`). PR #165 con `Closes #163`, sin mergear. El issue no tiene archivo en `docs/tasks/`.
+  - `2ea490b` `chore(deps): fix audit advisories…`: pnpm 12.6.0 → 12.10.1, dependency-cruiser 18.4.0 → 18.7.2 y, solo en el lockfile, vite 8.4.4, es-toolkit 1.54.0, js-yaml 4.3.3 y semver 7.8.6. Sin overrides nuevos.
+  - Puertas: `pnpm audit --audit-level high` termina con 0; `/verify` PASS en la segunda ejecución; `code-reviewer` y `delivery-auditor` en APROBADO, sin hallazgos.
+- **En curso:** la CI del PR #165.
+- **Decisiones** (en el comentario "Plan aprobado" de #163 y en el PR):
+  - El plan lo aprobó `plan-reviewer` (opus), por delegación de la persona en la sesión.
+  - dependency-cruiser se sube porque hasta 18.7.1 fija `semver` 7.8.5 exacto.
+  - `minimatch` (moderate) no se actualiza: 11.0.18, la versión que hoy cumple los 14 días, trae avisos nuevos.
+- **Problemas:**
+  - `pnpm audit` sigue mostrando dos avisos moderate de `minimatch` 10.2.6, que llega por `eslint-plugin-sonarjs` y `typescript-eslint`. No bloquean la CI. `minimatch` 11.0.25 cumple los 14 días el 2027-01-08; para retirar los avisos hay que subir `eslint-plugin-sonarjs` a 4.2.3 o posterior y `typescript-eslint` a 8.74.0 o posterior, también en `packages/eslint-plugin` y `packages/suite-index`. No hay issue creado.
+  - La primera ejecución de `/verify` falló por un timeout de 5 s en `prefer-web-first-assertion.properties.test.ts`, con la máquina a una carga de unos 23. Aislado tarda unos 80 ms, igual que en `main`. No se cambió el test.
+  - Los PRs abiertos que cambian `pnpm-lock.yaml`, como #161, tendrán conflicto: se toma el lockfile de `main` y se regenera con `pnpm install`.
+- **Siguiente paso:** con la CI de #165 en verde, `gh pr ready 165`. Después del merge, actualizar las ramas de los demás PRs con `origin/main` para que su job `audit` pase.
+
 ### 2027-01-01 — #60 v1-20-presets
 
 - **Hecho:**

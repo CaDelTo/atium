@@ -3,6 +3,7 @@ import {
   CONFIG_PACKAGE,
   DOCTOR_FORMATS,
   INIT_CONFIG_FILE,
+  LINT_FORMATS,
   MANIFEST_MAX_BYTES,
   MIN_NODE_VERSION,
 } from "./defaults.js";
@@ -45,6 +46,13 @@ export const HELP = Object.freeze({
     description: `create ${INIT_CONFIG_FILE} and detect the test frameworks of the project`,
     /** `--force`. */
     force: `replace an existing ${INIT_CONFIG_FILE}`,
+  }),
+  /** `atium lint` and its arguments. */
+  lint: Object.freeze({
+    /** Description of the command. */
+    description: "find problems in the tests, such as hard waits or fragile selectors",
+    /** `[paths...]`. */
+    paths: "files, directories or globs to analyze instead of lint.include of the config",
   }),
 });
 
@@ -372,7 +380,7 @@ function count(amount: number, noun: string): string {
   return `${String(amount)} ${noun}${amount === 1 ? "" : "s"}`;
 }
 
-/** Texts of `atium lint`. */
+/** Results, warnings and errors of `atium lint`. */
 export const LINT = Object.freeze({
   /**
    * Title of each per-file rule in every format, by code: what it found
@@ -390,12 +398,37 @@ export const LINT = Object.freeze({
     E2E012: "Secrets in tests",
   } as const),
   /**
+   * Error for a `--format` that `atium lint` does not write.
+   *
+   * @param format - The value given, quoted.
+   * @returns The message.
+   */
+  unsupportedFormat: (format: string): string => `atium lint cannot write the format ${format}.`,
+  /** Hint of {@link LINT.unsupportedFormat}. */
+  formatHint: `Use one of ${quotedNames(LINT_FORMATS)}.`,
+  /** Error for an empty `--output`, such as an unset variable in quotes. */
+  emptyOutput: "--output is empty, so atium lint has no file to write the report to.",
+  /** Hint of {@link LINT.emptyOutput}. */
+  emptyOutputHint: "Give a file, or leave out --output to write to stdout.",
+  /**
+   * Error for a path outside the working directory.
+   *
+   * @param path - The path or glob given, quoted.
+   * @returns The message.
+   */
+  outside: (path: string): string =>
+    `${path} is outside the working directory, and atium lint only analyzes files inside it.`,
+  /** Hint of {@link LINT.outside}. */
+  outsideHint: "Run atium lint from the root of the project.",
+  /**
    * Error when a path has no file to analyze.
    *
    * @param reason - Why, as ESLint explains it, naming the path.
    * @returns The message.
    */
   noFiles: (reason: string): string => `atium lint has nothing to analyze: ${reason}`,
+  /** Reason of {@link LINT.noFiles} for an empty argument, such as an unset variable in quotes. */
+  emptyPath: "a path is empty.",
   /** Hint of {@link LINT.noFiles}. */
   noFilesHint:
     "Check the paths given, lint.include and lint.exclude in the Atium config, and the files and ignores of the ESLint config.",
@@ -408,4 +441,42 @@ export const LINT = Object.freeze({
   invalidEslintConfig: (reason: string): string => `The ESLint config cannot be used: ${reason}`,
   /** Hint of {@link LINT.invalidEslintConfig}. */
   invalidEslintConfigHint: "Fix the eslint.config.* of the project, then run atium lint again.",
+  /** Warning when the project has no ESLint config. */
+  noEslintConfig:
+    "No eslint.config.* was found, so atium lint uses its recommended rules. Add atium.configs.recommended to an ESLint config to choose the rules.",
+  /** Warning when the project's ESLint config turns on no rule of Atium. */
+  noAtiumRules:
+    "The ESLint config turns on no atium/* rule for the files analyzed. Add atium.configs.recommended to it.",
+  /**
+   * Warning for a file given by name that the config ignores.
+   *
+   * @param file - The file, quoted.
+   * @returns The message.
+   */
+  ignoredFile: (file: string): string =>
+    `${file} was not analyzed, because lint.exclude or the ESLint config ignores it.`,
+  /**
+   * Warning for the files that a symlink takes outside the working directory.
+   *
+   * @param amount - How many there are.
+   * @param file - One of them, quoted.
+   * @returns The message.
+   */
+  outsideFiles: (amount: number, file: string): string =>
+    `Left out ${count(amount, "file")} that symlinks take outside the working directory, such as ${file}.`,
+  /**
+   * Warning for a file with a syntax error.
+   *
+   * @param file - The file, quoted.
+   * @param line - Line of the error.
+   * @param reason - {@link LINT.notParsedReason}.
+   * @returns The message.
+   */
+  notParsed: (file: string, line: number, reason: string): string =>
+    `${file} was not analyzed, because it cannot be parsed (line ${String(line)}): ${reason}`,
+  /**
+   * Instead of the message of the parser, which can quote the code: no rule has
+   * looked for secrets in that file.
+   */
+  notParsedReason: "run ESLint on it to see why.",
 });

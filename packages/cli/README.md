@@ -23,6 +23,8 @@ atium init            # create atium.config.ts and detect Playwright or Cypress
 atium init --force    # replace an existing atium.config.ts
 atium doctor          # check that Atium can run in this project
 atium doctor --format json
+atium lint            # report the problems of the tests
+atium lint tests/checkout --format sarif --output reports/lint.sarif
 ```
 
 `atium init` reads the `package.json` of the working directory (a regular
@@ -65,6 +67,25 @@ and every text of the output, JSON included, is redacted. It exits with code 2 i
 check fails and 0 otherwise; warnings do not change the exit code. The JSON
 output is not a stable API yet.
 
+`atium lint [paths...]` runs the rules of `@atium/eslint-plugin` and writes a
+report. It uses the `eslint.config.*` of the project, with its settings,
+ignores and `eslint-disable` comments; without one, it uses the `recommended`
+preset and warns. Other rules of that config do not run, except the external
+ones that are equivalent to a rule of Atium.
+
+It analyzes the paths given or, without any, `lint.include` minus
+`lint.exclude` of the Atium config (by default, the whole working directory).
+`--format` is `console` (the default), `json` or `sarif`. `--output` creates
+the missing directories and overwrites the file.
+
+It exits with code 1 if a finding has the severity `error` (`.only` and
+secrets), and with 0 if there are only warnings or infos, whatever level the
+ESLint config gives the rules. A path without files to analyze or an invalid
+ESLint config exits with 2. A file that cannot be parsed is skipped with a
+warning. Messages and suggestions are redacted with the `redact` section of the
+config, and the code of a line with a secret (E2E012) is never shown while that
+rule is on.
+
 Global options, accepted before or after the command name:
 
 | Option | Effect |
@@ -84,7 +105,7 @@ Results go to stdout and logs to stderr, so the output can be redirected.
 | Code | Meaning |
 |---|---|
 | 0 | OK, or an internal error without `--strict` (logged as an error) |
-| 1 | Gate failed (`atium gate`, in a later phase; no command returns it yet) |
+| 1 | `atium lint` has a finding of severity `error`. Also a failed `atium gate`, in a later phase |
 | 2 | Configuration or usage error, or a failed check of `atium doctor` |
 | 3 | Internal error, with `--strict` |
 

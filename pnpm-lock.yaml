@@ -245,6 +245,15 @@ importers:
       '@atium/eslint-plugin':
         specifier: workspace:*
         version: link:../eslint-plugin
+      '@atium/reporter-console':
+        specifier: workspace:*
+        version: link:../reporters/console
+      '@atium/reporter-json':
+        specifier: workspace:*
+        version: link:../reporters/json
+      '@atium/reporter-sarif':
+        specifier: workspace:*
+        version: link:../reporters/sarif
       '@atium/suite-index':
         specifier: workspace:*
         version: link:../suite-index
